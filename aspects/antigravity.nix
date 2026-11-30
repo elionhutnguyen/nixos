@@ -4,7 +4,7 @@ _: {
   den.aspects.antigravity.homeManager =
     { config, ... }:
     let
-      agyDir = "${config.home.homeDirectory}/workspace/nixos/config/agy";
+      agyDir = "${config.home.homeDirectory}/workspace/ai-instructions";
     in
     {
       home.file = {
