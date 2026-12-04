@@ -59,6 +59,8 @@ in
 
           delta.options.syntax-theme = "ansi";
 
+          bat.config.theme = "ansi";
+
           antigravity-cli.settings.colorScheme = "terminal";
         };
 

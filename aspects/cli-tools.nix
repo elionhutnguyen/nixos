@@ -15,6 +15,7 @@ _: {
         ripgrep.enable = true;
         fd.enable = true;
         btop.enable = true;
+        bat.enable = true;
         yazi = {
           enable = true;
           shellWrapperName = "y";
@@ -216,6 +217,11 @@ _: {
         };
       };
 
+      home.sessionVariables = {
+        MANROFFOPT = "-c";
+        MANPAGER = "sh -c 'col -bx | bat -l man -p'";
+      };
+
       home.packages = with pkgs; [
         trash-cli
         swayimg
@@ -230,11 +236,9 @@ _: {
         nix-search-tv
 
         # Hardware & GPU diagnostics
-        libva-utils
-        vdpauinfo
         pciutils
         usbutils
-        nvtopPackages.full
+        nvtop
 
         # Yazi rich media previewers
         ffmpegthumbnailer
