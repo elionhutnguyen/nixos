@@ -13,6 +13,7 @@ _: {
       {
         home.packages = with pkgs; [
           faugus-launcher
+          gamescope
           steam-run
           nwjs
         ];

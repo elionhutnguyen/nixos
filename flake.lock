@@ -2,11 +2,11 @@
   "nodes": {
     "den": {
       "locked": {
-        "lastModified": 1796340810,
-        "narHash": "sha256-SSOuZpWLCbkrn7aW0RhyUZwX4Ee1GqlsQYf4OtXQguE=",
+        "lastModified": 1796409791,
+        "narHash": "sha256-jwuTaYyrwQCrR8HaoXzrtQ0oVCdHzRbWO7eKJiJYEA8=",
         "owner": "denful",
         "repo": "den",
-        "rev": "34a03556065c7b37b5547a8c28b4e52e72c6b6e1",
+        "rev": "04ca39c40b5d667c89d216015887835c5982e474",
         "type": "github"
       },
       "original": {

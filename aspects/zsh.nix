@@ -21,10 +21,50 @@
         pkgs,
         ...
       }:
+      let
+        wlCopy = lib.getExe' pkgs.wl-clipboard "wl-copy";
+      in
       {
         imports = [ inputs.nix-index-database.homeModules.default ];
 
         programs = {
+          tmux = {
+            enable = true;
+            terminal = "tmux-256color";
+            keyMode = "vi";
+            baseIndex = 1;
+            escapeTime = 0;
+            historyLimit = 50000;
+            mouse = true;
+            focusEvents = true;
+            customPaneNavigationAndResize = true;
+            plugins = [
+              {
+                plugin = pkgs.tmuxPlugins.extrakto;
+                extraConfig = ''
+                  set -g @extrakto_clip_tool "${wlCopy}"
+                '';
+              }
+            ];
+            extraConfig = ''
+              # Ghostty truecolor & passthrough (keeps Yazi image previews working inside tmux)
+              set -as terminal-features ",xterm-ghostty:RGB"
+              set -g allow-passthrough on
+              set -g set-clipboard on
+              set -g renumber-windows on
+
+              # Vi copy-mode yanking straight to Wayland clipboard
+              bind -T copy-mode-vi v send-keys -X begin-selection
+              bind -T copy-mode-vi C-v send-keys -X rectangle-toggle
+              bind -T copy-mode-vi y send-keys -X copy-pipe-and-cancel "${wlCopy}"
+
+              # Splits and new windows inherit current directory
+              bind | split-window -h -c "#{pane_current_path}"
+              bind - split-window -v -c "#{pane_current_path}"
+              bind c new-window -c "#{pane_current_path}"
+            '';
+          };
+
           zsh = {
             enable = true;
             dotDir = "${config.xdg.configHome}/zsh";
@@ -32,6 +72,7 @@
 
             shellAliases = {
               ns = "nix-search-tv print | fzf --preview 'nix-search-tv preview {}' --scheme history";
+              tm = "tmux new-session -A -s main";
             };
 
             autosuggestion = {
@@ -78,6 +119,87 @@
                 bindkey '^[[3~'   delete-char
                 bindkey '^[[H'    beginning-of-line
                 bindkey '^[[F'    end-of-line
+
+                # Edit command line in $EDITOR (Ctrl+x Ctrl+e)
+                autoload -Uz edit-command-line
+                zle -N edit-command-line
+                bindkey '^X^E' edit-command-line
+
+                # Copy current command line to Wayland clipboard (Ctrl+x y)
+                copy-command-line() {
+                  if [[ -n "$BUFFER" ]]; then
+                    printf '%s' "$BUFFER" | ${wlCopy}
+                    zle -M "Copied command line to clipboard"
+                  fi
+                }
+                zle -N copy-command-line
+                bindkey '^Xy' copy-command-line
+
+                # Prefix-filtered history search on Up/Down arrows (CSI & SS3 for Ghostty & tmux)
+                autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+                zle -N up-line-or-beginning-search
+                zle -N down-line-or-beginning-search
+                bindkey '^[[A' up-line-or-beginning-search
+                bindkey '^[OA' up-line-or-beginning-search
+                bindkey '^[[B' down-line-or-beginning-search
+                bindkey '^[OB' down-line-or-beginning-search
+
+                dl() {
+                  if (( $# == 0 )); then
+                    print -u2 "Usage: dl <url> [aria2c-args...]"
+                    return 1
+                  fi
+                  aria2c -c -x 16 -s 16 -k 1M --file-allocation=falloc "$@"
+                }
+
+                gpatch() {
+                  local -a rsync_opts=(
+                    -av
+                    --checksum
+                    --exclude='.git/'
+                    --exclude='.gitignore'
+                    --exclude='.gitattributes'
+                    --exclude='README*'
+                    --exclude='LICENSE*'
+                    --exclude='save/'
+                    --exclude='saves/'
+                    --exclude='www/save/'
+                    --exclude='game/saves/'
+                  )
+
+                  if [[ "''${1:-}" == "--dry" || "''${1:-}" == "-n" ]]; then
+                    rsync_opts+=(--dry-run)
+                    shift
+                  fi
+
+                  if (( $# != 2 )); then
+                    print -u2 "Usage: gpatch [--dry|-n] <patch-dir> <game-dir>"
+                    return 1
+                  fi
+
+                  local patch_dir="$1"
+                  local game_dir="$2"
+
+                  if [[ ! -d "$patch_dir" ]]; then
+                    print -u2 "gpatch: patch directory not found: $patch_dir"
+                    return 1
+                  fi
+
+                  if [[ ! -d "$game_dir" ]]; then
+                    print -u2 "gpatch: game directory not found: $game_dir"
+                    return 1
+                  fi
+
+                  local repo_root
+                  if ! repo_root=$(git -C "$patch_dir" rev-parse --show-toplevel 2>/dev/null); then
+                    print -u2 "gpatch: not inside a Git repository: $patch_dir"
+                    return 1
+                  fi
+
+                  git -C "$repo_root" pull --ff-only || return 1
+
+                  rsync "''${rsync_opts[@]}" "''${patch_dir%/}/" "''${game_dir%/}/"
+                }
 
                 gcm() {
                   if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then

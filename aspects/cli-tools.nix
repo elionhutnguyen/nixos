@@ -220,6 +220,8 @@ _: {
         trash-cli
         swayimg
         ripdrag
+        rsync
+        aria2
 
         # Deterministic Nix formatters & linters
         nixfmt

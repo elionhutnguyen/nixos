@@ -53,16 +53,16 @@ nixos/
     ├── desktop.nix                   # Niri Wayland compositor, greetd/tuigreet login, keyring, Ghostty, Noctalia & grim/satty
     ├── theming.nix                   # Fonts (JetBrainsMono Nerd Font + Noto/CJK), Catppuccin dark/light & Adwaita GTK/Qt/cursor
     ├── media.nix                     # PipeWire audio, rtkit, mpv (Wayland + uosc + sponsorblock), wiremix & playerctl/playerctld
-    ├── gaming.nix                    # faugus-launcher, steam-run, nwjs & GTK2 deprecation warning handler
-    ├── zsh.nix                       # Zsh, fzf-tab, carapace, nix-index/comma, tealdeer, pay-respects, zoxide, starship, `ns` & `gcm`
-    ├── cli-tools.nix                 # ripgrep, fd, btop, yazi (media previews), trash-cli, nix-search-tv, nixfmt/statix/deadnix & GPU/HW diagnostics (`nvtop`, `pciutils`, `usbutils`)
+    ├── gaming.nix                    # faugus-launcher, gamescope, steam-run, nwjs & GTK2 deprecation warning handler
+    ├── zsh.nix                       # Zsh, tmux (`extrakto` + Ghostty passthrough), fzf-tab, carapace, nix-index/comma, tealdeer, pay-respects, zoxide, starship, `tm`/`ns`/`gcm`/`dl`/`gpatch`
+    ├── cli-tools.nix                 # ripgrep, fd, btop, yazi (media previews), rsync, aria2, trash-cli, nix-search-tv, nixfmt/statix/deadnix & GPU/HW diagnostics (`nvtop`, `pciutils`, `usbutils`)
     ├── neovim.nix                    # Neovim (`vi`/`vim`/`vimdiff` aliases), 21 Treesitter grammars & Nix/Lua/Bash/Markdown/TOML/YAML/JSON LSPs
     ├── vcs.nix                       # Git (SSH commit signing, delta diffs, zdiff3), SSH agent & GitHub CLI (`gh`)
     ├── python.nix                    # Python 3, uv, ruff, basedpyright, sqlite, duckdb, visidata & `UV_PYTHON_PREFERENCE=only-managed`
     ├── research.nix                  # Zathura PDF reader, JabRef reference manager & Typst typesetting
     ├── antigravity.nix               # Google Antigravity CLI (`agy`) with live `GEMINI.md` + `skills/`, MCP, sandbox & tool permissions
     ├── firefox.nix                   # Hardened Firefox (Brave default search, DoH, HTTPS-Only, strict tracking protection, AI/telemetry disabled)
-    ├── gui-apps.nix                  # Anki, Brave Origin, Materialgram, OnlyOffice & VS Code
+    ├── gui-apps.nix                  # Anki, Brave Origin, Materialgram, Varia, OnlyOffice & VS Code
     └── xdg.nix                       # Keeps `~` clean (redirects unused XDG dirs to ~/.local/share/xdg-unused + XDG env vars for dev tools)
 ```
 
@@ -172,14 +172,32 @@ Configured in `config/nvim/init.lua` *(beginner tip: press `<Space>` and pause ~
 | Exit Terminal Mode | `Esc` `Esc` | Leaves Neovim built-in terminal back to Normal mode |
 | Clear Search Highlight | `Esc` | Normal mode |
 
+### tmux (`Ctrl + b` Prefix)
+Configured in `aspects/zsh.nix` *(keeps the default `Ctrl + b` prefix to avoid colliding with `fcitx5` or Zsh Emacs `Ctrl + a`; Ghostty truecolor & `allow-passthrough` keep Yazi image previews working inside tmux, with 1-based auto-renumbered windows, mouse support, and 50k scrollback)*:
+
+| Action | Shortcut | Notes |
+| :--- | :--- | :--- |
+| Attach or Create `main` Session | `tm` (shell alias) | Runs `tmux new-session -A -s main` |
+| Split Side-by-Side / Top-Bottom | `Ctrl + b` then `\|` / `-` | Inherits current pane directory |
+| New Window | `Ctrl + b` then `c` | Inherits current pane directory |
+| Navigate / Resize Panes | `Ctrl + b` then `h / j / k / l` / `H / J / K / L` | Vi-style pane movement & resize by 5 cells |
+| Vi Copy Mode & Wayland Yank | `Ctrl + b` then `[` → `v` / `Ctrl + v` → `y` | Copies selection straight to Wayland clipboard via `wl-copy` |
+| Fuzzy-Extract Text / URLs / Paths | `Ctrl + b` then `Tab` | `extrakto` plugin (copies via `wl-copy`) |
+
 ### Zsh Terminal, Git & Nix Helpers
 Configured in `aspects/zsh.nix`, `aspects/cli-tools.nix`, `aspects/neovim.nix`, `aspects/python.nix`, and `aspects/vcs.nix`:
+- `Ctrl + X` then `Ctrl + E` — Opens the current command line in `$EDITOR` (Neovim) for editing.
+- `Ctrl + X` then `y` — Copies the current command line to the Wayland clipboard (`wl-copy`).
+- `Up` / `Down` arrows — Prefix-filtered history search (bound for both CSI and SS3 sequences so it works directly in Ghostty and inside tmux).
+- `tm` — Attaches to (or creates) the `main` tmux session (`tmux new-session -A -s main`).
 - `ns` — Interactive fuzzy search across Nixpkgs & NixOS/Home Manager options (`nix-search-tv` + `fzf` live preview).
 - `, <cmd>` — Runs any uninstalled Nixpkgs CLI tool on demand without installing it (powered by `comma` + prebuilt `nix-index-database` + locked `nixpkgs` registry).
 - Missing command suggestions (`nix-index`) — Typing an uninstalled command automatically tells you which Nix package provides it.
 - `tldr <cmd>` — Concise, example-first command cheatsheets via `tealdeer` (auto-updates cache).
 - `f` (or `Ctrl + X` then `Ctrl + X`) — Suggests and fixes your last mistyped shell command (`pay-respects`, configured with `--nocnf` so it never conflicts with `nix-index`).
 - `Tab` completion hints (`carapace` + `fzf-tab`) — Interactive fuzzy flag/subcommand completion with clean `[group]` headers (`<` / `>` switches groups).
+- `dl <url> [args...]` — Multi-connection resumable CLI downloader powered by `aria2c` (`-c -x 16 -s 16 -k 1M --file-allocation=falloc`).
+- `gpatch [--dry|-n] <patch-dir> <game-dir>` — Fast-forward pulls the patch Git repo root (`--ff-only`) and syncs changed files into `<game-dir>` with `rsync -av --checksum` (no `--delete`, no backups; excludes `.git*`, `README*`, `LICENSE*`, and common `save`/`saves` directories).
 - `vd <file>` — Opens CSV, TSV, JSON, Parquet, or SQLite files in **VisiData**, an interactive terminal spreadsheet/data explorer.
 - `git st` / `git lg` / `git unstage <file>` — Compact Git status, colorized commit graph, and unstaging helper (`aspects/vcs.nix`).
 - `gcm` — Stage files with `git add`, then run `gcm` to generate a Conventional Commit message via `agy` and review it in Neovim before signing (save & sign with `:wq`, or cancel without committing using `:cq`).
@@ -229,6 +247,8 @@ Configured in `aspects/zsh.nix`, `aspects/cli-tools.nix`, `aspects/neovim.nix`, 
 - **Wi-Fi Hotspot Ready (`aspects/system.nix`):** Firewall ports **53 (TCP/UDP)** and **67 (UDP)** are pre-opened so NetworkManager's built-in Wi-Fi hotspot (`dnsmasq` DNS + DHCP) works out of the box without clients hanging on "Obtaining IP address".
 - **Privacy-Respecting DNS (`aspects/system.nix`):** `systemd-resolved` uses **Cloudflare (`1.1.1.1`)** and **Quad9 (`9.9.9.9`)** as fallback resolvers with opportunistic DNS-over-TLS.
 - **LocalSend (`aspects/storage.nix`):** Installed system-wide with firewall port **53317** automatically opened (`openFirewall = true`) for fast, offline LAN file transfers with phones/tablets/other laptops.
+- **Downloads (`aspects/gui-apps.nix`, `aspects/cli-tools.nix`, `aspects/zsh.nix`):** **Varia** provides a desktop `aria2` download manager GUI, while `dl <url>` offers fast multi-connection CLI downloads via `aria2c`.
+- **Gaming (`aspects/gaming.nix`):** Includes `faugus-launcher`, `gamescope`, `steam-run`, and `nwjs` (intentionally without `gamemode` so it never conflicts with `ananicy-cpp` or `power-profiles-daemon`).
 
 ### Adding or Removing Software
 - **Run a CLI tool once (zero config change):**
@@ -239,6 +259,7 @@ Configured in `aspects/zsh.nix`, `aspects/cli-tools.nix`, `aspects/neovim.nix`, 
 - **Add a permanent package:** Place it in the matching aspect file, then run `nh os build && nh os switch`:
   - `aspects/gui-apps.nix` — General desktop GUI apps
   - `aspects/cli-tools.nix` — Terminal utilities, Nix linters & hardware diagnostics
+  - `aspects/gaming.nix` — Gaming launchers & runtimes
   - `aspects/research.nix` — Academic PDF/reference/typesetting tools
   - `aspects/python.nix` — Global Python/SQL/data CLI tools
 - **Add a new aspect file:** Create `aspects/<topic>.nix` defining `den.aspects.<topic> = { ... };`, include it in `hosts/elio-laptop/default.nix` (system-wide) or `users/elio.nix` (user-only), stage the new file with `git add aspects/<topic>.nix` (Git-tracked flakes only see tracked files!), and run `nh os build && nh os switch`.
