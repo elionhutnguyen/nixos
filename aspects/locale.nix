@@ -51,8 +51,15 @@ in
           auto_locate = false;
           latitude = 25.03;
           longitude = 121.56;
+          custom_schedule = true;
+          sunrise = "07:00";
+          sunset = "19:00";
         };
-        nightlight.enabled = true;
+        nightlight = {
+          enabled = true;
+          temperature_day = 6500;
+          temperature_night = 4000;
+        };
       };
     };
   };

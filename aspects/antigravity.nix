@@ -14,7 +14,6 @@ _: {
 
       programs.antigravity-cli = {
         enable = true;
-        enableMcpIntegration = true;
 
         # Merge declarative settings into a writable file on activation so
         # Google AI Pro OAuth sign-in can persist auth state in settings.json.
@@ -55,16 +54,26 @@ _: {
           deny = [
             "read_file(${config.home.homeDirectory}/.ssh)"
             "read_file(/home/data)"
-            "command(rm -rf)"
+            "command(rm)"
             "command(sudo)"
+            "command(gh auth token)"
           ];
 
           ask = [
             "command(git push)"
             "command(git reset --hard)"
             "command(git clean)"
+            "command(gh repo delete)"
+            "command(gh pr merge)"
+            "command(gh release)"
+            "command(gh api)"
             "command(nh os switch)"
+            "command(nh os boot)"
+            "command(nh os test)"
+            "command(nh clean)"
             "command(nixos-rebuild switch)"
+            "command(nixos-rebuild boot)"
+            "command(nixos-rebuild test)"
           ];
         };
 

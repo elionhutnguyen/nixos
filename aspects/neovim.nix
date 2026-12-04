@@ -14,14 +14,8 @@ _: {
 
         extraPackages = with pkgs; [
           nixd
-
           lua-language-server
-          stylua
-
           bash-language-server
-          shellcheck
-          shfmt
-
           marksman
           taplo
           yaml-language-server

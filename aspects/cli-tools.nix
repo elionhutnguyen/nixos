@@ -229,10 +229,13 @@ _: {
         rsync
         aria2
 
-        # Deterministic Nix formatters & linters
+        # Deterministic Nix, Lua & Shell formatters & linters
         nixfmt
         statix
         deadnix
+        stylua
+        shellcheck
+        shfmt
         nix-search-tv
 
         # Hardware & GPU diagnostics

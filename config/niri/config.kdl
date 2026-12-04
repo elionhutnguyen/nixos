@@ -34,7 +34,8 @@ prefer-no-csd
 screenshot-path null
 
 layout {
-    gaps 4
+    gaps 6
+    background-color "transparent"
     center-focused-column "never"
 
     preset-column-widths {
@@ -47,17 +48,25 @@ layout {
 
     focus-ring {
         width 2
-        active-color "#1e66f5"
-        inactive-color "#7c7f93"
+        active-gradient from="#7287fd" to="#89b4fa" angle=45
+        inactive-color "#6c708655"
     }
 
     border {
         off
     }
+
+    shadow {
+        on
+        softness 24
+        spread 2
+        offset x=0 y=4
+        color "#00000038"
+    }
 }
 
 window-rule {
-    geometry-corner-radius 4
+    geometry-corner-radius 8
     clip-to-geometry true
 }
 
@@ -109,6 +118,7 @@ binds {
     Mod+Shift+Slash { show-hotkey-overlay; }
 
     Mod+T hotkey-overlay-title="Open a Terminal" { spawn "ghostty"; }
+    Mod+Shift+T hotkey-overlay-title="Toggle Light/Dark Theme" { spawn "noctalia" "msg" "theme-mode-toggle"; }
     Mod+D hotkey-overlay-title="Application Launcher" { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
     Mod+S hotkey-overlay-title="Control Center" { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
     Mod+B hotkey-overlay-title="Toggle Top Bar" { spawn "noctalia" "msg" "bar-toggle"; }

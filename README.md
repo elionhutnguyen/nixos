@@ -18,7 +18,7 @@ If you are new to NixOS, you only need four concepts to navigate everything here
    - Each file in `aspects/` groups **one topic** (for example `desktop.nix`, `media.nix`, `zsh.nix`) in a single place—combining system-level NixOS rules (`nixos = ...`), user account rules (`user = ...`), and personal app configs (`homeManager = ...`).
    - `hosts/elio-laptop/default.nix` selects machine-wide aspects (12 host aspects); `users/elio.nix` selects personal workspace aspects (8 user aspects).
 4. **Live-Reloaded Configs (`mkOutOfStoreSymlink`) vs. Rebuilt Configs:**
-   - **No rebuild needed (instant/app-reload):** `config/niri/config.kdl`, `config/nvim/init.lua`, `config/agy/GEMINI.md`, and `config/agy/skills/` are symlinked straight into `~/.config/` and `~/.gemini/`. Edit and save them directly.
+   - **No rebuild needed (instant/app-reload):** `config/niri/config.kdl`, `config/nvim/init.lua`, `~/workspace/ai-instructions/GEMINI.md`, and `~/workspace/ai-instructions/skills/` are symlinked straight into `~/.config/` and `~/.gemini/`. Edit and save them directly.
    - **Rebuild needed (`nh os switch`):** Any change inside `flake.nix`, `aspects/`, `hosts/`, or `users/`.
 
 ---
@@ -37,30 +37,27 @@ nixos/
 ├── users/
 │   └── elio.nix                      # User entity: Git identity (`elionhutnguyen`) + 8 user aspects
 ├── config/                           # Live-symlinked dotfiles (changes apply without NixOS rebuild)
-│   ├── agy/
-│   │   ├── GEMINI.md                 # Global AI assistant rules -> ~/.gemini/GEMINI.md
-│   │   └── skills/                   # Reusable AI skills (`career-strategy`, `coding-standards`, `strict-audit`) -> ~/.gemini/config/skills
 │   ├── niri/config.kdl               # Niri compositor layout, window rules & keybinds -> ~/.config/niri
 │   └── nvim/init.lua                 # Neovim plugins, LSPs, Telescope & formatters -> ~/.config/nvim
 └── aspects/                          # 21 modular building blocks (auto-discovered by import-tree)
     ├── defaults.nix                  # Baseline stateVersion ("26.05"), Home Manager integration & Den batteries
-    ├── system.nix                    # Kernel, systemd-boot (10 gens), zram (50% zstd), tmpfs /tmp, NetworkManager, hotspot firewall, Bluetooth, DNS (1.1.1.1/9.9.9.9), earlyoom, fstrim, fwupd, journald caps & ananicy-cpp
+    ├── system.nix                    # Kernel, systemd-boot (10 gens), zram (50% zstd), tmpfs /tmp, NetworkManager, hotspot firewall, Bluetooth (incl. USB autosuspend fix), DNS (1.1.1.1/9.9.9.9), earlyoom, fstrim, fwupd, journald caps & ananicy-cpp
     ├── nix-daemon.nix                # Unfree packages, flakes, nixpkgs registry, nix-ld, nh helper, weekly GC & store optimization
     ├── nvidia-prime.nix              # NVIDIA open driver, PRIME offload, VA-API & cardwired eBPF GPU switcher
-    ├── power-management.nix          # Power profiles, UPower, 80% battery charge limit & Bluetooth USB autosuspend fix
+    ├── power-management.nix          # Power profiles, UPower & 80% battery charge limit
     ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), LocalSend LAN sharing & /home/data permissions
-    ├── locale.nix                    # Asia/Taipei timezone, en_GB/ja_JP/zh_TW locales, fcitx5 (VN/CN) & Noctalia nightlight
+    ├── locale.nix                    # Asia/Taipei timezone, en_GB/ja_JP/zh_TW locales, fcitx5 (VN/CN), 07:00/19:00 Light↔Dark schedule & Balanced Night Light (6500K → 4000K)
     ├── desktop.nix                   # Niri Wayland compositor, greetd/tuigreet login, keyring, Ghostty, Noctalia & grim/satty
-    ├── theming.nix                   # Fonts (JetBrainsMono Nerd Font + Noto/CJK), Catppuccin dark/light & Adwaita GTK/Qt/cursor
+    ├── theming.nix                   # Fonts (Inter, JetBrainsMono Nerd Font + Noto/CJK), Catppuccin auto Light↔Dark (07:00/19:00), adw-gtk3/MoreWaita GTK, GTK3-themed Qt & Ghostty reading spacing
     ├── media.nix                     # PipeWire audio, rtkit, mpv (Wayland + uosc + sponsorblock), wiremix & playerctl/playerctld
-    ├── gaming.nix                    # faugus-launcher, gamescope, steam-run, nwjs & GTK2 deprecation warning handler
+    ├── gaming.nix                    # faugus-launcher, gamescope & steam-run
     ├── zsh.nix                       # Zsh, tmux (`extrakto` + Ghostty passthrough), fzf-tab, carapace, nix-index/comma, tealdeer, pay-respects, zoxide, starship, `tm`/`ns`/`gcm`/`dl`/`gpatch`
-    ├── cli-tools.nix                 # ripgrep, fd, btop, yazi (media previews), rsync, aria2, trash-cli, nix-search-tv, nixfmt/statix/deadnix & GPU/HW diagnostics (`nvtop`, `pciutils`, `usbutils`)
+    ├── cli-tools.nix                 # ripgrep, fd, btop, yazi (media previews), rsync, aria2, trash-cli, nix-search-tv, nixfmt/statix/deadnix/stylua/shellcheck/shfmt & GPU/HW diagnostics (`nvtop`, `pciutils`, `usbutils`)
     ├── neovim.nix                    # Neovim (`vi`/`vim`/`vimdiff` aliases), 21 Treesitter grammars & Nix/Lua/Bash/Markdown/TOML/YAML/JSON LSPs
     ├── vcs.nix                       # Git (SSH commit signing, delta diffs, zdiff3), SSH agent & GitHub CLI (`gh`)
     ├── python.nix                    # Python 3, uv, ruff, basedpyright, sqlite, duckdb, visidata & `UV_PYTHON_PREFERENCE=only-managed`
-    ├── research.nix                  # Zathura PDF reader, JabRef reference manager & Typst typesetting
-    ├── antigravity.nix               # Google Antigravity CLI (`agy`) with live `GEMINI.md` + `skills/`, MCP, sandbox & tool permissions
+    ├── research.nix                  # Sioyek PDF reader (`F8` toggles Catppuccin Mocha dark reading), JabRef reference manager & Typst typesetting
+    ├── antigravity.nix               # Google Antigravity CLI (`agy`) with live `~/workspace/ai-instructions` (`GEMINI.md` + `skills/`), sandbox & tool permissions
     ├── firefox.nix                   # Hardened Firefox (Brave default search, DoH, HTTPS-Only, strict tracking protection, AI/telemetry disabled)
     ├── gui-apps.nix                  # Anki, Brave Origin, Materialgram, Varia, OnlyOffice & VS Code
     └── xdg.nix                       # Keeps `~` clean (redirects unused XDG dirs to ~/.local/share/xdg-unused + XDG env vars for dev tools)
@@ -129,6 +126,7 @@ Configured in `config/niri/config.kdl` *(volume, media playback, and brightness 
 | :--- | :--- | :--- |
 | Show hotkey cheatsheet | `Mod + Shift + /` | Built-in Niri overlay |
 | Open Terminal (Ghostty) | `Mod + T` | Borderless Catppuccin theme |
+| Toggle Light / Dark Theme | `Mod + Shift + T` | Manual override for the `07:00` / `19:00` auto Light ↔ Dark + Balanced Night Light (`6500K` → `4000K`) schedule |
 | App Launcher | `Mod + D` | Noctalia launcher |
 | Control Center | `Mod + S` | Wi-Fi, Bluetooth, audio, brightness |
 | Toggle Top Bar | `Mod + B` | Bar auto-hides (`reserve_space = false`) |
@@ -235,7 +233,7 @@ Configured in `aspects/zsh.nix`, `aspects/cli-tools.nix`, `aspects/neovim.nix`, 
   sqlite3 app.db       # Lightweight SQLite CLI
   ```
 - **Academic Reading & Writing (`aspects/research.nix`):**
-  - `zathura paper.pdf` — Fast, keyboard-driven PDF reader (Vim keys: `j`/`k` scroll, `/` search, `q` quit).
+  - `sioyek paper.pdf` — Fast, keyboard-driven academic PDF reader (Vim keys: `j`/`k` scroll, `/` search, `F8` toggles Catppuccin Mocha dark reading while keeping true-color PDFs by default, `q` quit).
   - `jabref` — BibTeX/BibLaTeX reference manager (launch from terminal or `Mod + D` launcher; pairs cleanly with Typst).
   - `typst watch report.typ` — Live-compiles `.typ` manuscripts/CVs to PDF whenever you save.
 - Neovim automatically activates `basedpyright` and `ruff` LSPs whenever those binaries are in your `PATH` (provided globally by `aspects/python.nix` or inside a `nix develop` shell).
@@ -248,7 +246,7 @@ Configured in `aspects/zsh.nix`, `aspects/cli-tools.nix`, `aspects/neovim.nix`, 
 - **Privacy-Respecting DNS (`aspects/system.nix`):** `systemd-resolved` uses **Cloudflare (`1.1.1.1`)** and **Quad9 (`9.9.9.9`)** as fallback resolvers with opportunistic DNS-over-TLS.
 - **LocalSend (`aspects/storage.nix`):** Installed system-wide with firewall port **53317** automatically opened (`openFirewall = true`) for fast, offline LAN file transfers with phones/tablets/other laptops.
 - **Downloads (`aspects/gui-apps.nix`, `aspects/cli-tools.nix`, `aspects/zsh.nix`):** **Varia** provides a desktop `aria2` download manager GUI, while `dl <url>` offers fast multi-connection CLI downloads via `aria2c`.
-- **Gaming (`aspects/gaming.nix`):** Includes `faugus-launcher`, `gamescope`, `steam-run`, and `nwjs` (intentionally without `gamemode` so it never conflicts with `ananicy-cpp` or `power-profiles-daemon`).
+- **Gaming (`aspects/gaming.nix`):** Includes `faugus-launcher`, `gamescope`, and `steam-run` (intentionally without `gamemode` so it never conflicts with `ananicy-cpp` or `power-profiles-daemon`).
 
 ### Adding or Removing Software
 - **Run a CLI tool once (zero config change):**
@@ -274,7 +272,7 @@ Configured in `aspects/zsh.nix`, `aspects/cli-tools.nix`, `aspects/neovim.nix`, 
 2. **Hardware File Is Machine-Locked (`hosts/elio-laptop/_hardware-configuration.nix`):**
    - Partition UUIDs (`/`, `/boot`, `/home/data`, swap) and GPU PCI bus IDs (`PCI:1:0:0`, `PCI:5:0:0` in `hosts/elio-laptop/default.nix`) are specific to `elio-laptop`. Do not copy `_hardware-configuration.nix` to another computer without regenerating it (`nixos-generate-config`).
 3. **Antigravity (`agy`) Authentication, Rules & Live Skills (`aspects/antigravity.nix`):**
-   - Uses `mutableSettings = true` so your Google AI Pro OAuth session can persist inside `~/.gemini/antigravity-cli/settings.json` while keeping both `GEMINI.md` (`config/agy/GEMINI.md`) and custom skills (`config/agy/skills/` -> `~/.gemini/config/skills`) live-symlinked.
+   - Uses `mutableSettings = true` so your Google AI Pro OAuth session can persist inside `~/.gemini/antigravity-cli/settings.json` while keeping both `GEMINI.md` (`~/workspace/ai-instructions/GEMINI.md`) and custom skills (`~/workspace/ai-instructions/skills/` -> `~/.gemini/config/skills`) live-symlinked.
    - Tool permissions (`allow`/`deny`/`ask`) and terminal sandboxing are managed declaratively in `aspects/antigravity.nix` (global `read_file`/`write_file` deny rules must use **absolute paths** like `/home/data` so the terminal sandbox initializes cleanly).
 4. **Input Methods (`fcitx5`):**
    - Configured in `aspects/locale.nix` with `fcitx5-bamboo` (Vietnamese) and `fcitx5-chinese-addons` (Traditional/Simplified Chinese), auto-started in `config/niri/config.kdl`. Run `fcitx5-configtool` in terminal if you want to adjust input-switching hotkeys.

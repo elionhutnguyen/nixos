@@ -16,7 +16,6 @@ _: {
         tmp = {
           useTmpfs = true;
           tmpfsSize = "50%";
-          cleanOnBoot = false;
         };
         kernel.sysctl = {
           "vm.swappiness" = 100;
