@@ -247,7 +247,7 @@
                     return 1
                   fi
 
-                  git commit -e -m "$msg"
+                  git commit -m "$msg"
                 }
               '')
 
