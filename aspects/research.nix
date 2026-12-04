@@ -4,7 +4,7 @@ _: {
   den.aspects.research.homeManager =
     { pkgs, ... }:
     {
-      programs.zathura.enable = true;
+      programs.sioyek.enable = true;
 
       home.packages = with pkgs; [
         jabref

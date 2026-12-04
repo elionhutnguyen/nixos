@@ -3,13 +3,65 @@
 _: {
   den.aspects.xdg = {
     homeManager =
-      { config, ... }:
+      { config, lib, ... }:
       let
         unusedXdgDir = "${config.xdg.dataHome}/xdg-unused";
+        mkAssoc = desktop: mimes: lib.genAttrs mimes (_: desktop);
       in
       {
         xdg = {
           enable = true;
+          configFile."mimeapps.list".force = true;
+          mimeApps = {
+            enable = true;
+            defaultApplications =
+              mkAssoc "firefox.desktop" [
+                "text/html"
+                "x-scheme-handler/http"
+                "x-scheme-handler/https"
+                "x-scheme-handler/about"
+                "x-scheme-handler/unknown"
+              ]
+              // mkAssoc "sioyek.desktop" [
+                "application/pdf"
+              ]
+              // mkAssoc "swayimg.desktop" [
+                "image/png"
+                "image/jpeg"
+                "image/webp"
+                "image/gif"
+                "image/bmp"
+                "image/tiff"
+                "image/svg+xml"
+                "image/avif"
+                "image/heif"
+                "application/dicom"
+              ]
+              // mkAssoc "mpv.desktop" [
+                "video/mp4"
+                "video/x-matroska"
+                "video/webm"
+                "video/quicktime"
+                "video/x-msvideo"
+                "audio/mpeg"
+                "audio/flac"
+                "audio/ogg"
+                "audio/wav"
+                "audio/mp4"
+                "audio/x-opus+ogg"
+              ]
+              // mkAssoc "onlyoffice-desktopeditors.desktop" [
+                "application/msword"
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                "application/vnd.ms-excel"
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                "application/vnd.ms-powerpoint"
+                "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                "application/vnd.oasis.opendocument.text"
+                "application/vnd.oasis.opendocument.spreadsheet"
+                "application/vnd.oasis.opendocument.presentation"
+              ];
+          };
           userDirs = {
             enable = true;
             createDirectories = false;

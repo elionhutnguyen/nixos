@@ -26,6 +26,7 @@ input {
     mouse {
         accel-speed 0.0
         accel-profile "flat"
+        scroll-factor 1.5
     }
 }
 
@@ -62,6 +63,12 @@ window-rule {
 
 window-rule {
     match app-id="dev.noctalia.Noctalia"
+    open-floating true
+}
+
+window-rule {
+    match app-id="it.catboy.ripdrag"
+    match app-id="ripdrag"
     open-floating true
 }
 
@@ -107,8 +114,11 @@ binds {
     Mod+B hotkey-overlay-title="Toggle Top Bar" { spawn "noctalia" "msg" "bar-toggle"; }
     Mod+E hotkey-overlay-title="File Manager" { spawn "ghostty" "-e" "yazi"; }
     Mod+Alt+L hotkey-overlay-title="Lock the Screen" { spawn "noctalia" "msg" "session" "lock"; }
-    Mod+P repeat=false hotkey-overlay-title="Mirror Focused Screen (HDMI)" { spawn-sh "wl-mirror $(niri msg --json focused-output | jq -r .name)"; }
-
+    
+    Mod+P repeat=false { spawn-sh "wl-mirror $(niri msg --json focused-output | jq -r .name)"; }   
+    Mod+Tab       { focus-monitor-next; }
+    Mod+Shift+Tab { move-column-to-monitor-next; }
+    
     XF86AudioRaiseVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-up"; }
     XF86AudioLowerVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-down"; }
     XF86AudioMute        allow-when-locked=true { spawn "noctalia" "msg" "volume-mute"; }
