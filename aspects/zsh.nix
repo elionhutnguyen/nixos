@@ -214,7 +214,7 @@
 
                   local stat diff msg model
                   local -h prompt
-                  model="''${GCM_MODEL:-gemini-4-hydrogen-low}"
+                  model="''${GCM_MODEL:-gemini-4-hydrogen-medium}"
                   stat=$(git diff --staged --stat)
                   diff=$(git diff --staged -- ':!flake.lock' ':!uv.lock' ':!package-lock.json' | head -c 16000)
 
