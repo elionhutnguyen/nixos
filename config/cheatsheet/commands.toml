@@ -457,7 +457,7 @@ cat = "AI"
 cmd = "/hooks"
 desc = "Inspect active PreToolUse/PostToolUse lifecycle hooks in agy"
 example = "/hooks"
-tip = "Shows elio-guardrails (.env/key write block + nixfmt/ruff/stylua/shfmt auto-format)."
+tip = "Shows elio-guardrails (sensitive read/write/edit + command guardrails, and cwd-aware nixfmt/ruff/stylua/shfmt auto-format)."
 
 [[entry]]
 cat = "AI"
@@ -582,7 +582,7 @@ tip = "See live GPU switch logs with 'journalctl -xeu cardwired'."
 [[entry]]
 cat = "System"
 cmd = "systemctl --user status <svc>"
-desc = "Inspect status of a user systemd service (e.g. noctalia, udiskie)"
+desc = "Inspect status of a user systemd service (e.g. noctalia, udiskie, wl-clip-persist)"
 example = "systemctl --user status udiskie"
 tip = "List all user units with 'systemctl --user list-units --type=service'."
 

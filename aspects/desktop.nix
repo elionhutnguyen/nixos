@@ -69,6 +69,11 @@ _: {
         xdg.configFile."niri".source =
           config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/niri";
 
+        services.wl-clip-persist = {
+          enable = true;
+          clipboardType = "regular";
+        };
+
         programs = {
           ghostty = {
             enable = true;

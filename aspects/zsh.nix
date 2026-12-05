@@ -204,6 +204,25 @@
                 }
 
                 gcm() {
+                  local auto_yes=0
+                  while (( $# > 0 )); do
+                    case "$1" in
+                      -y|--yes)
+                        auto_yes=1
+                        shift
+                        ;;
+                      -h|--help)
+                        print "Usage: gcm [-y|--yes]"
+                        return 0
+                        ;;
+                      *)
+                        print -u2 "gcm: unknown option: $1"
+                        print -u2 "Usage: gcm [-y|--yes]"
+                        return 1
+                        ;;
+                    esac
+                  done
+
                   if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
                     print -u2 "gcm: not inside a Git repository"
                     return 1
@@ -244,12 +263,49 @@
                       --print-timeout 45s \
                       -p="$prompt"
                   ) || return 1
+
+                  msg=$(printf '%s\n' "$msg" | awk '
+                    { lines[NR] = $0 }
+                    END {
+                      start = 1
+                      end = NR
+                      while (start <= end && lines[start] ~ /^[[:space:]]*$/) start++
+                      while (end >= start && lines[end] ~ /^[[:space:]]*$/) end--
+                      if (start <= end && lines[start] ~ /^[[:space:]]*```/) start++
+                      if (end >= start && lines[end] ~ /^[[:space:]]*```[[:space:]]*$/) end--
+                      while (start <= end && lines[start] ~ /^[[:space:]]*$/) start++
+                      while (end >= start && lines[end] ~ /^[[:space:]]*$/) end--
+                      for (i = start; i <= end; i++) print lines[i]
+                    }
+                  ')
+
                   if [[ -z "$msg" ]]; then
                     print -u2 "gcm: agy returned an empty commit message; aborting"
                     return 1
                   fi
 
-                  git commit -m "$msg"
+                  print -r -- "$msg"
+                  if (( ! auto_yes )); then
+                    local reply
+                    if ! read -r "reply?Commit with this message? [Y/e/n] "; then
+                      print -u2 "gcm: aborted"
+                      return 1
+                    fi
+                    case "$reply" in
+                      ""|[Yy])
+                        git commit -m "$msg"
+                        ;;
+                      [Ee])
+                        git commit -e -m "$msg"
+                        ;;
+                      *)
+                        print -u2 "gcm: aborted"
+                        return 1
+                        ;;
+                    esac
+                  else
+                    git commit -m "$msg"
+                  fi
                 }
 
                 gdsync() {

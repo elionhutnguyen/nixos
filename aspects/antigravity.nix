@@ -41,21 +41,213 @@ _: {
         '
       '';
 
+      preGuardPy = pkgs.writeText "agy-pre-guard.py" ''
+        import fnmatch
+        import json
+        import os
+        import re
+        import shlex
+        import sys
+
+        SENSITIVE_PATTERNS = (
+            ".env",
+            ".env.*",
+            "*.key",
+            "*.pem",
+            "id_ed25519*",
+            "rclone.conf",
+            "hosts.yml",
+        )
+        SEPARATORS = {";", "&&", "||", "|", "&", "\n"}
+        VAR_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+        VALUE_FLAGS = {
+            "git": {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"},
+            "uv": {"--directory", "--project", "--config-file", "--cache-dir", "--python"},
+            "gh": {"-R", "--repo", "--hostname"},
+        }
+
+
+        def emit(decision, reason=None):
+            payload = {"decision": decision}
+            if reason:
+                payload["reason"] = reason
+            sys.stdout.write(json.dumps(payload) + "\n")
+
+
+        def strip_wrappers(seg):
+            idx = 0
+            n = len(seg)
+            while idx < n:
+                tok = seg[idx]
+                if VAR_ASSIGN_RE.match(tok):
+                    idx += 1
+                    continue
+                base = os.path.basename(tok)
+                if base == "command":
+                    idx += 1
+                    while idx < n and seg[idx] in {"-p", "-v", "-V", "--"}:
+                        end = seg[idx] == "--"
+                        idx += 1
+                        if end:
+                            break
+                    continue
+                if base == "builtin":
+                    idx += 1
+                    continue
+                if base == "env":
+                    idx += 1
+                    while idx < n:
+                        t = seg[idx]
+                        if VAR_ASSIGN_RE.match(t) or t in {
+                            "-i",
+                            "-0",
+                            "--ignore-environment",
+                            "--null",
+                        }:
+                            idx += 1
+                        elif t in {"-u", "--unset", "-C", "--chdir", "-S", "--split-string"}:
+                            idx += 2
+                        elif t.startswith(("--unset=", "--chdir=", "--split-string=")):
+                            idx += 1
+                        elif t == "--":
+                            idx += 1
+                            break
+                        else:
+                            break
+                    continue
+                break
+            return idx
+
+
+        def positional_args(prog, rest):
+            vflags = VALUE_FLAGS.get(prog, set())
+            pos = []
+            i = 0
+            after_dd = False
+            while i < len(rest):
+                tok = rest[i]
+                if not after_dd:
+                    if tok == "--":
+                        after_dd = True
+                        i += 1
+                        continue
+                    if tok in vflags:
+                        i += 2
+                        continue
+                    if tok.startswith("-") and tok != "-":
+                        i += 1
+                        continue
+                pos.append(tok)
+                i += 1
+            return pos
+
+
+        def check_command(cmdline):
+            try:
+                lexer = shlex.shlex(cmdline, posix=True, punctuation_chars=";&|\n")
+                lexer.whitespace_split = True
+                tokens = list(lexer)
+            except ValueError:
+                return "force_ask", "Could not safely parse shell command"
+
+            segments = []
+            cur = []
+            for tok in tokens:
+                if tok in SEPARATORS:
+                    if cur:
+                        segments.append(cur)
+                        cur = []
+                else:
+                    cur.append(tok)
+            if cur:
+                segments.append(cur)
+
+            ask_reason = None
+            for seg in segments:
+                idx = strip_wrappers(seg)
+                if idx >= len(seg):
+                    continue
+                prog = os.path.basename(seg[idx])
+                rest = seg[idx + 1 :]
+                pos = positional_args(prog, rest)
+
+                if prog == "uv" and (pos[:1] == ["pip"] or pos[:2] == ["tool", "install"]):
+                    return "deny", f"Blocked global/imperative uv command: uv {' '.join(pos[:2])}"
+                if prog == "gh" and pos[:2] == ["auth", "token"]:
+                    return "deny", "Blocked gh auth token exposure"
+
+                if prog == "git":
+                    if pos[:1] == ["push"]:
+                        ask_reason = ask_reason or "Confirm git push"
+                    elif pos[:1] == ["clean"]:
+                        ask_reason = ask_reason or "Confirm git clean"
+                    elif pos[:1] == ["reset"] and "--hard" in rest:
+                        ask_reason = ask_reason or "Confirm destructive git reset --hard"
+                elif prog == "gh":
+                    if pos[:2] == ["repo", "delete"]:
+                        ask_reason = ask_reason or "Confirm gh repo delete"
+                    elif pos[:2] == ["pr", "merge"]:
+                        ask_reason = ask_reason or "Confirm gh pr merge"
+                    elif pos[:1] == ["release"]:
+                        ask_reason = ask_reason or "Confirm gh release"
+                    elif pos[:1] == ["api"]:
+                        ask_reason = ask_reason or "Confirm gh api"
+
+            if ask_reason:
+                return "force_ask", ask_reason
+            return "allow", None
+
+
+        def main():
+            try:
+                raw = sys.stdin.read()
+                data = json.loads(raw) if raw.strip() else {}
+            except Exception:
+                emit("allow")
+                return
+
+            tool = data.get("toolCall") or {}
+            name = tool.get("name") or ""
+            args = tool.get("args") or {}
+
+            if name in {"read_file", "write_file", "edit_file"}:
+                path = str(args.get("Path") or args.get("path") or "")
+                base = os.path.basename(path.rstrip("/"))
+                if base and any(fnmatch.fnmatch(base, pat) for pat in SENSITIVE_PATTERNS):
+                    emit("deny", f"Blocked {name} on sensitive file: {base}")
+                    return
+                emit("allow")
+                return
+
+            if name == "run_command":
+                cmdline = str(args.get("CommandLine") or args.get("commandLine") or "")
+                decision, reason = check_command(cmdline)
+                emit(decision, reason)
+                return
+
+            emit("allow")
+
+
+        if __name__ == "__main__":
+            main()
+      '';
+
       preGuardScript = pkgs.writeShellScript "agy-pre-guard" ''
-        path=$(${jq} -r '.toolCall.args.Path // .toolCall.args.path // empty')
-        base="''${path##*/}"
-        case "$base" in
-          .env|.env.*|*.key|*.pem|id_ed25519*|rclone.conf|hosts.yml)
-            exec ${jq} -cn --arg reason "Blocked edit to sensitive file: $base" '{"decision":"deny","reason":$reason}'
-            ;;
-          *)
-            printf '{"decision":"allow"}\n'
-            ;;
-        esac
+        exec ${lib.getExe pkgs.python3} ${preGuardPy}
       '';
 
       postFormatScript = pkgs.writeShellScript "agy-post-format" ''
-        path=$(${jq} -r '.toolCall.args.Path // .toolCall.args.path // empty')
+        payload=$(cat)
+        err=$(printf '%s' "$payload" | ${jq} -r '.error // empty' 2>/dev/null || true)
+        if [ -n "$err" ]; then
+          printf '{}\n'
+          exit 0
+        fi
+        cwd=$(printf '%s' "$payload" | ${jq} -r '.cwd // .workspacePaths[0] // empty' 2>/dev/null || true)
+        path=$(printf '%s' "$payload" | ${jq} -r '.toolCall.args.Path // .toolCall.args.path // empty' 2>/dev/null || true)
+        if [ -n "$path" ] && [ "''${path#/}" = "$path" ] && [ -n "$cwd" ]; then
+          path="$cwd/$path"
+        fi
         if [ -n "$path" ] && [ -f "$path" ]; then
           case "$path" in
             *.nix) ${lib.getExe pkgs.nixfmt} "$path" >/dev/null 2>&1 || true ;;
@@ -75,7 +267,7 @@ _: {
           elio-guardrails = {
             PreToolUse = [
               {
-                matcher = "write_file|edit_file";
+                matcher = "read_file|write_file|edit_file|run_command";
                 hooks = [
                   {
                     type = "command";

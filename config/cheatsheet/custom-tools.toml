@@ -3,24 +3,24 @@
 
 [[entry]]
 cat = "Custom"
-cmd = "aipack [path]"
-desc = "Pack folder/files into /tmp/ai-pack-*.md & copy file:// URI for AI upload"
-example = "aipack ~/workspace/nixos"
-tip = "Defined in aspects/cli-tools.nix. Ctrl+V pastes the .md file into Gemini/AI Studio; in Yazi press 'P'."
+cmd = "aipack [path...] [-- flags]"
+desc = "Pack folders/files via repomix into /tmp/ai-pack-*.md & copy file:// URI for AI upload"
+example = "aipack ~/workspace/nixos -- --compress --include-diffs"
+tip = "Defined in aspects/cli-tools.nix. Uses global ~/.config/repomix/repomix.config.json; forward extra repomix flags after '--'. In Yazi press 'P'."
 
 [[entry]]
 cat = "Custom"
-cmd = "aipack -t [path]"
-desc = "Pack folder/files into Markdown and copy raw text to clipboard"
+cmd = "aipack -t [path...] [-- flags]"
+desc = "Pack folders/files via repomix into Markdown and copy raw text to clipboard"
 example = "aipack -t aspects/xdg.nix aspects/storage.nix"
-tip = "Defined in aspects/cli-tools.nix. Use '-t' when pasting context directly into a text prompt box."
+tip = "Defined in aspects/cli-tools.nix. Uses repomix --stdin for files/mixed inputs; use '-t' when pasting directly into a text prompt box."
 
 [[entry]]
 cat = "Custom"
-cmd = "aisys [-p] [dir]"
-desc = "Compile GEMINI.md + skills/*/SKILL.md into clean system-prompt Markdown & copy to clipboard"
-example = "aisys -p ~/workspace/ai-instructions"
-tip = "Defined in aspects/cli-tools.nix. Default copies via wl-copy; '-p' prints to stdout. Override dir via AISYS_DIR."
+cmd = "aisys [-p] [-a file] [dir]"
+desc = "Compile GEMINI.md + skills/*/SKILL.md (plus optional -a Markdown files) & copy to clipboard"
+example = "aisys -p -a ~/workspace/<project>/GEMINI.md"
+tip = "Defined in aspects/cli-tools.nix. Repeatable '-a/--append' adds separated sections; '-p' prints to stdout. Override dir via AISYS_DIR."
 
 [[entry]]
 cat = "Custom"
@@ -66,10 +66,10 @@ tip = "Defined in aspects/zsh.nix. Prompts y/N before running --resync; configur
 
 [[entry]]
 cat = "Custom"
-cmd = "gcm"
-desc = "Generate a Conventional Commit message via agy and commit staged changes"
+cmd = "gcm [-y]"
+desc = "Generate a Conventional Commit message via agy, preview it, and commit after [Y/e/n] confirmation"
 example = "git add -A && gcm"
-tip = "Defined in aspects/zsh.nix. Commits directly with 'git commit -m'; set GCM_MODEL=... to override the model."
+tip = "Defined in aspects/zsh.nix. Strips accidental code fences and prompts [Y/e/n] ('e' edits in $EDITOR); pass '-y' to commit directly or set GCM_MODEL=..."
 
 [[entry]]
 cat = "Custom"

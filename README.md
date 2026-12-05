@@ -59,12 +59,12 @@ nixos/
     ├── power-management.nix          # Power profiles, UPower & 80% battery charge limit
     ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), LocalSend LAN sharing, rclone bisync filters & /home/data permissions
     ├── locale.nix                    # Asia/Taipei timezone, en_GB/ja_JP/zh_TW locales, fcitx5 (VN/CN), 07:00/19:00 Light↔Dark schedule & Balanced Night Light (6500K → 4000K)
-    ├── desktop.nix                   # Niri Wayland compositor, greetd/tuigreet login, keyring, Ghostty, Noctalia & grim/satty
+    ├── desktop.nix                   # Niri Wayland compositor, greetd/tuigreet login, keyring, Ghostty, Noctalia, grim/satty & wl-clip-persist
     ├── theming.nix                   # Fonts (Inter, JetBrainsMono Nerd Font + Noto/CJK), Catppuccin auto Light↔Dark (07:00/19:00), adw-gtk3/MoreWaita GTK, GTK3-themed Qt & Ghostty reading spacing
     ├── media.nix                     # PipeWire audio, rtkit, mpv (Wayland + uosc + sponsorblock), wiremix & playerctl/playerctld
     ├── gaming.nix                    # faugus-launcher, gamescope & steam-run
     ├── zsh.nix                       # Zsh, tmux (`extrakto` + Ghostty passthrough), atuin (`Ctrl+R`), fzf-tab, carapace, nix-index/comma, tealdeer, pay-respects, zoxide, starship, `tm`/`ns`/`lg`/`cs`/`gcm`/`gdsync`/`dl`/`gpatch`
-    ├── cli-tools.nix                 # ripgrep, fd, btop, yazi (media previews + `P` AI packer + lowercase jumps), `aipack`, `aisys`, `keys`, `repomix`, `xh`, `tokei`, rsync, aria2, trash-cli, nix-search-tv, formatters/linters & HW diagnostics
+    ├── cli-tools.nix                 # ripgrep, fd, btop, yazi (media previews + `P` AI packer + lowercase jumps), `aipack`, `aisys`, `keys`, `repomix` (+ global `repomix.config.json`), `xh`, `tokei`, rsync, aria2, trash-cli, nix-search-tv, formatters/linters & HW diagnostics
     ├── neovim.nix                    # Neovim (`vi`/`vim`/`vimdiff` aliases), 21 Treesitter grammars & Nix/Lua/Bash/Markdown/TOML/YAML/JSON LSPs
     ├── vcs.nix                       # Git (SSH commit signing, delta diffs, zdiff3), SSH agent, GitHub CLI (`gh`) & `lazygit`
     ├── python.nix                    # Python 3, uv, ruff, basedpyright, sqlite, duckdb, visidata & `UV_PYTHON_PREFERENCE=only-managed`
@@ -94,10 +94,8 @@ git add aspects/<new-file>.nix scripts/<new-script>
 # 3. If you added a NEW input to flake.nix, lock only the new input first
 nix flake lock
 
-# 4. Optional: check formatting & unused Nix code before building
-fd -e nix -X nixfmt --check
-statix check .
-deadnix .
+# 4. Optional: zero-pollution static checks before building
+fd -e nix -X nixfmt --check && statix check . && deadnix . && ruff check scripts/keys.py
 
 # 5. Test-build WITHOUT modifying your running system or boot menu
 nh os build
@@ -152,9 +150,9 @@ gcm
 - **XDG Home Cleanup (`aspects/xdg.nix`):** Only lowercase `documents`, `downloads`, `pictures`, and `videos` live directly in `~` (ensured via `systemd.user.tmpfiles.rules`); `Desktop`, `Music`, `Templates`, and `Public` are routed to `~/.local/share/xdg-unused`, and dev tool caches/configs (`cargo`, `rustup`, `go`, `npm`, `node`, `gnupg`, `docker`, `dotnet`, NVIDIA/CUDA shader caches) are steered into `~/.config`, `~/.local/share`, `~/.local/state`, and `~/.cache`.
 
 ### Python, Data & Academic Research Workflows (`uv`, `visidata`, `research.nix`)
-- **`nix-ld` + `uv` (Python projects):** `aspects/nix-daemon.nix` enables **`nix-ld`**, and `aspects/python.nix` sets `UV_PYTHON_PREFERENCE=only-managed` so `uv`'s managed Python resolves shared libraries via `nix-ld` without polluting global `LD_LIBRARY_PATH`—allowing precompiled Python wheels (like `numpy`, `scipy`, `pandas`, `opencv-python-headless`) to run seamlessly on NixOS. Inside project repos like `~/workspace/career`, use **`uv`** instead of modifying global NixOS packages:
+- **`nix-ld` + `uv` (Python projects):** `aspects/nix-daemon.nix` enables **`nix-ld`**, and `aspects/python.nix` sets `UV_PYTHON_PREFERENCE=only-managed` so `uv`'s managed Python resolves shared libraries via `nix-ld` without polluting global `LD_LIBRARY_PATH`—allowing precompiled Python wheels (like `numpy`, `scipy`, `pandas`, `opencv-python-headless`) to run seamlessly on NixOS. Inside project repos like `~/workspace/<project>`, use **`uv`** instead of modifying global NixOS packages:
   ```bash
-  cd ~/workspace/career
+  cd ~/workspace/<project>
   uv sync              # Creates/updates isolated .venv from pyproject.toml & uv.lock
   uv run pytest -v     # Runs tests inside that environment
   ```
@@ -205,7 +203,7 @@ gcm
    - Partition UUIDs (`/`, `/boot`, `/home/data`, swap) and GPU PCI bus IDs (`PCI:1:0:0`, `PCI:5:0:0` in `hosts/elio-laptop/default.nix`) are specific to `elio-laptop`. Do not copy `_hardware-configuration.nix` to another computer without regenerating it (`nixos-generate-config`).
 3. **Antigravity (`agy`) Authentication, Rules, Hooks & MCP (`aspects/antigravity.nix`):**
    - Uses `mutableSettings = true` so your Google AI Pro OAuth session can persist inside `~/.gemini/antigravity-cli/settings.json` while keeping both `GEMINI.md` (`~/workspace/ai-instructions/GEMINI.md`) and custom skills (`~/workspace/ai-instructions/skills/` -> `~/.gemini/config/skills`) live-symlinked.
-   - Enables desktop notifications, grouped conversation picker, `nvim` editor, terminal cursor, and custom `statusLine` + window `title` scripts, plus declarative lifecycle hooks (`~/.gemini/config/hooks.json` guarding sensitive files on `PreToolUse` and auto-formatting `.nix`/`.py`/`.lua`/`.sh` on `PostToolUse`) and MCP servers (`nixos` via `uvx mcp-nixos`, `context7`).
+   - Enables desktop notifications, grouped conversation picker, `nvim` editor, terminal cursor, and custom `statusLine` + window `title` scripts, plus declarative lifecycle hooks (`~/.gemini/config/hooks.json` guarding sensitive files on `read/write/edit` and dangerous `run_command` subcommands on `PreToolUse`, and `cwd`-aware auto-formatting for `.nix`/`.py`/`.lua`/`.sh` on `PostToolUse`) and MCP servers (`nixos` via `uvx mcp-nixos`, `context7`).
    - Tool permissions (`allow`/`deny`/`ask`) and terminal sandboxing are managed declaratively in `aspects/antigravity.nix`: read-only Nix inspection (`nix eval`, `nix flake show`, `nix flake metadata`) and linters are allowed; system builds/switches/updates (`nh`, `nixos-rebuild`, `nix build`/`run`/`develop`/`shell`, `nix flake check`/`update`/`lock`) prompt via `ask`; imperative/global pollution (`nix-env`, `nix profile`, `nix-collect-garbage`, `uv tool install`, `uv pip`) and sensitive paths (using **absolute paths** like `/home/data` so the sandbox initializes cleanly) are denied.
 4. **Input Methods (`fcitx5`):**
    - Configured in `aspects/locale.nix` with `fcitx5-bamboo` (Vietnamese) and `fcitx5-chinese-addons` (Traditional/Simplified Chinese), auto-started in `config/niri/config.kdl`. Run `fcitx5-configtool` in terminal if you want to adjust input-switching hotkeys.

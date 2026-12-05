@@ -67,6 +67,13 @@ tip = "Declared in aspects/desktop.nix; used across tmux, Yazi, Zsh, aipack, ais
 
 [[entry]]
 cat = "Tools"
+cmd = "wl-clip-persist"
+desc = "Wayland clipboard persistence daemon keeping copied text alive after source apps close"
+example = "systemctl --user status wl-clip-persist"
+tip = "Declared in aspects/desktop.nix (services.wl-clip-persist with clipboardType = \"regular\")."
+
+[[entry]]
+cat = "Tools"
 cmd = "wl-mirror"
 desc = "Wayland output mirroring tool for presentations and external displays"
 example = "wl-mirror eDP-1"
@@ -347,9 +354,9 @@ tip = "Declared in aspects/cli-tools.nix (prefer over rm)."
 [[entry]]
 cat = "Tools"
 cmd = "repomix"
-desc = "Repository-to-Markdown packer powering 'aipack'"
-example = "repomix --style markdown ."
-tip = "Declared in aspects/cli-tools.nix."
+desc = "Repository-to-Markdown packer with Secretlint security checks powering 'aipack'"
+example = "repomix ."
+tip = "Declared in aspects/cli-tools.nix with global defaults at ~/.config/repomix/repomix.config.json."
 
 [[entry]]
 cat = "Tools"

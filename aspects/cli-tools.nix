@@ -15,101 +15,11 @@ _: {
           | ${lib.getExe' pkgs.wl-clipboard "wl-copy"} -t text/uri-list
       '';
 
-      aipackConcat = pkgs.writeText "aipack-concat.py" ''
-        import pathlib
-        import re
-        import sys
-
-        LANG_MAP = {
-            ".nix": "nix",
-            ".py": "python",
-            ".lua": "lua",
-            ".sh": "bash",
-            ".bash": "bash",
-            ".zsh": "bash",
-            ".kdl": "kdl",
-            ".json": "json",
-            ".yaml": "yaml",
-            ".yml": "yaml",
-            ".toml": "toml",
-            ".sql": "sql",
-            ".md": "markdown",
-            ".ts": "typescript",
-            ".tsx": "tsx",
-            ".js": "javascript",
-            ".jsx": "jsx",
-            ".rs": "rust",
-            ".go": "go",
-            ".c": "c",
-            ".h": "c",
-            ".cpp": "cpp",
-            ".hpp": "cpp",
-            ".typ": "typst",
-            ".tex": "latex",
-            ".csv": "csv",
-            ".html": "html",
-            ".css": "css",
-            ".r": "r",
-        }
-        SKIP_DIRS = {".git"}
-        SKIP_FILES = {"flake.lock", "uv.lock", "package-lock.json"}
-
-        def collect_files(inputs):
-            cwd = pathlib.Path.cwd().resolve()
-            entries = []
-            seen = set()
-
-            def add_file(file_path, label):
-                real = file_path.resolve()
-                if real in seen or not real.is_file():
-                    return
-                seen.add(real)
-                entries.append((real, label))
-
-            for raw in inputs:
-                p = pathlib.Path(raw)
-                if p.is_dir():
-                    base = p.name or str(p)
-                    for child in sorted(p.rglob("*")):
-                        if any(part in SKIP_DIRS for part in child.parts):
-                            continue
-                        if child.is_file() and child.name not in SKIP_FILES:
-                            rel = child.relative_to(p)
-                            add_file(child, f"{base}/{rel}")
-                elif p.is_file():
-                    real = p.resolve()
-                    try:
-                        label = str(real.relative_to(cwd))
-                    except ValueError:
-                        label = p.name
-                    add_file(p, label)
-            return entries
-
-        def main():
-            out_path = pathlib.Path(sys.argv[1])
-            entries = collect_files(sys.argv[2:])
-            chunks = []
-            for file_path, label in entries:
-                raw = file_path.read_bytes()
-                if b"\x00" in raw:
-                    chunks.append(f"## File: {label}\n\n_Binary file skipped._\n")
-                    continue
-                text = raw.decode("utf-8", errors="replace")
-                lang = LANG_MAP.get(file_path.suffix.lower(), "")
-                max_ticks = max((len(m.group(0)) for m in re.finditer(r"`+", text)), default=0)
-                fence = "`" * max(3, max_ticks + 1)
-                body = text if text.endswith("\n") else text + "\n"
-                chunks.append(f"## File: {label}\n\n{fence}{lang}\n{body}{fence}\n")
-            out_path.write_text("\n".join(chunks), encoding="utf-8")
-
-        if __name__ == "__main__":
-            main()
-      '';
-
       aipack = pkgs.writeShellApplication {
         name = "aipack";
         runtimeInputs = [
           pkgs.repomix
+          pkgs.fd
           pkgs.python3
           pkgs.wl-clipboard
           pkgs.coreutils
@@ -117,19 +27,21 @@ _: {
         text = ''
           usage() {
             cat <<'EOF'
-          Usage: aipack [-t|--text] [path...]
+          Usage: aipack [-t|--text] [path...] [-- repomix-flags...]
 
-          Pack a directory (via repomix) or 1+ files into /tmp/ai-pack-*.md and
-          copy the result to the Wayland clipboard.
+          Pack directories or files via repomix into /tmp/ai-pack-*.md and copy the
+          result to the Wayland clipboard.
 
           Options:
             -t, --text   Copy raw Markdown text instead of a file:// URI list
             -h, --help   Show this help message
+            --           Forward remaining flags directly to repomix
           EOF
           }
 
           text_mode=0
           paths=()
+          extra_flags=()
           while [[ $# -gt 0 ]]; do
             case "$1" in
               -t|--text)
@@ -142,7 +54,7 @@ _: {
                 ;;
               --)
                 shift
-                paths+=("$@")
+                extra_flags+=("$@")
                 break
                 ;;
               -*)
@@ -161,39 +73,56 @@ _: {
             paths=(".")
           fi
 
+          all_dirs=1
           for p in "''${paths[@]}"; do
             if [[ ! -e "$p" ]]; then
               printf 'aipack: path not found: %s\n' "$p" >&2
               exit 1
             fi
+            if [[ ! -d "$p" ]]; then
+              all_dirs=0
+            fi
           done
 
           ts=$(date +%Y%m%d-%H%M%S)
-          if [[ ''${#paths[@]} -eq 1 && -d "''${paths[0]}" ]]; then
-            raw_dir=$(basename -- "$(realpath -- "''${paths[0]}")")
-            safe_dir=$(printf '%s' "$raw_dir" | tr -cs 'A-Za-z0-9._-' '-')
-            safe_dir="''${safe_dir#-}"
-            safe_dir="''${safe_dir%-}"
-            : "''${safe_dir:=dir}"
-            out="/tmp/ai-pack-''${safe_dir}-''${ts}.md"
-            repomix --style markdown --ignore "**/flake.lock,**/uv.lock,**/package-lock.json" --output "$out" "''${paths[0]}"
+          if [[ "$all_dirs" -eq 1 ]]; then
+            if [[ ''${#paths[@]} -eq 1 ]]; then
+              raw_dir=$(basename -- "$(realpath -- "''${paths[0]}")")
+              safe_dir=$(printf '%s' "$raw_dir" | tr -cs 'A-Za-z0-9._-' '-')
+              safe_dir="''${safe_dir#-}"
+              safe_dir="''${safe_dir%-}"
+              : "''${safe_dir:=dir}"
+              out="/tmp/ai-pack-''${safe_dir}-''${ts}.md"
+            else
+              out="/tmp/ai-pack-multi-''${ts}.md"
+            fi
+            repomix --output "$out" "''${extra_flags[@]}" "''${paths[@]}"
           else
             out="/tmp/ai-pack-files-''${ts}.md"
-            python3 ${aipackConcat} "$out" "''${paths[@]}"
+            {
+              for p in "''${paths[@]}"; do
+                if [[ -d "$p" ]]; then
+                  fd --hidden --type f --absolute-path . "$p"
+                else
+                  realpath -- "$p"
+                fi
+              done
+            } | repomix --stdin --output "$out" "''${extra_flags[@]}"
           fi
 
           if [[ "$text_mode" -eq 1 ]]; then
-            wl-copy < "$out"
+            wl-copy < "$out" >/dev/null 2>&1
             printf 'Packed -> %s (raw Markdown text)\n' "$out"
           else
             python3 -c 'import pathlib, sys; sys.stdout.write(pathlib.Path(sys.argv[1]).resolve().as_uri() + "\r\n")' "$out" \
-              | wl-copy -t text/uri-list
+              | wl-copy -t text/uri-list >/dev/null 2>&1
             printf 'Packed -> %s (file URI: text/uri-list)\n' "$out"
           fi
         '';
       };
 
       aisysScript = pkgs.writeText "aisys.py" ''
+        import argparse
         import pathlib
         import re
         import sys
@@ -221,11 +150,19 @@ _: {
 
 
         def main():
-            if len(sys.argv) != 2:
-                print("aisys: expected 1 directory argument", file=sys.stderr)
-                sys.exit(1)
+            parser = argparse.ArgumentParser(prog="aisys")
+            parser.add_argument("dir", help="Directory containing GEMINI.md and skills/")
+            parser.add_argument(
+                "-a",
+                "--append",
+                action="append",
+                default=[],
+                dest="appends",
+                help="Extra Markdown file to append as a separated section",
+            )
+            args = parser.parse_args()
 
-            root = pathlib.Path(sys.argv[1]).expanduser().resolve()
+            root = pathlib.Path(args.dir).expanduser().resolve()
             if not root.is_dir():
                 print(f"aisys: directory not found: {root}", file=sys.stderr)
                 sys.exit(1)
@@ -234,6 +171,14 @@ _: {
             if not gemini_path.is_file():
                 print(f"aisys: missing GEMINI.md in {root}", file=sys.stderr)
                 sys.exit(1)
+
+            extra_paths = []
+            for raw_extra in args.appends:
+                p = pathlib.Path(raw_extra).expanduser().resolve()
+                if not p.is_file():
+                    print(f"aisys: append file not found: {p}", file=sys.stderr)
+                    sys.exit(1)
+                extra_paths.append(p)
 
             sections = [gemini_path.read_text(encoding="utf-8").strip()]
             skill_names = []
@@ -250,6 +195,18 @@ _: {
                     )
                     sections.append(f"{header}\n\n{body}" if body else header)
 
+            extra_names = []
+            for p in extra_paths:
+                content = p.read_text(encoding="utf-8").strip()
+                if content:
+                    sections.append(content)
+                label = (
+                    f"{p.parent.name}/{p.name}"
+                    if p.name == "GEMINI.md" and p.parent.name
+                    else p.name
+                )
+                extra_names.append(label)
+
             compiled = "\n\n---\n\n".join(s for s in sections if s) + "\n"
             sys.stdout.write(compiled)
 
@@ -257,8 +214,13 @@ _: {
             size_kb = size_bytes / 1024
             tokens = max(1, round(size_bytes / 4))
             names_disp = ", ".join(skill_names) if skill_names else "none"
+            extra_summary = (
+                f" + {len(extra_names)} extra ({', '.join(extra_names)})"
+                if extra_names
+                else ""
+            )
             print(
-                f"aisys: GEMINI.md + {len(skill_names)} skills ({names_disp}) — {size_kb:.1f} KB (~{tokens} tokens)",
+                f"aisys: GEMINI.md + {len(skill_names)} skills ({names_disp}){extra_summary} — {size_kb:.1f} KB (~{tokens} tokens)",
                 file=sys.stderr,
             )
 
@@ -276,23 +238,44 @@ _: {
         text = ''
           usage() {
             cat <<'EOF'
-          Usage: aisys [-p|--print] [dir]
+          Usage: aisys [-p|--print] [-a|--append <file>]... [dir]
 
           Compile GEMINI.md and skills/*/SKILL.md into plain system-prompt Markdown
           and copy to the Wayland clipboard (or print to stdout with -p).
 
           Options:
-            -p, --print  Print compiled Markdown to stdout without touching clipboard
-            -h, --help   Show this help message
+            -p, --print          Print compiled Markdown to stdout without touching clipboard
+            -a, --append <file>  Append extra Markdown file as a separated section (repeatable)
+            -h, --help           Show this help message
           EOF
           }
 
           print_mode=0
+          append_args=()
           dirs=()
           while [[ $# -gt 0 ]]; do
             case "$1" in
               -p|--print)
                 print_mode=1
+                shift
+                ;;
+              -a|--append)
+                if [[ $# -lt 2 || -z "$2" ]]; then
+                  printf 'aisys: %s requires a file argument\n' "$1" >&2
+                  usage >&2
+                  exit 1
+                fi
+                append_args+=(-a "$2")
+                shift 2
+                ;;
+              --append=*)
+                val="''${1#*=}"
+                if [[ -z "$val" ]]; then
+                  printf 'aisys: --append requires a file argument\n' >&2
+                  usage >&2
+                  exit 1
+                fi
+                append_args+=(-a "$val")
                 shift
                 ;;
               -h|--help)
@@ -324,11 +307,11 @@ _: {
 
           dir="''${dirs[0]:-''${AISYS_DIR:-$HOME/workspace/ai-instructions}}"
           if [[ "$print_mode" -eq 1 ]]; then
-            exec python3 ${aisysScript} "$dir"
+            exec python3 ${aisysScript} "''${append_args[@]}" -- "$dir"
           fi
 
-          compiled=$(python3 ${aisysScript} "$dir")
-          printf '%s\n' "$compiled" | wl-copy
+          compiled=$(python3 ${aisysScript} "''${append_args[@]}" -- "$dir")
+          printf '%s\n' "$compiled" | wl-copy >/dev/null 2>&1
         '';
       };
 
@@ -371,7 +354,7 @@ _: {
               ;;
           esac
 
-          selected=$(
+          out=$(
             python3 ${../scripts/keys.py} | fzf \
               --ansi \
               --delimiter=$'\t' \
@@ -383,20 +366,65 @@ _: {
               --header="Search commands & keybinds (e.g. [Nix] [Git] [Python] [Data] [Files] [Custom] [Tools] [Niri])  |  Enter: copy cmd  |  Ctrl+Y: copy example  |  Esc: close" \
               --preview-window='down,30%,wrap,border-top' \
               --preview='printf "\033[1;36m[%s]\033[0m  \033[1m%s\033[0m\n\n\033[1;33mWhat:\033[0m    %s\n\033[1;32mExample:\033[0m %s\n\033[1;35mTip:\033[0m     %s\n" {5} {2} {6} {3} {4}' \
-              --bind='ctrl-y:execute-silent(printf "%s" {3} | wl-copy)+abort'
+              --expect=ctrl-y
           ) || true
-          if [[ -n "$selected" ]]; then
-            cmd=$(printf '%s\n' "$selected" | cut -f2)
-            if [[ -n "$cmd" ]]; then
-              printf '%s' "$cmd" | wl-copy
+          if [[ -n "$out" ]]; then
+            {
+              IFS= read -r key || true
+              IFS= read -r selected || true
+            } <<< "$out"
+            if [[ -n "$selected" ]]; then
+              if [[ "$key" == "ctrl-y" ]]; then
+                val=$(printf '%s\n' "$selected" | cut -f3)
+              else
+                val=$(printf '%s\n' "$selected" | cut -f2)
+              fi
+              if [[ -n "$val" ]]; then
+                printf '%s' "$val" | wl-copy >/dev/null 2>&1
+              fi
             fi
           fi
         '';
       };
     in
     {
-      xdg.configFile."cheatsheet".source =
-        config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/cheatsheet";
+      xdg.configFile = {
+        "cheatsheet".source =
+          config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/cheatsheet";
+        "repomix/repomix.config.json".text = builtins.toJSON {
+          output = {
+            style = "markdown";
+            parsableStyle = true;
+            fileSummary = false;
+            truncateBase64 = true;
+            git.sortByChanges = true;
+          };
+          ignore = {
+            useGitignore = true;
+            useDotIgnore = true;
+            useDefaultPatterns = true;
+            customPatterns = [
+              "**/.git/**"
+              "**/.Trash-*/**"
+              "**/.venv/**"
+              "**/__pycache__/**"
+              "**/*.pyc"
+              "**/flake.lock"
+              "**/uv.lock"
+              "**/package-lock.json"
+              "**/.env"
+              "**/.env.*"
+              "**/*.key"
+              "**/*.pem"
+              "**/result"
+              "**/result-*"
+            ];
+          };
+          security = {
+            enableSecurityCheck = true;
+          };
+        };
+      };
       programs = {
         ripgrep.enable = true;
         fd.enable = true;

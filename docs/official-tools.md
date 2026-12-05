@@ -12,6 +12,7 @@
 | `satty` | Screenshot annotation & redaction tool (crop, blur/redact, arrows, text) | `satty -f shot.png --copy-command wl-copy` | Declared in aspects/desktop.nix; triggered on focused output via Mod+Shift+S. |
 | `grim` | Wayland screenshot grabber feeding captures into Satty | `grim -o eDP-1 /tmp/shot.png` | Declared in aspects/desktop.nix (used by Mod+Shift+S in config/niri/config.kdl). |
 | `wl-clipboard` | Wayland clipboard utilities (wl-copy / wl-paste) | `wl-paste` | Declared in aspects/desktop.nix; used across tmux, Yazi, Zsh, aipack, aisys, and keys. |
+| `wl-clip-persist` | Wayland clipboard persistence daemon keeping copied text alive after source apps close | `systemctl --user status wl-clip-persist` | Declared in aspects/desktop.nix (services.wl-clip-persist with clipboardType = "regular"). |
 | `wl-mirror` | Wayland output mirroring tool for presentations and external displays | `wl-mirror eDP-1` | Declared in aspects/desktop.nix; bound to Mod+P in Niri. |
 | `wlr-randr` | CLI display output inspection and configuration tool for wlroots/Wayland | `wlr-randr` | Declared in aspects/desktop.nix. |
 | `fcitx5-configtool` | GUI configuration tool for Vietnamese (Bamboo) and Chinese input methods | `fcitx5-configtool` | Declared in aspects/locale.nix (fcitx5 with bamboo, chinese-addons, and gtk frontend). |
@@ -49,7 +50,7 @@
 | `fd` | Fast recursive file finder respecting .gitignore | `fd -e nix` | Declared in aspects/cli-tools.nix. |
 | `bat` | Syntax-highlighted file viewer and MANPAGER | `bat flake.nix` | Declared in aspects/cli-tools.nix (theme = "ansi" in aspects/theming.nix). |
 | `trash-cli` | Safe freedesktop Trash CLI (trash-put, trash-list, trash-restore) | `trash-put old.txt` | Declared in aspects/cli-tools.nix (prefer over rm). |
-| `repomix` | Repository-to-Markdown packer powering 'aipack' | `repomix --style markdown .` | Declared in aspects/cli-tools.nix. |
+| `repomix` | Repository-to-Markdown packer with Secretlint security checks powering 'aipack' | `repomix .` | Declared in aspects/cli-tools.nix with global defaults at ~/.config/repomix/repomix.config.json. |
 | `xh` | Friendly colorized HTTP CLI client for testing APIs | `xh GET https://httpbin.org/json` | Declared in aspects/cli-tools.nix. |
 | `tokei` | Fast codebase line, comment, and blank counter by language | `tokei ~/workspace/nixos` | Declared in aspects/cli-tools.nix. |
 | `nix-search-tv` | Nixpkgs and NixOS/Home Manager option searcher backing 'ns' | `ns` | Declared in aspects/cli-tools.nix. |

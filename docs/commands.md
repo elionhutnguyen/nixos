@@ -92,7 +92,7 @@
 | `/compact` | Summarize conversation history to free up context window | `/compact` | Run when context percentage in the statusline climbs high during long tasks. |
 | `/resume` | Browse and resume previous Antigravity conversations (grouped by workspace) | `/resume` | Press Ctrl+F inside the picker to toggle workspace grouping on/off. |
 | `/model` | Switch the active model mid-conversation | `/model` | Useful for dropping to a faster model for routine edits or stepping up for hard debugging. |
-| `/hooks` | Inspect active PreToolUse/PostToolUse lifecycle hooks in agy | `/hooks` | Shows elio-guardrails (.env/key write block + nixfmt/ruff/stylua/shfmt auto-format). |
+| `/hooks` | Inspect active PreToolUse/PostToolUse lifecycle hooks in agy | `/hooks` | Shows elio-guardrails (sensitive read/write/edit + command guardrails, and cwd-aware nixfmt/ruff/stylua/shfmt auto-format). |
 | `/mcp` | Inspect connected MCP servers and their exposed tools | `/mcp` | Verifies declarative 'nixos' (mcp-nixos) and 'context7' servers from aspects/antigravity.nix. |
 | `/usage` | Display session token usage and quota summary | `/usage` | Pair with /compact when approaching context limits. |
 | `/context` | Inspect loaded GEMINI.md rules, skills, and context budget | `/context` | Use this to confirm project or global instructions are active. |
@@ -119,7 +119,7 @@
 | `wiremix` | Terminal PipeWire audio mixer for output devices, volumes, and streams | `wiremix` | Quick keyboard control of per-app volume and default sink without opening GUI settings. |
 | `nvidia-offload <cmd>` | Launch an application on the discrete NVIDIA GPU via PRIME offload | `nvidia-offload glxinfo -B` | Desktop apps stay on the AMD iGPU by default to save battery. |
 | `systemctl status cardwired` | Check cardwired eBPF hybrid-GPU switching daemon status | `systemctl status cardwired` | See live GPU switch logs with 'journalctl -xeu cardwired'. |
-| `systemctl --user status <svc>` | Inspect status of a user systemd service (e.g. noctalia, udiskie) | `systemctl --user status udiskie` | List all user units with 'systemctl --user list-units --type=service'. |
+| `systemctl --user status <svc>` | Inspect status of a user systemd service (e.g. noctalia, udiskie, wl-clip-persist) | `systemctl --user status udiskie` | List all user units with 'systemctl --user list-units --type=service'. |
 | `journalctl -xeu <svc>` | Inspect recent system service logs with full error context | `journalctl -xeu NetworkManager -n 50` | Add '-f' to follow live logs in real time. |
 | `journalctl --user -xeu <svc>` | Inspect logs for a user-level systemd service | `journalctl --user -xeu noctalia-shell -n 50` | Use '--since "10 min ago"' to filter recent crashes. |
 | `powerprofilesctl` | Check or switch laptop power profile (power-saver, balanced, performance) | `powerprofilesctl get && powerprofilesctl set balanced` | Battery charging is also capped at 80% via udev in aspects/power-management.nix. |
