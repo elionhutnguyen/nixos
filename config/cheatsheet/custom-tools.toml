@@ -1,0 +1,107 @@
+# Live-editable catalog of custom scripts, wrappers, and Zsh helpers for `keys` / `cs`.
+# Edits here take effect immediately without a NixOS rebuild.
+
+[[entry]]
+cat = "Custom"
+cmd = "aipack [path]"
+desc = "Pack folder/files into /tmp/ai-pack-*.md & copy file:// URI for AI upload"
+example = "aipack ~/workspace/nixos"
+tip = "Defined in aspects/cli-tools.nix. Ctrl+V pastes the .md file into Gemini/AI Studio; in Yazi press 'P'."
+
+[[entry]]
+cat = "Custom"
+cmd = "aipack -t [path]"
+desc = "Pack folder/files into Markdown and copy raw text to clipboard"
+example = "aipack -t aspects/xdg.nix aspects/storage.nix"
+tip = "Defined in aspects/cli-tools.nix. Use '-t' when pasting context directly into a text prompt box."
+
+[[entry]]
+cat = "Custom"
+cmd = "aisys [-p] [dir]"
+desc = "Compile GEMINI.md + skills/*/SKILL.md into clean system-prompt Markdown & copy to clipboard"
+example = "aisys -p ~/workspace/ai-instructions"
+tip = "Defined in aspects/cli-tools.nix. Default copies via wl-copy; '-p' prints to stdout. Override dir via AISYS_DIR."
+
+[[entry]]
+cat = "Custom"
+cmd = "keys"
+desc = "Launch interactive fzf cheatsheet across TOML catalogs and live configs"
+example = "keys"
+tip = "Defined in aspects/cli-tools.nix (also bound to Mod+/ and Zsh alias 'cs'). Enter copies cmd; Ctrl+Y copies example."
+
+[[entry]]
+cat = "Custom"
+cmd = "keys --export-docs [dir]"
+desc = "Regenerate docs/*.md tables from config/cheatsheet/*.toml and live configs"
+example = "keys --export-docs ~/workspace/nixos/docs"
+tip = "Defined in aspects/cli-tools.nix (backs scripts/keys.py). Defaults output directory to ~/workspace/nixos/docs."
+
+[[entry]]
+cat = "Custom"
+cmd = "cs"
+desc = "Shell alias for launching the interactive 'keys' cheatsheet"
+example = "cs"
+tip = "Defined in aspects/zsh.nix (shellAliases.cs = \"keys\")."
+
+[[entry]]
+cat = "Custom"
+cmd = "gdsync"
+desc = "Run manual 2-way Google Drive sync (~/documents/gdrive <-> gdrive:/Sync)"
+example = "gdsync"
+tip = "Defined in aspects/zsh.nix. Aborts if >25 deletes occur (--max-delete 25) and applies rclone bisync filters."
+
+[[entry]]
+cat = "Custom"
+cmd = "gdsync -n"
+desc = "Dry-run 2-way Google Drive bisync without modifying any files"
+example = "gdsync -n"
+tip = "Defined in aspects/zsh.nix. Always dry-run first after big edits; override paths via GDSYNC_LOCAL / GDSYNC_REMOTE."
+
+[[entry]]
+cat = "Custom"
+cmd = "gdsync init"
+desc = "Initialize or re-baseline 2-way Google Drive bisync (--resync)"
+example = "gdsync -n init && gdsync init"
+tip = "Defined in aspects/zsh.nix. Prompts y/N before running --resync; configure 'gdrive' remote first."
+
+[[entry]]
+cat = "Custom"
+cmd = "gcm"
+desc = "Generate a Conventional Commit message via agy and commit staged changes"
+example = "git add -A && gcm"
+tip = "Defined in aspects/zsh.nix. Commits directly with 'git commit -m'; set GCM_MODEL=... to override the model."
+
+[[entry]]
+cat = "Custom"
+cmd = "dl <url>"
+desc = "Download files fast with 16 parallel resumable connections (aria2c)"
+example = 'dl "https://example.com/dataset.tar.gz"'
+tip = "Defined in aspects/zsh.nix (wraps 'aria2c -c -x 16 -s 16 -k 1M --file-allocation=falloc')."
+
+[[entry]]
+cat = "Custom"
+cmd = "gpatch [-n] <src> <dst>"
+desc = "Pull a patch Git repo (--ff-only) and rsync changed files into a target dir"
+example = "gpatch -n ~/patches/mod ~/games/mygame"
+tip = "Defined in aspects/zsh.nix. Pass '-n' for dry-run; preserves saves/ folders and never deletes extra target files."
+
+[[entry]]
+cat = "Custom"
+cmd = "ns"
+desc = "Fuzzy search Nixpkgs packages & NixOS/Home Manager options with preview"
+example = "ns"
+tip = "Defined in aspects/zsh.nix (wraps nix-search-tv + fzf). Press Enter to inspect the full package/option name."
+
+[[entry]]
+cat = "Custom"
+cmd = "tm"
+desc = "Attach to or create the persistent 'main' tmux session"
+example = "tm"
+tip = "Defined in aspects/zsh.nix (shellAliases.tm = \"tmux new-session -A -s main\")."
+
+[[entry]]
+cat = "Custom"
+cmd = "y"
+desc = "Open Yazi terminal file manager and drop shell into last visited folder"
+example = "y ~/workspace"
+tip = "Defined in aspects/cli-tools.nix (shellWrapperName = \"y\"). Quit with 'q' to cd; 'Q' keeps original cwd."

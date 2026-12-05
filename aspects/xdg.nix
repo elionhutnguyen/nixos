@@ -67,17 +67,17 @@ _: {
             createDirectories = false;
             setSessionVariables = false;
 
-            # Keep only Documents, Downloads, and Pictures in ~
-            documents = "${config.home.homeDirectory}/Documents";
-            download = "${config.home.homeDirectory}/Downloads";
-            pictures = "${config.home.homeDirectory}/Pictures";
+            # Keep only lowercase documents, downloads, pictures, and videos in ~
+            documents = "${config.home.homeDirectory}/documents";
+            download = "${config.home.homeDirectory}/downloads";
+            pictures = "${config.home.homeDirectory}/pictures";
+            videos = "${config.home.homeDirectory}/videos";
 
             # Isolate unused XDG dirs in ~/.local/share/xdg-unused so:
-            # 1. Browsers/Wine never recreate ~/Desktop, ~/Music, ~/Videos in ~
+            # 1. Browsers/Wine never recreate ~/Desktop, ~/Music, ~/Templates, ~/Public in ~
             # 2. Wine/Faugus and GTK never treat $HOME itself as Desktop or Templates
             desktop = unusedXdgDir;
             music = unusedXdgDir;
-            videos = unusedXdgDir;
             templates = unusedXdgDir;
             publicShare = unusedXdgDir;
           };
@@ -101,7 +101,11 @@ _: {
         };
 
         systemd.user.tmpfiles.rules = [
-          # Ensure required XDG subdirectories exist
+          # Ensure lowercase user dirs and required XDG subdirectories exist
+          "d %h/documents 0755 - - - -"
+          "d %h/downloads 0755 - - - -"
+          "d %h/pictures 0755 - - - -"
+          "d %h/videos 0755 - - - -"
           "d %h/.local/share/xdg-unused 0700 - - - -"
           "d %h/.cache/nv 0755 - - - -"
         ];

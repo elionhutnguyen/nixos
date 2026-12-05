@@ -73,6 +73,8 @@
             shellAliases = {
               ns = "nix-search-tv print | fzf --preview 'nix-search-tv preview {}' --scheme history";
               tm = "tmux new-session -A -s main";
+              lg = "lazygit";
+              cs = "keys";
             };
 
             autosuggestion = {
@@ -249,6 +251,61 @@
 
                   git commit -m "$msg"
                 }
+
+                gdsync() {
+                  local local_dir="''${GDSYNC_LOCAL:-$HOME/documents/gdrive}"
+                  local remote_dir="''${GDSYNC_REMOTE:-gdrive:/Sync}"
+                  local filters="''${XDG_CONFIG_HOME:-$HOME/.config}/rclone/bisync-filters.txt"
+                  local do_init=0
+                  local -a bisync_opts=(
+                    --filters-file "$filters"
+                    --drive-skip-gdocs
+                    --drive-skip-shortcuts
+                    --drive-skip-dangling-shortcuts
+                    --max-delete 25
+                    --conflict-resolve none
+                    --resilient
+                    --recover
+                    --progress
+                    --verbose
+                  )
+
+                  while (( $# > 0 )); do
+                    case "$1" in
+                      -n|--dry)
+                        bisync_opts+=(--dry-run)
+                        shift
+                        ;;
+                      init)
+                        do_init=1
+                        shift
+                        ;;
+                      -h|--help)
+                        print "Usage: gdsync [-n|--dry] [init]"
+                        return 0
+                        ;;
+                      *)
+                        print -u2 "gdsync: unknown argument: $1"
+                        print -u2 "Usage: gdsync [-n|--dry] [init]"
+                        return 1
+                        ;;
+                    esac
+                  done
+
+                  mkdir -p "$local_dir"
+
+                  if (( do_init )); then
+                    local reply
+                    read -r "reply?Initial --resync between $local_dir and $remote_dir. Proceed? [y/N] "
+                    if [[ ! "$reply" =~ ^[Yy]$ ]]; then
+                      print -u2 "gdsync: aborted"
+                      return 1
+                    fi
+                    bisync_opts+=(--resync)
+                  fi
+
+                  rclone bisync "$local_dir" "$remote_dir" "''${bisync_opts[@]}"
+                }
               '')
 
               (lib.mkOrder 1100 ''
@@ -285,12 +342,23 @@
 
           fzf = {
             enable = true;
+            historyWidget.command = "";
             defaultOptions = [
               "--height=40%"
               "--layout=reverse"
               "--border=rounded"
               "--info=inline"
             ];
+          };
+
+          atuin = {
+            enable = true;
+            enableZshIntegration = true;
+            flags = [ "--disable-up-arrow" ];
+            settings = {
+              auto_sync = false;
+              update_check = false;
+            };
           };
 
           zoxide.enable = true;

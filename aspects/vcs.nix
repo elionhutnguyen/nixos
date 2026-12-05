@@ -117,6 +117,12 @@ _: {
             prompt = "enabled";
           };
         };
+
+        lazygit = {
+          enable = true;
+          # Disabled so HM does not emit `function lg()` colliding with Zsh's `lg` alias
+          enableZshIntegration = false;
+        };
       };
     };
 }

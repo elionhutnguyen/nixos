@@ -20,6 +20,22 @@ _: {
         ];
       };
 
-    homeManager.services.udiskie.enable = true;
+    homeManager =
+      { pkgs, ... }:
+      {
+        services.udiskie.enable = true;
+
+        home.packages = [ pkgs.rclone ];
+
+        xdg.configFile."rclone/bisync-filters.txt".text = ''
+          - .git/**
+          - .DS_Store
+          - *.swp
+          - *.swo
+          - *~
+          - *.tmp
+          - .Trash-*/**
+        '';
+      };
   };
 }

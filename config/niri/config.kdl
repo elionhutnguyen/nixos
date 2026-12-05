@@ -82,6 +82,13 @@ window-rule {
 }
 
 window-rule {
+    match app-id=r#"^dev\.elio\.cheatsheet$"#
+    open-floating true
+    default-column-width { proportion 0.78; }
+    default-window-height { proportion 0.80; }
+}
+
+window-rule {
     match app-id=r#"^(?i).*faugus.*"#
     open-floating false
 }
@@ -115,7 +122,7 @@ window-rule {
 }
 
 binds {
-    Mod+Shift+Slash { show-hotkey-overlay; }
+    Mod+Slash repeat=false hotkey-overlay-title="Keybindings CheatSheet" { spawn "ghostty" "--class=dev.elio.cheatsheet" "-e" "keys"; }
 
     Mod+T hotkey-overlay-title="Open a Terminal" { spawn "ghostty"; }
     Mod+Shift+T hotkey-overlay-title="Toggle Light/Dark Theme" { spawn "noctalia" "msg" "theme-mode-toggle"; }

@@ -1,0 +1,278 @@
+# Live-editable TUI and shell keybinding references for `keys` / `cs` (`Mod + /`).
+# Edits here take effect immediately without a NixOS rebuild.
+
+# ==============================================================================
+# tmux
+# ==============================================================================
+
+[[entry]]
+cat = "tmux"
+cmd = "Ctrl+b |"
+desc = "Split active tmux pane side-by-side (inherits current directory)"
+example = "Ctrl+b then |"
+tip = "Custom binding in aspects/zsh.nix (uses pane_current_path)."
+
+[[entry]]
+cat = "tmux"
+cmd = "Ctrl+b -"
+desc = "Split active tmux pane top-bottom (inherits current directory)"
+example = "Ctrl+b then -"
+tip = "Custom binding in aspects/zsh.nix (uses pane_current_path)."
+
+[[entry]]
+cat = "tmux"
+cmd = "Ctrl+b c"
+desc = "Create a new tmux window in the current directory"
+example = "Ctrl+b then c"
+tip = "Windows are 1-indexed and automatically renumber when closed."
+
+[[entry]]
+cat = "tmux"
+cmd = "Ctrl+b h/j/k/l"
+desc = "Move focus between tmux panes (Vi directions)"
+example = "Ctrl+b then h"
+tip = "Enabled via 'customPaneNavigationAndResize = true'."
+
+[[entry]]
+cat = "tmux"
+cmd = "Ctrl+b H/J/K/L"
+desc = "Resize active tmux pane by 5 cells in Vi directions"
+example = "Ctrl+b then Shift+L"
+tip = "Hold or repeat Shift+H/J/K/L after Ctrl+b to adjust split ratios."
+
+[[entry]]
+cat = "tmux"
+cmd = "Ctrl+b [ -> v -> y"
+desc = "Enter Vi copy-mode, select text, and yank straight to Wayland clipboard"
+example = "Ctrl+b [  (move)  v  (select)  y"
+tip = "Use Ctrl+v instead of v for rectangular block selection; copies via wl-copy."
+
+[[entry]]
+cat = "tmux"
+cmd = "Ctrl+b Tab"
+desc = "Fuzzy-extract text, URLs, or file paths from pane scrollback (extrakto)"
+example = "Ctrl+b then Tab"
+tip = "Press Enter in extrakto to insert selection or Tab to copy to wl-copy."
+
+[[entry]]
+cat = "tmux"
+cmd = "Ctrl+b d"
+desc = "Detach from current tmux session while keeping processes running"
+example = "Ctrl+b then d"
+tip = "Re-attach anytime from any terminal with 'tm'."
+
+[[entry]]
+cat = "tmux"
+cmd = "Ctrl+b ,"
+desc = "Rename the current tmux window"
+example = "Ctrl+b then ,"
+tip = "Helpful when juggling multiple workspaces inside 'main'."
+
+# ==============================================================================
+# LazyGit
+# ==============================================================================
+
+[[entry]]
+cat = "LazyGit"
+cmd = "Space"
+desc = "Stage or unstage selected file (or hunk inside diff view)"
+example = "Space (in Files or Diff panel)"
+tip = "Press Enter on a file first to stage individual lines/hunks."
+
+[[entry]]
+cat = "LazyGit"
+cmd = "a"
+desc = "Toggle staging all modified and untracked files"
+example = "a (in Files panel)"
+tip = "Check the diff pane before staging everything at once."
+
+[[entry]]
+cat = "LazyGit"
+cmd = "c"
+desc = "Commit staged changes with a commit message prompt"
+example = "c (after staging)"
+tip = "Press 'C' (uppercase) to open $EDITOR (Neovim) for a multi-line commit message."
+
+[[entry]]
+cat = "LazyGit"
+cmd = "P"
+desc = "Push current branch to remote"
+example = "P"
+tip = "Uppercase 'P' pushes; lowercase 'p' pulls."
+
+[[entry]]
+cat = "LazyGit"
+cmd = "p"
+desc = "Pull latest changes from remote (rebase configured in vcs.nix)"
+example = "p"
+tip = "Git is configured with pull.rebase = true and rebase.autoStash = true."
+
+[[entry]]
+cat = "LazyGit"
+cmd = "u"
+desc = "Undo last Git action via reflog (in LazyGit)"
+example = "u"
+tip = "Press Ctrl+z to redo if you undid one step too far."
+
+[[entry]]
+cat = "LazyGit"
+cmd = "d"
+desc = "Discard unstaged changes or delete selected branch/stash"
+example = "d (on file or branch)"
+tip = "Prompts for confirmation before discarding file edits."
+
+[[entry]]
+cat = "LazyGit"
+cmd = "?"
+desc = "Show context-sensitive keybinding menu inside LazyGit"
+example = "? (press q to close)"
+tip = "Press 'q' to quit LazyGit."
+
+# ==============================================================================
+# Yazi
+# ==============================================================================
+
+[[entry]]
+cat = "Yazi"
+cmd = "Space / v"
+desc = "Toggle selection on current file or enter visual multi-select mode"
+example = "Space (or v, move, Esc)"
+tip = "Combine with 'P' (aipack) or 'y' (copy URI) to act on multiple files at once."
+
+[[entry]]
+cat = "Yazi"
+cmd = "a / r / d / x"
+desc = "Create (a), rename (r), trash (d), or cut (x) files in Yazi"
+example = "a notes.md  |  r  |  d  |  x"
+tip = "'d' moves to Trash safely; uppercase 'D' deletes permanently."
+
+[[entry]]
+cat = "Yazi"
+cmd = "p"
+desc = "Paste yanked or cut files into the current directory"
+example = "p (after y or x)"
+tip = "Press 'P' (uppercase) to run aipack on the selected files/folder instead."
+
+[[entry]]
+cat = "Yazi"
+cmd = "f / s"
+desc = "Filter visible entries (f) or search file contents with ripgrep (s)"
+example = "f nix  |  s mkOutOfStore"
+tip = "Use 'z' for zoxide directory jump or '/' for quick filename search."
+
+[[entry]]
+cat = "Yazi"
+cmd = "q / Q"
+desc = "Quit Yazi: 'q' drops shell into current folder, 'Q' keeps original cwd"
+example = "q (when launched via 'y')"
+tip = "Also press '.' to toggle dotfiles and 'O' to choose a custom opener."
+
+# ==============================================================================
+# Sioyek
+# ==============================================================================
+
+[[entry]]
+cat = "Sioyek"
+cmd = "F8"
+desc = "Toggle Catppuccin Mocha dark reading mode in Sioyek"
+example = "F8 (inside Sioyek)"
+tip = "Keeps true-color PDF figures readable while softening bright white pages."
+
+[[entry]]
+cat = "Sioyek"
+cmd = "/"
+desc = "Search text inside the open PDF ('n'/'N' for next/prev match)"
+example = "/ sensitivity analysis"
+tip = "Prefix search with 'r/' for regex search."
+
+[[entry]]
+cat = "Sioyek"
+cmd = "j / k"
+desc = "Scroll PDF down / up smoothly"
+example = "j / k (or h / l for horizontal)"
+tip = "Use '=' / '-' to zoom in/out and 'f' for visual link hints."
+
+[[entry]]
+cat = "Sioyek"
+cmd = "d / u"
+desc = "Scroll half a page down / up"
+example = "d / u"
+tip = "Matches standard Vim/less half-page paging."
+
+[[entry]]
+cat = "Sioyek"
+cmd = "t"
+desc = "Open interactive Table of Contents outline"
+example = "t (inside Sioyek)"
+tip = "Type to fuzzy-filter chapters/sections and press Enter to jump."
+
+[[entry]]
+cat = "Sioyek"
+cmd = "q"
+desc = "Quit Sioyek (remembers reading position automatically)"
+example = "q"
+tip = "Sioyek persists last page and zoom per PDF file."
+
+# ==============================================================================
+# Satty
+# ==============================================================================
+
+[[entry]]
+cat = "Satty"
+cmd = "c"
+desc = "Activate crop tool in Satty screenshot annotator"
+example = "Mod+Shift+S -> c (drag box) -> Enter"
+tip = "Press 'a' for arrow, 'r' for rectangle, or 't' for text."
+
+[[entry]]
+cat = "Satty"
+cmd = "u"
+desc = "Activate blur/redact tool for hiding sensitive info in screenshots"
+example = "u (drag over emails/keys)"
+tip = "Essential before sharing screenshots containing tokens, paths, or clinical data."
+
+[[entry]]
+cat = "Satty"
+cmd = "Ctrl+C"
+desc = "Copy annotated screenshot to Wayland clipboard and exit (--early-exit)"
+example = "Ctrl+C (inside Satty)"
+tip = "Press Ctrl+S instead to save the image to a file."
+
+[[entry]]
+cat = "Satty"
+cmd = "Esc"
+desc = "Cancel screenshot annotation and close Satty without copying"
+example = "Esc"
+tip = "Discards the capture cleanly."
+
+# ==============================================================================
+# Zsh
+# ==============================================================================
+
+[[entry]]
+cat = "Zsh"
+cmd = "Ctrl+X Ctrl+E"
+desc = "Open the current Zsh command line in Neovim for multi-line editing"
+example = "Ctrl+X then Ctrl+E"
+tip = "Save and quit (:wq) to execute the edited command in Zsh."
+
+[[entry]]
+cat = "Zsh"
+cmd = "Ctrl+X y"
+desc = "Copy the current Zsh command line buffer to Wayland clipboard"
+example = "Ctrl+X then y"
+tip = "Custom ZLE widget calling wl-copy without executing the command."
+
+[[entry]]
+cat = "Zsh"
+cmd = "Up / Down"
+desc = "Prefix-filtered Zsh history search matching typed command start"
+example = "nh <Up>"
+tip = "Bound for both Ghostty (CSI) and tmux (SS3) escape sequences."
+
+[[entry]]
+cat = "Zsh"
+cmd = "Ctrl+R"
+desc = "Open Atuin full-screen fuzzy command history search"
+example = "Ctrl+R"
+tip = "Local only (auto_sync = false); Up/Down prefix search remains untouched."
