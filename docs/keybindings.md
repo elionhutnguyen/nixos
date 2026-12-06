@@ -12,9 +12,10 @@
 | `Mod+D` | Application Launcher | `spawn "noctalia" "msg" "panel-toggle" "launcher"` | ~/workspace/nixos/config/niri/config.kdl |
 | `Mod+S` | Control Center | `spawn "noctalia" "msg" "panel-toggle" "control-center"` | ~/workspace/nixos/config/niri/config.kdl |
 | `Mod+B` | Toggle Top Bar | `spawn "noctalia" "msg" "bar-toggle"` | ~/workspace/nixos/config/niri/config.kdl |
+| `Mod+Ctrl+V` | Clipboard History | `spawn "noctalia" "msg" "panel-toggle" "clipboard"` | ~/workspace/nixos/config/niri/config.kdl |
 | `Mod+E` | File Manager | `spawn "ghostty" "-e" "yazi"` | ~/workspace/nixos/config/niri/config.kdl |
 | `Mod+Alt+L` | Lock the Screen | `spawn "noctalia" "msg" "session" "lock"` | ~/workspace/nixos/config/niri/config.kdl |
-| `Mod+P` | spawn-sh "wl-mirror $(niri msg --json focused-output \| jq -r .name)" | `spawn-sh "wl-mirror $(niri msg --json focused-output \| jq -r .name)"` | ~/workspace/nixos/config/niri/config.kdl |
+| `Mod+P` | Mirror Focused Display | `spawn-sh "wl-mirror $(niri msg --json focused-output \| jq -r .name)"` | ~/workspace/nixos/config/niri/config.kdl |
 | `Mod+Tab` | focus-monitor-next | `focus-monitor-next` | ~/workspace/nixos/config/niri/config.kdl |
 | `Mod+Shift+Tab` | move-column-to-monitor-next | `move-column-to-monitor-next` | ~/workspace/nixos/config/niri/config.kdl |
 | `XF86AudioRaiseVolume` | spawn "noctalia" "msg" "volume-up" | `spawn "noctalia" "msg" "volume-up"` | ~/workspace/nixos/config/niri/config.kdl |
@@ -102,6 +103,53 @@
 | `Ctrl+Alt+Delete` | quit | `quit` | ~/workspace/nixos/config/niri/config.kdl |
 | `Mod+Shift+P` | power-off-monitors | `power-off-monitors` | ~/workspace/nixos/config/niri/config.kdl |
 
+## Hyprland
+
+| Key / Shortcut | What It Does | Action / Example | Source / Tip |
+| :--- | :--- | :--- | :--- |
+| `SUPER + slash` | Keybindings CheatSheet | `ghostty --class=dev.elio.cheatsheet -e keys` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + T` | Open a Terminal | `ghostty` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + SHIFT + T` | Toggle Light/Dark Theme | `noctalia msg theme-mode-toggle` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + D` | Application Launcher | `noctalia msg panel-toggle launcher` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + S` | Control Center | `noctalia msg panel-toggle control-center` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + B` | Toggle Top Bar | `noctalia msg bar-toggle` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + CTRL + V` | Clipboard History | `noctalia msg panel-toggle clipboard` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + E` | File Manager | `ghostty -e yazi` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + ALT + L` | Lock the Screen | `noctalia msg session lock` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + P` | Mirror Focused Display | `sh -c 'wl-mirror "$(hyprctl -j monitors \| jq -r ".[] \| select(.focused) \| .name")"'` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + SHIFT + S` | Screenshot & Annotate (Satty) | `sh -c 'grim -o "$(hyprctl -j monitors \| jq -r ".[] \| select(.focused) \| .name")" -t ppm - \| satty -f - --fullscreen --early-exit --copy-command wl-copy'` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + ALT + space` | Cycle workspace layout (scrolling/dwindle/master) | `Cycle workspace layout (scrolling/dwindle/master)` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + Q` | Close window | `hl.dsp.window.close()` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + V` | Toggle window floating | `hl.dsp.window.float({ action = "toggle" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + F` | Maximize window | `hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + SHIFT + F` | Fullscreen window | `hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + H` | Focus left | `hl.dsp.focus({ direction = "left" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + J` | Focus down | `hl.dsp.focus({ direction = "down" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + K` | Focus up | `hl.dsp.focus({ direction = "up" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + L` | Focus right | `hl.dsp.focus({ direction = "right" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + CTRL + H` | Move/swap window left | `hl.dsp.layout("swapcol l")` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + CTRL + L` | Move/swap window right | `hl.dsp.layout("swapcol r")` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + CTRL + J` | Swap window down | `hl.dsp.window.swap({ direction = "down" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + CTRL + K` | Swap window up | `hl.dsp.window.swap({ direction = "up" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + R` | Cycle column width / layout action | `hl.dsp.layout("colresize +conf")` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + SHIFT + R` | Reverse column width / layout action | `hl.dsp.layout("colresize -conf")` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + 1..9` | Focus workspace 1..9 | `hl.dsp.focus({ workspace = i })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + CTRL + 1..9` | Move window to workspace 1..9 | `hl.dsp.window.move({ workspace = i })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `XF86AudioRaiseVolume` | Volume up | `noctalia msg volume-up` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `XF86AudioLowerVolume` | Volume down | `noctalia msg volume-down` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `XF86MonBrightnessUp` | Brightness up | `noctalia msg brightness-up` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `XF86MonBrightnessDown` | Brightness down | `noctalia msg brightness-down` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `XF86AudioMute` | Mute audio | `noctalia msg volume-mute` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `XF86AudioMicMute` | Mute microphone | `noctalia msg mic-mute` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `XF86AudioPlay` | Play / Pause media | `playerctl play-pause` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `XF86AudioPause` | Pause media | `playerctl play-pause` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `XF86AudioStop` | Stop media | `playerctl stop` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `XF86AudioPrev` | Previous track | `playerctl previous` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `XF86AudioNext` | Next track | `playerctl next` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + mouse:272` | Drag window | `hl.dsp.window.drag()` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + mouse:273` | Resize window | `hl.dsp.window.resize()` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + SHIFT + E` | Exit Hyprland | `hl.dsp.exit()` | ~/workspace/nixos/config/hypr/hyprland.lua |
+
 ## Neovim
 
 | Key / Shortcut | What It Does | Action / Example | Source / Tip |
@@ -138,15 +186,17 @@
 
 | Key / Shortcut | What It Does | Action / Example | Source / Tip |
 | :--- | :--- | :--- | :--- |
-| `Space / v` | Toggle selection on current file or enter visual multi-select mode | `Space (or v, move, Esc)` | Combine with 'P' (aipack) or 'y' (copy URI) to act on multiple files at once. |
+| `Enter / o / O` | Open selected file with default opener (Enter/o) or pick an opener interactively (O) | `Enter  \|  O (Open With picker)` | Openers (Brave Origin, Firefox, Glow, Neovim, VisiData, Sioyek, Satty, Swayimg) are configured in aspects/cli-tools.nix. |
+| `Space / v` | Toggle selection on current file or enter visual multi-select mode | `Space (or v, move, Esc)` | Combine with 'c a' / 'c A' (aipack) or 'y' (copy URI) to act on multiple files at once. |
 | `a / r / d / x` | Create (a), rename (r), trash (d), or cut (x) files in Yazi | `a notes.md  \|  r  \|  d  \|  x` | 'd' moves to Trash safely; uppercase 'D' deletes permanently. |
-| `p` | Paste yanked or cut files into the current directory | `p (after y or x)` | Press 'P' (uppercase) to run aipack on the selected files/folder instead. |
+| `p / P` | Paste yanked or cut files ('P' overwrites existing files) | `p (or P to overwrite)` | Native Yazi paste ('p' auto-renames collisions; 'P' runs paste --force). Use 'c a' / 'c A' for aipack. |
 | `f / s` | Filter visible entries (f) or search file contents with ripgrep (s) | `f nix  \|  s mkOutOfStore` | Use 'z' for zoxide directory jump or '/' for quick filename search. |
 | `q / Q` | Quit Yazi: 'q' drops shell into current folder, 'Q' keeps original cwd | `q (when launched via 'y')` | Also press '.' to toggle dotfiles and 'O' to choose a custom opener. |
-| `y` | Yank & copy file URI to Wayland clipboard | `shell -- ${copyUri} %s ; yank` | ~/workspace/nixos/aspects/cli-tools.nix |
+| `y` | Yank & copy file URI to Wayland clipboard | `yazi-copy-uri %s ; yank` | ~/workspace/nixos/aspects/cli-tools.nix |
 | `<C-n>` | Drag selected files (Wayland) | `shell --orphan -- ripdrag -A -x %s` | ~/workspace/nixos/aspects/cli-tools.nix |
 | `<A-n>` | Drag selected files (XWayland / OnlyOffice) | `shell --orphan -- GDK_BACKEND=x11 ripdrag -A -x %s` | ~/workspace/nixos/aspects/cli-tools.nix |
-| `P` | Pack selected file(s)/folder to .md & copy URI for AI | `shell -- aipack %s` | ~/workspace/nixos/aspects/cli-tools.nix |
+| `c a` | Pack selected file(s)/folder to Markdown & copy text for AI | `shell -- aipack %s` | ~/workspace/nixos/aspects/cli-tools.nix |
+| `c A` | Pack selected file(s)/folder to .md & copy file URI for AI | `shell -- aipack -f %s` | ~/workspace/nixos/aspects/cli-tools.nix |
 | `g w` | Go to ~/workspace | `cd ~/workspace` | ~/workspace/nixos/aspects/cli-tools.nix |
 | `g n` | Go to ~/workspace/nixos | `cd ~/workspace/nixos` | ~/workspace/nixos/aspects/cli-tools.nix |
 | `g D` | Go to /home/data | `cd /home/data` | ~/workspace/nixos/aspects/cli-tools.nix |
@@ -154,6 +204,8 @@
 | `g d` | Go to ~/downloads | `cd ~/downloads` | ~/workspace/nixos/aspects/cli-tools.nix |
 | `g p` | Go to ~/pictures | `cd ~/pictures` | ~/workspace/nixos/aspects/cli-tools.nix |
 | `g v` | Go to ~/videos | `cd ~/videos` | ~/workspace/nixos/aspects/cli-tools.nix |
+| `g s` | Go to ~/gdsync | `cd ~/gdsync` | ~/workspace/nixos/aspects/cli-tools.nix |
+| `g W` | Go to Waydroid shared media | `cd ~/.local/share/waydroid/data/media/0` | ~/workspace/nixos/aspects/cli-tools.nix |
 
 ## tmux
 
@@ -178,7 +230,8 @@
 | `c` | Commit staged changes with a commit message prompt | `c (after staging)` | Press 'C' (uppercase) to open $EDITOR (Neovim) for a multi-line commit message. |
 | `P` | Push current branch to remote | `P` | Uppercase 'P' pushes; lowercase 'p' pulls. |
 | `p` | Pull latest changes from remote (rebase configured in vcs.nix) | `p` | Git is configured with pull.rebase = true and rebase.autoStash = true. |
-| `u` | Undo last Git action via reflog (in LazyGit) | `u` | Press Ctrl+z to redo if you undid one step too far. |
+| `Ctrl+G` | AI-generate a Conventional Commit message for staged changes via standalone 'gcm' | `Ctrl+G (in Files panel)` | Configured via customCommands in aspects/vcs.nix (preview, then [Y/e/n]). |
+| `z` | Undo last Git action via reflog (in LazyGit) | `z` | Press 'Z' (or Ctrl+Z) to redo if you undid one step too far. |
 | `d` | Discard unstaged changes or delete selected branch/stash | `d (on file or branch)` | Prompts for confirmation before discarding file edits. |
 | `?` | Show context-sensitive keybinding menu inside LazyGit | `? (press q to close)` | Press 'q' to quit LazyGit. |
 
@@ -202,6 +255,20 @@
 | `Ctrl+C` | Copy annotated screenshot to Wayland clipboard and exit (--early-exit) | `Ctrl+C (inside Satty)` | Press Ctrl+S instead to save the image to a file. |
 | `Esc` | Cancel screenshot annotation and close Satty without copying | `Esc` | Discards the capture cleanly. |
 
+## VisiData
+
+| Key / Shortcut | What It Does | Action / Example | Source / Tip |
+| :--- | :--- | :--- | :--- |
+| `/` | Search current column by regular expression ('n'/'N' for next/prev match) | `/ diabetes` | Use '?' to search backward in the current column. |
+| `\|` | Select all rows matching a regex in the current column | `\| ^2026` | Use '\' to unselect matching rows and '"' to open selected rows in a new sheet. |
+| `,` | Select all rows matching the current cell value | `, (on a category cell)` | Fastest way to isolate one cohort before pressing '"' to open a subsheet. |
+| `Shift+F` | Open frequency table (counts & percentages) for the current column | `Shift+F` | Press Enter on any frequency row to drill down into those matching rows. |
+| `Shift+I` | Describe all columns (min, max, mean, median, std, nulls, distinct) | `Shift+I` | Cast numeric columns with '#' or '%' first so summary statistics compute properly. |
+| `[ / ]` | Sort ascending ([) or descending (]) by the current column | `[  \|  ]` | Cast column type (#, %, @) before sorting numbers or dates. |
+| `# / % / @` | Cast current column type to integer (#), float (%), or date (@) | `#  \|  %  \|  @` | Press '~' to cast a column back to text string. |
+| `Ctrl+S` | Save current sheet to CSV, TSV, JSON, or Parquet | `Ctrl+S -> filtered.csv` | Output format is inferred automatically from the filename extension. |
+| `q` | Quit current sheet (returns to parent sheet or exits VisiData) | `q` | Press 'Ctrl+Q' to exit VisiData immediately across all open sheets. |
+
 ## Zsh
 
 | Key / Shortcut | What It Does | Action / Example | Source / Tip |
@@ -210,3 +277,7 @@
 | `Ctrl+X y` | Copy the current Zsh command line buffer to Wayland clipboard | `Ctrl+X then y` | Custom ZLE widget calling wl-copy without executing the command. |
 | `Up / Down` | Prefix-filtered Zsh history search matching typed command start | `nh <Up>` | Bound for both Ghostty (CSI) and tmux (SS3) escape sequences. |
 | `Ctrl+R` | Open Atuin full-screen fuzzy command history search | `Ctrl+R` | Local only (auto_sync = false); Up/Down prefix search remains untouched. |
+| `Ctrl+T` | Fuzzy-find files/paths with fzf and insert selection into the command line | `nvim <Ctrl+T>` | Provided by Home Manager's programs.fzf Zsh integration. |
+| `Alt+C` | Fuzzy-find subdirectories with fzf and cd directly into the selection | `Alt+C` | Great for jumping deeply inside ~/workspace without typing full paths. |
+| `Ctrl+X Ctrl+X` | Suggest and re-run a fix for the last mistyped command via pay-respects | `Ctrl+X then Ctrl+X` | Alternative to typing 'f' after a failed shell command. |
+| `Tab then < / >` | Switch between completion groups inside fzf-tab menu | `git <Tab> then >` | Configured via zstyle ':fzf-tab:*' switch-group '<' '>' in aspects/zsh.nix. |

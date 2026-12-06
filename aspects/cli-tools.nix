@@ -27,25 +27,25 @@ _: {
         text = ''
           usage() {
             cat <<'EOF'
-          Usage: aipack [-t|--text] [path...] [-- repomix-flags...]
+          Usage: aipack [-f|--file] [path...] [-- repomix-flags...]
 
-          Pack directories or files via repomix into /tmp/ai-pack-*.md and copy the
-          result to the Wayland clipboard.
+          Pack directories or files via repomix into /tmp/ai-pack-*.md and copy raw
+          Markdown text to the Wayland clipboard by default.
 
           Options:
-            -t, --text   Copy raw Markdown text instead of a file:// URI list
+            -f, --file   Copy a file:// URI list (text/uri-list) instead of raw Markdown text
             -h, --help   Show this help message
             --           Forward remaining flags directly to repomix
           EOF
           }
 
-          text_mode=0
+          file_uri_mode=0
           paths=()
           extra_flags=()
           while [[ $# -gt 0 ]]; do
             case "$1" in
-              -t|--text)
-                text_mode=1
+              -f|--file)
+                file_uri_mode=1
                 shift
                 ;;
               -h|--help)
@@ -73,50 +73,42 @@ _: {
             paths=(".")
           fi
 
-          all_dirs=1
           for p in "''${paths[@]}"; do
             if [[ ! -e "$p" ]]; then
               printf 'aipack: path not found: %s\n' "$p" >&2
               exit 1
             fi
-            if [[ ! -d "$p" ]]; then
-              all_dirs=0
-            fi
           done
 
           ts=$(date +%Y%m%d-%H%M%S)
-          if [[ "$all_dirs" -eq 1 ]]; then
-            if [[ ''${#paths[@]} -eq 1 ]]; then
-              raw_dir=$(basename -- "$(realpath -- "''${paths[0]}")")
-              safe_dir=$(printf '%s' "$raw_dir" | tr -cs 'A-Za-z0-9._-' '-')
-              safe_dir="''${safe_dir#-}"
-              safe_dir="''${safe_dir%-}"
-              : "''${safe_dir:=dir}"
-              out="/tmp/ai-pack-''${safe_dir}-''${ts}.md"
-            else
-              out="/tmp/ai-pack-multi-''${ts}.md"
-            fi
-            repomix --output "$out" "''${extra_flags[@]}" "''${paths[@]}"
+          if [[ ''${#paths[@]} -eq 1 && -d "''${paths[0]}" ]]; then
+            raw_dir=$(basename -- "$(realpath -- "''${paths[0]}")")
+            safe_dir=$(printf '%s' "$raw_dir" | tr -cs 'A-Za-z0-9._-' '-')
+            safe_dir="''${safe_dir#-}"
+            safe_dir="''${safe_dir%-}"
+            : "''${safe_dir:=dir}"
+            out="/tmp/ai-pack-''${safe_dir}-''${ts}.md"
           else
-            out="/tmp/ai-pack-files-''${ts}.md"
-            {
-              for p in "''${paths[@]}"; do
-                if [[ -d "$p" ]]; then
-                  fd --hidden --type f --absolute-path . "$p"
-                else
-                  realpath -- "$p"
-                fi
-              done
-            } | repomix --stdin --output "$out" "''${extra_flags[@]}"
+            out="/tmp/ai-pack-multi-''${ts}.md"
           fi
 
-          if [[ "$text_mode" -eq 1 ]]; then
-            wl-copy < "$out" >/dev/null 2>&1
-            printf 'Packed -> %s (raw Markdown text)\n' "$out"
-          else
+          {
+            for p in "''${paths[@]}"; do
+              if [[ -d "$p" ]]; then
+                fd --hidden --exclude .git --type f --absolute-path . "$p"
+              else
+                realpath -- "$p"
+              fi
+            done
+          } | sort -u | repomix --stdin --output "$out" "''${extra_flags[@]}"
+
+          if [[ "$file_uri_mode" -eq 1 ]]; then
             python3 -c 'import pathlib, sys; sys.stdout.write(pathlib.Path(sys.argv[1]).resolve().as_uri() + "\r\n")' "$out" \
               | wl-copy -t text/uri-list >/dev/null 2>&1
             printf 'Packed -> %s (file URI: text/uri-list)\n' "$out"
+          else
+            wl-copy < "$out" >/dev/null 2>&1
+            printf 'Packed -> %s (raw Markdown text)\n' "$out"
           fi
         '';
       };
@@ -124,103 +116,77 @@ _: {
       aisysScript = pkgs.writeText "aisys.py" ''
         import argparse
         import pathlib
-        import re
         import sys
 
 
-        def parse_frontmatter(text, fallback_name):
-            m = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n?", text, re.DOTALL)
-            if not m:
-                return fallback_name, "", text.strip()
-            fm = m.group(1)
-            body = text[m.end() :].strip()
-            name = fallback_name
-            desc = ""
-            for line in fm.splitlines():
-                if ":" not in line:
-                    continue
-                k, v = line.split(":", 1)
-                k = k.strip()
-                v = v.strip().strip("'\"")
-                if k == "name" and v:
-                    name = v
-                elif k == "description" and v:
-                    desc = v
-            return name, desc, body
+        def resolve_target(target, global_path):
+            if target == "global":
+                if not global_path.is_file():
+                    print(f"aisys: global file not found: {global_path}", file=sys.stderr)
+                    sys.exit(1)
+                return global_path
+            p = pathlib.Path(target).expanduser()
+            if p.is_file():
+                return p.resolve()
+            if p.is_dir():
+                candidate = p / "GEMINI.md"
+                if candidate.is_file():
+                    return candidate.resolve()
+            if target not in (".", "..") and not p.is_absolute() and not target.startswith("~"):
+                ws_candidate = pathlib.Path.home() / "workspace" / target / "GEMINI.md"
+                if ws_candidate.is_file():
+                    return ws_candidate.resolve()
+            print(
+                f"aisys: target not found: {target} (expected 'global', file, dir with GEMINI.md, or ~/workspace/{target}/GEMINI.md)",
+                file=sys.stderr,
+            )
+            sys.exit(1)
 
 
         def main():
             parser = argparse.ArgumentParser(prog="aisys")
-            parser.add_argument("dir", help="Directory containing GEMINI.md and skills/")
+            parser.add_argument("--global", dest="global_file", required=True, help="Path to Global GEMINI.md")
             parser.add_argument(
-                "-a",
-                "--append",
-                action="append",
-                default=[],
-                dest="appends",
-                help="Extra Markdown file to append as a separated section",
+                "targets",
+                nargs="*",
+                help="Targets to combine in order ('global', project name, dir, or file; defaults to 'global')",
             )
             args = parser.parse_args()
 
-            root = pathlib.Path(args.dir).expanduser().resolve()
-            if not root.is_dir():
-                print(f"aisys: directory not found: {root}", file=sys.stderr)
-                sys.exit(1)
+            global_path = pathlib.Path(args.global_file).expanduser().resolve()
+            targets = args.targets or ["global"]
 
-            gemini_path = root / "GEMINI.md"
-            if not gemini_path.is_file():
-                print(f"aisys: missing GEMINI.md in {root}", file=sys.stderr)
-                sys.exit(1)
+            resolved = []
+            seen = set()
+            for target in targets:
+                p = resolve_target(target, global_path)
+                if p not in seen:
+                    seen.add(p)
+                    resolved.append(p)
 
-            extra_paths = []
-            for raw_extra in args.appends:
-                p = pathlib.Path(raw_extra).expanduser().resolve()
-                if not p.is_file():
-                    print(f"aisys: append file not found: {p}", file=sys.stderr)
-                    sys.exit(1)
-                extra_paths.append(p)
-
-            sections = [gemini_path.read_text(encoding="utf-8").strip()]
-            skill_names = []
-            skills_dir = root / "skills"
-            if skills_dir.is_dir():
-                for skill_file in sorted(skills_dir.glob("*/SKILL.md")):
-                    raw = skill_file.read_text(encoding="utf-8")
-                    name, desc, body = parse_frontmatter(raw, skill_file.parent.name)
-                    skill_names.append(name)
-                    header = (
-                        f"> **Skill `{name}`** — _When to use:_ {desc}"
-                        if desc
-                        else f"> **Skill `{name}`**"
-                    )
-                    sections.append(f"{header}\n\n{body}" if body else header)
-
-            extra_names = []
-            for p in extra_paths:
+            sections = []
+            labels = []
+            for p in resolved:
                 content = p.read_text(encoding="utf-8").strip()
                 if content:
                     sections.append(content)
-                label = (
-                    f"{p.parent.name}/{p.name}"
-                    if p.name == "GEMINI.md" and p.parent.name
-                    else p.name
-                )
-                extra_names.append(label)
+                if p == global_path:
+                    label = "global"
+                elif p.name == "GEMINI.md" and p.parent.name:
+                    label = f"{p.parent.name}/{p.name}"
+                else:
+                    label = p.name
+                labels.append(label)
 
-            compiled = "\n\n---\n\n".join(s for s in sections if s) + "\n"
+            compiled = "\n\n---\n\n".join(sections) + ("\n" if sections else "")
             sys.stdout.write(compiled)
 
             size_bytes = len(compiled.encode("utf-8"))
             size_kb = size_bytes / 1024
             tokens = max(1, round(size_bytes / 4))
-            names_disp = ", ".join(skill_names) if skill_names else "none"
-            extra_summary = (
-                f" + {len(extra_names)} extra ({', '.join(extra_names)})"
-                if extra_names
-                else ""
-            )
+            summary = " + ".join(labels)
             print(
-                f"aisys: GEMINI.md + {len(skill_names)} skills ({names_disp}){extra_summary} — {size_kb:.1f} KB (~{tokens} tokens)",
+                f"aisys: {summary} — {size_kb:.1f} KB (~{tokens} tokens)",
                 file=sys.stderr,
             )
 
@@ -238,44 +204,23 @@ _: {
         text = ''
           usage() {
             cat <<'EOF'
-          Usage: aisys [-p|--print] [-a|--append <file>]... [dir]
+          Usage: aisys [-p|--print] [global|project|dir|file]...
 
-          Compile GEMINI.md and skills/*/SKILL.md into plain system-prompt Markdown
-          and copy to the Wayland clipboard (or print to stdout with -p).
+          Combine selected GEMINI.md / Markdown files (default: global) in order into
+          plain system-prompt Markdown and copy to the Wayland clipboard (or print with -p).
 
           Options:
-            -p, --print          Print compiled Markdown to stdout without touching clipboard
-            -a, --append <file>  Append extra Markdown file as a separated section (repeatable)
-            -h, --help           Show this help message
+            -p, --print   Print compiled Markdown to stdout without touching clipboard
+            -h, --help    Show this help message
           EOF
           }
 
           print_mode=0
-          append_args=()
-          dirs=()
+          targets=()
           while [[ $# -gt 0 ]]; do
             case "$1" in
               -p|--print)
                 print_mode=1
-                shift
-                ;;
-              -a|--append)
-                if [[ $# -lt 2 || -z "$2" ]]; then
-                  printf 'aisys: %s requires a file argument\n' "$1" >&2
-                  usage >&2
-                  exit 1
-                fi
-                append_args+=(-a "$2")
-                shift 2
-                ;;
-              --append=*)
-                val="''${1#*=}"
-                if [[ -z "$val" ]]; then
-                  printf 'aisys: --append requires a file argument\n' >&2
-                  usage >&2
-                  exit 1
-                fi
-                append_args+=(-a "$val")
                 shift
                 ;;
               -h|--help)
@@ -284,7 +229,7 @@ _: {
                 ;;
               --)
                 shift
-                dirs+=("$@")
+                targets+=("$@")
                 break
                 ;;
               -*)
@@ -293,24 +238,18 @@ _: {
                 exit 1
                 ;;
               *)
-                dirs+=("$1")
+                targets+=("$1")
                 shift
                 ;;
             esac
           done
 
-          if [[ ''${#dirs[@]} -gt 1 ]]; then
-            printf 'aisys: expected at most 1 directory argument\n' >&2
-            usage >&2
-            exit 1
-          fi
-
-          dir="''${dirs[0]:-''${AISYS_DIR:-$HOME/workspace/ai-instructions}}"
+          global_file="''${AISYS_GLOBAL:-$HOME/workspace/nixos/config/gemini/GEMINI.md}"
           if [[ "$print_mode" -eq 1 ]]; then
-            exec python3 ${aisysScript} "''${append_args[@]}" -- "$dir"
+            exec python3 ${aisysScript} --global "$global_file" -- "''${targets[@]}"
           fi
 
-          compiled=$(python3 ${aisysScript} "''${append_args[@]}" -- "$dir")
+          compiled=$(python3 ${aisysScript} --global "$global_file" -- "''${targets[@]}")
           printf '%s\n' "$compiled" | wl-copy >/dev/null 2>&1
         '';
       };
@@ -418,6 +357,7 @@ _: {
               "**/*.pem"
               "**/result"
               "**/result-*"
+              "**/GEMINI.md"
             ];
           };
           security = {
@@ -472,9 +412,25 @@ _: {
               ];
               browser = [
                 {
+                  run = "brave-origin %s";
+                  orphan = true;
+                  desc = "Brave Origin";
+                  for = "unix";
+                }
+              ];
+              firefox = [
+                {
                   run = "firefox %s";
                   orphan = true;
                   desc = "Firefox";
+                  for = "unix";
+                }
+              ];
+              markdown = [
+                {
+                  run = "glow -p %s";
+                  block = true;
+                  desc = "Glow (Markdown)";
                   for = "unix";
                 }
               ];
@@ -517,6 +473,7 @@ _: {
                 use = [
                   "pdf"
                   "browser"
+                  "firefox"
                 ];
               }
               {
@@ -525,6 +482,7 @@ _: {
                   "image"
                   "annotate"
                   "browser"
+                  "firefox"
                 ];
               }
               {
@@ -550,6 +508,40 @@ _: {
               {
                 url = "*.{doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,rtf}";
                 use = [ "office" ];
+              }
+              {
+                url = "*.{html,htm}";
+                use = [
+                  "browser"
+                  "firefox"
+                  "edit"
+                  "vscode"
+                ];
+              }
+              {
+                mime = "text/html";
+                use = [
+                  "browser"
+                  "firefox"
+                  "edit"
+                  "vscode"
+                ];
+              }
+              {
+                url = "*.md";
+                use = [
+                  "edit"
+                  "markdown"
+                  "vscode"
+                ];
+              }
+              {
+                mime = "text/markdown";
+                use = [
+                  "edit"
+                  "markdown"
+                  "vscode"
+                ];
               }
               {
                 mime = "application/json";
@@ -588,9 +580,20 @@ _: {
               desc = "Drag selected files (XWayland / OnlyOffice)";
             }
             {
-              on = "P";
+              on = [
+                "c"
+                "a"
+              ];
               run = "shell -- aipack %s";
-              desc = "Pack selected file(s)/folder to .md & copy URI for AI";
+              desc = "Pack selected file(s)/folder to Markdown & copy text for AI";
+            }
+            {
+              on = [
+                "c"
+                "A"
+              ];
+              run = "shell -- aipack -f %s";
+              desc = "Pack selected file(s)/folder to .md & copy file URI for AI";
             }
             {
               on = [
@@ -648,6 +651,22 @@ _: {
               run = "cd ~/videos";
               desc = "Go to ~/videos";
             }
+            {
+              on = [
+                "g"
+                "s"
+              ];
+              run = "cd ~/gdsync";
+              desc = "Go to ~/gdsync";
+            }
+            {
+              on = [
+                "g"
+                "W"
+              ];
+              run = "cd ~/.local/share/waydroid/data/media/0";
+              desc = "Go to Waydroid shared media";
+            }
           ];
         };
       };
@@ -662,6 +681,7 @@ _: {
         [
           trash-cli
           swayimg
+          glow
           ripdrag
           rsync
           aria2

@@ -1,5 +1,5 @@
 # aspects/desktop.nix
-# Aspect: Multi-class Wayland desktop stack (Niri, Greetd, Noctalia, Ghostty)
+# Aspect: Multi-class Wayland desktop stack (Niri, Hyprland, Greetd, Noctalia, Ghostty)
 _: {
   den.aspects.desktop = {
     nixos =
@@ -13,6 +13,12 @@ _: {
         programs.niri = {
           enable = true;
           useNautilus = false;
+        };
+
+        programs.hyprland = {
+          enable = true;
+          withUWSM = true;
+          xwayland.enable = true;
         };
 
         environment = {
@@ -40,7 +46,7 @@ _: {
             enable = true;
             settings = {
               default_session = {
-                command = "${lib.getExe pkgs.tuigreet} --time --remember --remember-user-session --asterisks --cmd ${lib.getExe' config.programs.niri.package "niri-session"}";
+                command = "${lib.getExe pkgs.tuigreet} --time --remember --remember-user-session --asterisks --sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions --cmd ${lib.getExe' config.programs.niri.package "niri-session"}";
                 user = "greeter";
               };
             };
@@ -66,12 +72,11 @@ _: {
           satty
         ];
 
-        xdg.configFile."niri".source =
-          config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/niri";
-
-        services.wl-clip-persist = {
-          enable = true;
-          clipboardType = "regular";
+        xdg.configFile = {
+          "niri".source =
+            config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/niri";
+          "hypr".source =
+            config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/hypr";
         };
 
         programs = {
@@ -94,6 +99,7 @@ _: {
                 setup_wizard_enabled = false;
                 telemetry_enabled = false;
                 launch_apps_as_systemd_services = true;
+                clipboard_image_action_command = "satty -f - --copy-command wl-copy";
               };
               bar.default = {
                 position = "top";

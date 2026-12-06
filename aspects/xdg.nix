@@ -12,11 +12,19 @@ _: {
         xdg = {
           enable = true;
           configFile."mimeapps.list".force = true;
+          desktopEntries.yazi-ghostty = {
+            name = "Yazi (Ghostty)";
+            exec = "ghostty -e yazi %f";
+            terminal = false;
+            noDisplay = true;
+            mimeType = [ "inode/directory" ];
+          };
           mimeApps = {
             enable = true;
             defaultApplications =
-              mkAssoc "firefox.desktop" [
+              mkAssoc "brave-origin.desktop" [
                 "text/html"
+                "application/xhtml+xml"
                 "x-scheme-handler/http"
                 "x-scheme-handler/https"
                 "x-scheme-handler/about"
@@ -60,6 +68,40 @@ _: {
                 "application/vnd.oasis.opendocument.text"
                 "application/vnd.oasis.opendocument.spreadsheet"
                 "application/vnd.oasis.opendocument.presentation"
+                "application/rtf"
+                "text/rtf"
+                "text/csv"
+              ]
+              // mkAssoc "code.desktop" [
+                "text/plain"
+                "text/markdown"
+                "application/json"
+              ]
+              // mkAssoc "yazi-ghostty.desktop" [
+                "inode/directory"
+              ];
+            associations.added =
+              mkAssoc "firefox.desktop" [
+                "text/html"
+                "application/xhtml+xml"
+                "x-scheme-handler/http"
+                "x-scheme-handler/https"
+                "x-scheme-handler/about"
+                "x-scheme-handler/unknown"
+              ]
+              // mkAssoc "code.desktop" [
+                "application/msword"
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                "application/vnd.ms-excel"
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                "application/vnd.ms-powerpoint"
+                "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                "application/vnd.oasis.opendocument.text"
+                "application/vnd.oasis.opendocument.spreadsheet"
+                "application/vnd.oasis.opendocument.presentation"
+                "application/rtf"
+                "text/rtf"
+                "text/csv"
               ];
           };
           userDirs = {
@@ -106,6 +148,7 @@ _: {
           "d %h/downloads 0755 - - - -"
           "d %h/pictures 0755 - - - -"
           "d %h/videos 0755 - - - -"
+          "d %h/gdsync 0755 - - - -"
           "d %h/.local/share/xdg-unused 0700 - - - -"
           "d %h/.cache/nv 0755 - - - -"
         ];

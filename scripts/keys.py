@@ -28,6 +28,7 @@ COLORS = {
     "Custom": "\033[1;95m",
     "Tools": "\033[1;96m",
     "Niri": "\033[1;34m",
+    "Hyprland": "\033[1;34m",
     "Neovim": "\033[1;32m",
     "Yazi": "\033[1;33m",
     "Zsh": "\033[1;35m",
@@ -35,6 +36,7 @@ COLORS = {
     "LazyGit": "\033[1;32m",
     "Sioyek": "\033[1;34m",
     "Satty": "\033[1;33m",
+    "VisiData": "\033[1;36m",
 }
 RESET = "\033[0m"
 BOLD = "\033[1m"
@@ -138,6 +140,11 @@ def extract_balanced_calls(text, fn_name):
                 elif ch == in_str:
                     in_str = None
             else:
+                if text[i : i + 2] == "[[":
+                    end_long = text.find("]]", i + 2)
+                    if end_long != -1:
+                        i = end_long + 2
+                        continue
                 if ch in ('"', "'"):
                     in_str = ch
                 elif ch == "(":
@@ -149,6 +156,57 @@ def extract_balanced_calls(text, fn_name):
             calls.append(text[start : i - 1])
         pos = i
     return calls
+
+
+def parse_hyprland():
+    path = REPO / "config" / "hypr" / "hyprland.lua"
+    if not path.is_file():
+        return []
+    text = path.read_text(encoding="utf-8")
+    rows = []
+    source = "~/workspace/nixos/config/hypr/hyprland.lua"
+    for body in extract_balanced_calls(text, "hl.bind"):
+        key_m = re.match(
+            r'\s*(?:"([^"]+)"\s*\.\.\s*i|"([^"]+)")\s*,(.*)$',
+            body,
+            re.DOTALL,
+        )
+        if not key_m:
+            continue
+        if key_m.group(1) is not None:
+            key = f"{key_m.group(1)}1..9"
+        else:
+            key = key_m.group(2)
+
+        rest = key_m.group(3)
+        desc_m = re.search(
+            r'\bdescription\s*=\s*(?:"([^"]+)"\s*\.\.\s*i|"([^"]+)")',
+            rest,
+        )
+        if desc_m:
+            desc = (
+                f"{desc_m.group(1)}1..9"
+                if desc_m.group(1) is not None
+                else desc_m.group(2)
+            )
+        else:
+            desc = key
+
+        exec_m = re.search(
+            r'hl\.dsp\.exec_cmd\(\s*(?:\[\[(.*?)\]\]|"([^"]+)")\s*\)',
+            rest,
+            re.DOTALL,
+        )
+        dsp_m = re.search(r"(hl\.dsp\.[A-Za-z0-9_.]+\([^)]*\))", rest, re.DOTALL)
+        if exec_m:
+            action = exec_m.group(1) if exec_m.group(1) is not None else exec_m.group(2)
+        elif dsp_m:
+            action = clean(dsp_m.group(1))
+        else:
+            action = desc
+
+        rows.append(("Hyprland", key, desc, clean(action) or key, source))
+    return rows
 
 
 def parse_nvim():
@@ -232,6 +290,9 @@ def parse_yazi():
                     example = " ; ".join(re.findall(r'"([^"]+)"', run_m.group(1)))
                 else:
                     example = run_m.group(2)
+                example = re.sub(
+                    r"shell\s+--\s+\$\{copyUri\}", "yazi-copy-uri", example
+                )
             rows.append(("Yazi", key, desc_m.group(1), example, source))
         i = idx + len(item) + 2
     return rows
@@ -278,6 +339,7 @@ def collect_rows():
     toml_rows, toml_cmds = load_toml_entries()
     add_rows(toml_rows)
     add_rows(parse_niri())
+    add_rows(parse_hyprland())
     add_rows(parse_nvim())
     add_rows(parse_yazi())
     add_rows(parse_zsh_aliases(toml_cmds))
@@ -318,7 +380,18 @@ def export_docs(rows, out_dir):
         (
             "keybindings.md",
             "Keybindings Reference",
-            ["Niri", "Neovim", "Yazi", "tmux", "LazyGit", "Sioyek", "Satty", "Zsh"],
+            [
+                "Niri",
+                "Hyprland",
+                "Neovim",
+                "Yazi",
+                "tmux",
+                "LazyGit",
+                "Sioyek",
+                "Satty",
+                "VisiData",
+                "Zsh",
+            ],
             ("Key / Shortcut", "What It Does", "Action / Example", "Source / Tip"),
             True,
         ),

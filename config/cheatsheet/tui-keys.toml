@@ -109,10 +109,17 @@ tip = "Git is configured with pull.rebase = true and rebase.autoStash = true."
 
 [[entry]]
 cat = "LazyGit"
-cmd = "u"
+cmd = "Ctrl+G"
+desc = "AI-generate a Conventional Commit message for staged changes via standalone 'gcm'"
+example = "Ctrl+G (in Files panel)"
+tip = "Configured via customCommands in aspects/vcs.nix (preview, then [Y/e/n])."
+
+[[entry]]
+cat = "LazyGit"
+cmd = "z"
 desc = "Undo last Git action via reflog (in LazyGit)"
-example = "u"
-tip = "Press Ctrl+z to redo if you undid one step too far."
+example = "z"
+tip = "Press 'Z' (or Ctrl+Z) to redo if you undid one step too far."
 
 [[entry]]
 cat = "LazyGit"
@@ -134,10 +141,17 @@ tip = "Press 'q' to quit LazyGit."
 
 [[entry]]
 cat = "Yazi"
+cmd = "Enter / o / O"
+desc = "Open selected file with default opener (Enter/o) or pick an opener interactively (O)"
+example = "Enter  |  O (Open With picker)"
+tip = "Openers (Brave Origin, Firefox, Glow, Neovim, VisiData, Sioyek, Satty, Swayimg) are configured in aspects/cli-tools.nix."
+
+[[entry]]
+cat = "Yazi"
 cmd = "Space / v"
 desc = "Toggle selection on current file or enter visual multi-select mode"
 example = "Space (or v, move, Esc)"
-tip = "Combine with 'P' (aipack) or 'y' (copy URI) to act on multiple files at once."
+tip = "Combine with 'c a' / 'c A' (aipack) or 'y' (copy URI) to act on multiple files at once."
 
 [[entry]]
 cat = "Yazi"
@@ -148,10 +162,10 @@ tip = "'d' moves to Trash safely; uppercase 'D' deletes permanently."
 
 [[entry]]
 cat = "Yazi"
-cmd = "p"
-desc = "Paste yanked or cut files into the current directory"
-example = "p (after y or x)"
-tip = "Press 'P' (uppercase) to run aipack on the selected files/folder instead."
+cmd = "p / P"
+desc = "Paste yanked or cut files ('P' overwrites existing files)"
+example = "p (or P to overwrite)"
+tip = "Native Yazi paste ('p' auto-renames collisions; 'P' runs paste --force). Use 'c a' / 'c A' for aipack."
 
 [[entry]]
 cat = "Yazi"
@@ -246,6 +260,73 @@ example = "Esc"
 tip = "Discards the capture cleanly."
 
 # ==============================================================================
+# VisiData
+# ==============================================================================
+
+[[entry]]
+cat = "VisiData"
+cmd = "/"
+desc = "Search current column by regular expression ('n'/'N' for next/prev match)"
+example = "/ diabetes"
+tip = "Use '?' to search backward in the current column."
+
+[[entry]]
+cat = "VisiData"
+cmd = "|"
+desc = "Select all rows matching a regex in the current column"
+example = "| ^2026"
+tip = "Use '\\' to unselect matching rows and '\"' to open selected rows in a new sheet."
+
+[[entry]]
+cat = "VisiData"
+cmd = ","
+desc = "Select all rows matching the current cell value"
+example = ", (on a category cell)"
+tip = "Fastest way to isolate one cohort before pressing '\"' to open a subsheet."
+
+[[entry]]
+cat = "VisiData"
+cmd = "Shift+F"
+desc = "Open frequency table (counts & percentages) for the current column"
+example = "Shift+F"
+tip = "Press Enter on any frequency row to drill down into those matching rows."
+
+[[entry]]
+cat = "VisiData"
+cmd = "Shift+I"
+desc = "Describe all columns (min, max, mean, median, std, nulls, distinct)"
+example = "Shift+I"
+tip = "Cast numeric columns with '#' or '%' first so summary statistics compute properly."
+
+[[entry]]
+cat = "VisiData"
+cmd = "[ / ]"
+desc = "Sort ascending ([) or descending (]) by the current column"
+example = "[  |  ]"
+tip = "Cast column type (#, %, @) before sorting numbers or dates."
+
+[[entry]]
+cat = "VisiData"
+cmd = "# / % / @"
+desc = "Cast current column type to integer (#), float (%), or date (@)"
+example = "#  |  %  |  @"
+tip = "Press '~' to cast a column back to text string."
+
+[[entry]]
+cat = "VisiData"
+cmd = "Ctrl+S"
+desc = "Save current sheet to CSV, TSV, JSON, or Parquet"
+example = "Ctrl+S -> filtered.csv"
+tip = "Output format is inferred automatically from the filename extension."
+
+[[entry]]
+cat = "VisiData"
+cmd = "q"
+desc = "Quit current sheet (returns to parent sheet or exits VisiData)"
+example = "q"
+tip = "Press 'Ctrl+Q' to exit VisiData immediately across all open sheets."
+
+# ==============================================================================
 # Zsh
 # ==============================================================================
 
@@ -276,3 +357,31 @@ cmd = "Ctrl+R"
 desc = "Open Atuin full-screen fuzzy command history search"
 example = "Ctrl+R"
 tip = "Local only (auto_sync = false); Up/Down prefix search remains untouched."
+
+[[entry]]
+cat = "Zsh"
+cmd = "Ctrl+T"
+desc = "Fuzzy-find files/paths with fzf and insert selection into the command line"
+example = "nvim <Ctrl+T>"
+tip = "Provided by Home Manager's programs.fzf Zsh integration."
+
+[[entry]]
+cat = "Zsh"
+cmd = "Alt+C"
+desc = "Fuzzy-find subdirectories with fzf and cd directly into the selection"
+example = "Alt+C"
+tip = "Great for jumping deeply inside ~/workspace without typing full paths."
+
+[[entry]]
+cat = "Zsh"
+cmd = "Ctrl+X Ctrl+X"
+desc = "Suggest and re-run a fix for the last mistyped command via pay-respects"
+example = "Ctrl+X then Ctrl+X"
+tip = "Alternative to typing 'f' after a failed shell command."
+
+[[entry]]
+cat = "Zsh"
+cmd = "Tab then < / >"
+desc = "Switch between completion groups inside fzf-tab menu"
+example = "git <Tab> then >"
+tip = "Configured via zstyle ':fzf-tab:*' switch-group '<' '>' in aspects/zsh.nix."

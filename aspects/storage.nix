@@ -25,17 +25,10 @@ _: {
       {
         services.udiskie.enable = true;
 
-        home.packages = [ pkgs.rclone ];
-
-        xdg.configFile."rclone/bisync-filters.txt".text = ''
-          - .git/**
-          - .DS_Store
-          - *.swp
-          - *.swo
-          - *~
-          - *.tmp
-          - .Trash-*/**
-        '';
+        home.packages = with pkgs; [
+          rclone
+          rclone-ui
+        ];
       };
   };
 }

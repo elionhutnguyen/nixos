@@ -57,6 +57,7 @@ in
             font-family = monoFont;
             font-size = fontSize;
             theme = "light:Catppuccin Latte,dark:Catppuccin Mocha";
+            background-opacity = 0.90;
             window-padding-x = 10;
             window-padding-y = 8;
             window-padding-balance = true;
@@ -91,11 +92,12 @@ in
 
         home.pointerCursor = {
           enable = true;
-          package = pkgs.adwaita-icon-theme;
-          name = "Adwaita";
+          package = pkgs.bibata-cursors;
+          name = "Bibata-Modern-Classic";
           size = 24;
           gtk.enable = true;
           x11.enable = true;
+          hyprcursor.enable = true;
         };
       };
   };

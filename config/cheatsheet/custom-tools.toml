@@ -4,23 +4,23 @@
 [[entry]]
 cat = "Custom"
 cmd = "aipack [path...] [-- flags]"
-desc = "Pack folders/files via repomix into /tmp/ai-pack-*.md & copy file:// URI for AI upload"
-example = "aipack ~/workspace/nixos -- --compress --include-diffs"
-tip = "Defined in aspects/cli-tools.nix. Uses global ~/.config/repomix/repomix.config.json; forward extra repomix flags after '--'. In Yazi press 'P'."
+desc = "Pack 1+ folders or files via repomix --stdin into /tmp/ai-pack-*.md & copy raw Markdown text"
+example = "aipack ~/workspace/nixos ~/workspace/career -- --compress"
+tip = "Defined in aspects/cli-tools.nix. Unified repomix --stdin pipeline supports 1 folder, multiple folders, files, or mixed paths; excludes **/GEMINI.md via repomix.config.json (use 'aisys'). Copies raw Markdown text by default; in Yazi press 'c a'."
 
 [[entry]]
 cat = "Custom"
-cmd = "aipack -t [path...] [-- flags]"
-desc = "Pack folders/files via repomix into Markdown and copy raw text to clipboard"
-example = "aipack -t aspects/xdg.nix aspects/storage.nix"
-tip = "Defined in aspects/cli-tools.nix. Uses repomix --stdin for files/mixed inputs; use '-t' when pasting directly into a text prompt box."
+cmd = "aipack -f [path...] [-- flags]"
+desc = "Pack 1+ folders or files via repomix --stdin & copy file:// URI (text/uri-list) for attachment paste"
+example = "aipack -f aspects/xdg.nix aspects/storage.nix"
+tip = "Defined in aspects/cli-tools.nix. Same unified repomix --stdin pipeline as 'aipack', but copies a file:// URI for file-upload attachment paste; in Yazi press 'c A'."
 
 [[entry]]
 cat = "Custom"
-cmd = "aisys [-p] [-a file] [dir]"
-desc = "Compile GEMINI.md + skills/*/SKILL.md (plus optional -a Markdown files) & copy to clipboard"
-example = "aisys -p -a ~/workspace/<project>/GEMINI.md"
-tip = "Defined in aspects/cli-tools.nix. Repeatable '-a/--append' adds separated sections; '-p' prints to stdout. Override dir via AISYS_DIR."
+cmd = "aisys [-p] [global|project|dir|file]..."
+desc = "Combine selected GEMINI.md / Markdown files (default: global) & copy to clipboard"
+example = "aisys global nixos"
+tip = "Defined in aspects/cli-tools.nix. 0 args = global only; pass 'global', project names (nixos, career), dirs (reads <dir>/GEMINI.md), or files in order. '-p' prints to stdout; override global via AISYS_GLOBAL."
 
 [[entry]]
 cat = "Custom"
@@ -45,31 +45,10 @@ tip = "Defined in aspects/zsh.nix (shellAliases.cs = \"keys\")."
 
 [[entry]]
 cat = "Custom"
-cmd = "gdsync"
-desc = "Run manual 2-way Google Drive sync (~/documents/gdrive <-> gdrive:/Sync)"
-example = "gdsync"
-tip = "Defined in aspects/zsh.nix. Aborts if >25 deletes occur (--max-delete 25) and applies rclone bisync filters."
-
-[[entry]]
-cat = "Custom"
-cmd = "gdsync -n"
-desc = "Dry-run 2-way Google Drive bisync without modifying any files"
-example = "gdsync -n"
-tip = "Defined in aspects/zsh.nix. Always dry-run first after big edits; override paths via GDSYNC_LOCAL / GDSYNC_REMOTE."
-
-[[entry]]
-cat = "Custom"
-cmd = "gdsync init"
-desc = "Initialize or re-baseline 2-way Google Drive bisync (--resync)"
-example = "gdsync -n init && gdsync init"
-tip = "Defined in aspects/zsh.nix. Prompts y/N before running --resync; configure 'gdrive' remote first."
-
-[[entry]]
-cat = "Custom"
 cmd = "gcm [-y]"
 desc = "Generate a Conventional Commit message via agy, preview it, and commit after [Y/e/n] confirmation"
 example = "git add -A && gcm"
-tip = "Defined in aspects/zsh.nix. Strips accidental code fences and prompts [Y/e/n] ('e' edits in $EDITOR); pass '-y' to commit directly or set GCM_MODEL=..."
+tip = "Defined in aspects/vcs.nix (also bound to Ctrl+G inside LazyGit). Strips accidental code fences and prompts [Y/e/n] ('e' edits in $EDITOR); pass '-y' to commit directly or set GCM_MODEL=..."
 
 [[entry]]
 cat = "Custom"

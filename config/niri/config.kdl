@@ -1,5 +1,3 @@
-spawn-at-startup "fcitx5" "-d"
-
 debug {
     honor-xdg-activation-with-invalid-serial
 }
@@ -34,7 +32,7 @@ prefer-no-csd
 screenshot-path null
 
 layout {
-    gaps 6
+    gaps 8
     background-color "transparent"
     center-focused-column "never"
 
@@ -66,8 +64,25 @@ layout {
 }
 
 window-rule {
-    geometry-corner-radius 8
+    geometry-corner-radius 10
     clip-to-geometry true
+}
+
+window-rule {
+    match app-id=r#"^com\.mitchellh\.ghostty$"#
+    match app-id=r#"^dev\.elio\.cheatsheet$"#
+    background-effect {
+        blur true
+        xray true
+    }
+}
+
+layer-rule {
+    match namespace=r#"^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$"#
+    background-effect {
+        blur true
+        xray true
+    }
 }
 
 window-rule {
@@ -129,10 +144,11 @@ binds {
     Mod+D hotkey-overlay-title="Application Launcher" { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
     Mod+S hotkey-overlay-title="Control Center" { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
     Mod+B hotkey-overlay-title="Toggle Top Bar" { spawn "noctalia" "msg" "bar-toggle"; }
+    Mod+Ctrl+V repeat=false hotkey-overlay-title="Clipboard History" { spawn "noctalia" "msg" "panel-toggle" "clipboard"; }
     Mod+E hotkey-overlay-title="File Manager" { spawn "ghostty" "-e" "yazi"; }
     Mod+Alt+L hotkey-overlay-title="Lock the Screen" { spawn "noctalia" "msg" "session" "lock"; }
     
-    Mod+P repeat=false { spawn-sh "wl-mirror $(niri msg --json focused-output | jq -r .name)"; }   
+    Mod+P repeat=false hotkey-overlay-title="Mirror Focused Display" { spawn-sh "wl-mirror $(niri msg --json focused-output | jq -r .name)"; }   
     Mod+Tab       { focus-monitor-next; }
     Mod+Shift+Tab { move-column-to-monitor-next; }
     

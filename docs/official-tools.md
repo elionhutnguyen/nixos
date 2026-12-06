@@ -4,15 +4,15 @@
 
 | Tool | Role & Notes | Example | Aspect / Source |
 | :--- | :--- | :--- | :--- |
-| `firefox` | Hardened primary browser (Brave default search, HTTPS-Only, strict tracking protection) | `firefox` | Declared in aspects/firefox.nix (DoH Cloudflare, Post-Quantum TLS, AI/telemetry disabled). |
-| `brave-origin` | Chromium-based secondary browser with hardware video encode flag for Wayland stability | `brave-origin` | Declared in aspects/gui-apps.nix (--disable-accelerated-video-encode). |
+| `brave-origin` | Primary default Chromium-based browser with hardware video encode flag for Wayland stability | `brave-origin` | Declared in aspects/gui-apps.nix (--disable-accelerated-video-encode); default XDG web browser in aspects/xdg.nix. |
+| `firefox` | Hardened secondary browser (Brave default search, HTTPS-Only, strict tracking protection) | `firefox` | Declared in aspects/firefox.nix (DoH Cloudflare, Post-Quantum TLS, AI/telemetry disabled). |
 | `niri` | Scrollable-tiling Wayland compositor | `niri msg outputs` | Declared in aspects/desktop.nix; live keybinds and rules live in config/niri/config.kdl. |
-| `noctalia` | Wayland shell providing auto-hiding top bar, app launcher, control center & lock/idle | `Mod+D (launcher) / Mod+S (control center)` | Declared in aspects/desktop.nix (solar schedule & night light configured in aspects/locale.nix). |
+| `hyprland` | Dynamic tiling/scrolling Wayland compositor configured in Lua (side-by-side with Niri via UWSM) | `hyprctl monitors` | Declared in aspects/desktop.nix; live Lua config symlinked from config/hypr/hyprland.lua (pick in tuigreet with F3). |
+| `noctalia` | Wayland shell with auto-hiding top bar, launcher, control center, lock/idle & built-in encrypted clipboard history (Mod+Ctrl+V) | `Mod+D (launcher) / Mod+S (control center) / Mod+Ctrl+V (clipboard)` | Declared in aspects/desktop.nix (native clipboard persistence + Satty image annotation action; solar schedule & night light in aspects/locale.nix). |
 | `ghostty` | GPU-accelerated terminal emulator with Catppuccin auto Light/Dark theme | `ghostty` | Declared in aspects/desktop.nix (font & padding settings in aspects/theming.nix). |
 | `satty` | Screenshot annotation & redaction tool (crop, blur/redact, arrows, text) | `satty -f shot.png --copy-command wl-copy` | Declared in aspects/desktop.nix; triggered on focused output via Mod+Shift+S. |
 | `grim` | Wayland screenshot grabber feeding captures into Satty | `grim -o eDP-1 /tmp/shot.png` | Declared in aspects/desktop.nix (used by Mod+Shift+S in config/niri/config.kdl). |
 | `wl-clipboard` | Wayland clipboard utilities (wl-copy / wl-paste) | `wl-paste` | Declared in aspects/desktop.nix; used across tmux, Yazi, Zsh, aipack, aisys, and keys. |
-| `wl-clip-persist` | Wayland clipboard persistence daemon keeping copied text alive after source apps close | `systemctl --user status wl-clip-persist` | Declared in aspects/desktop.nix (services.wl-clip-persist with clipboardType = "regular"). |
 | `wl-mirror` | Wayland output mirroring tool for presentations and external displays | `wl-mirror eDP-1` | Declared in aspects/desktop.nix; bound to Mod+P in Niri. |
 | `wlr-randr` | CLI display output inspection and configuration tool for wlroots/Wayland | `wlr-randr` | Declared in aspects/desktop.nix. |
 | `fcitx5-configtool` | GUI configuration tool for Vietnamese (Bamboo) and Chinese input methods | `fcitx5-configtool` | Declared in aspects/locale.nix (fcitx5 with bamboo, chinese-addons, and gtk frontend). |
@@ -49,6 +49,7 @@
 | `rg` | Fast recursive text search (ripgrep) respecting .gitignore | `rg -n "mkOutOfStoreSymlink" ~/workspace/nixos` | Declared in aspects/cli-tools.nix. |
 | `fd` | Fast recursive file finder respecting .gitignore | `fd -e nix` | Declared in aspects/cli-tools.nix. |
 | `bat` | Syntax-highlighted file viewer and MANPAGER | `bat flake.nix` | Declared in aspects/cli-tools.nix (theme = "ansi" in aspects/theming.nix). |
+| `glow` | Terminal Markdown renderer with clean styling and paging | `glow -p README.md` | Declared in aspects/cli-tools.nix; also wired as Yazi's Markdown opener. |
 | `trash-cli` | Safe freedesktop Trash CLI (trash-put, trash-list, trash-restore) | `trash-put old.txt` | Declared in aspects/cli-tools.nix (prefer over rm). |
 | `repomix` | Repository-to-Markdown packer with Secretlint security checks powering 'aipack' | `repomix .` | Declared in aspects/cli-tools.nix with global defaults at ~/.config/repomix/repomix.config.json. |
 | `xh` | Friendly colorized HTTP CLI client for testing APIs | `xh GET https://httpbin.org/json` | Declared in aspects/cli-tools.nix. |
@@ -57,7 +58,7 @@
 | `nixfmt` | Official Nix code formatter | `fd -e nix -X nixfmt --check` | Declared in aspects/cli-tools.nix. |
 | `statix` | Static linter for Nix anti-patterns and idioms | `statix check .` | Declared in aspects/cli-tools.nix. |
 | `deadnix` | Detector for unused Nix bindings and arguments | `deadnix .` | Declared in aspects/cli-tools.nix. |
-| `stylua` | Deterministic Lua formatter (used for Neovim init.lua) | `stylua --check config/nvim/init.lua` | Declared in aspects/cli-tools.nix. |
+| `stylua` | Deterministic Lua formatter (used for Neovim init.lua and Hyprland hyprland.lua) | `stylua --check config/nvim/init.lua config/hypr/hyprland.lua` | Declared in aspects/cli-tools.nix. |
 | `shellcheck` | Static analysis linter for shell scripts | `shellcheck script.sh` | Declared in aspects/cli-tools.nix. |
 | `shfmt` | Deterministic shell script formatter | `shfmt -d script.sh` | Declared in aspects/cli-tools.nix. |
 | `jq` | Command-line JSON processor | `jq '.permissions' settings.json` | Declared in aspects/desktop.nix (also powers agy statusline/title/hook scripts). |
@@ -67,7 +68,8 @@
 | `playerctl` | MPRIS media player CLI controller (paired with playerctld) | `playerctl play-pause` | Declared in aspects/media.nix. |
 | `swayimg` | Lightweight Wayland image and DICOM viewer (default Yazi image opener) | `swayimg image.png` | Declared in aspects/cli-tools.nix. |
 | `ripdrag` | Terminal drag-and-drop source for files into GUI apps (Ctrl+N / Alt+N in Yazi) | `ripdrag -A -x file.pdf` | Declared in aspects/cli-tools.nix. |
-| `rclone` | Cloud storage sync tool powering 'gdsync' 2-way Google Drive bisync | `gdsync -n` | Declared in aspects/storage.nix (filters at ~/.config/rclone/bisync-filters.txt). |
+| `rclone` | Official CLI cloud storage transfer and sync tool (copy / sync / bisync / mount) | `rclone copy ~/documents/notes gehrman:Notes -P` | Declared in aspects/storage.nix; use 'rclone copy', 'rclone sync -n', or 'rclone bisync ~/gdsync gehrman:sync'. |
+| `rclone-ui` | Official cross-platform GUI for rclone copy, sync, bisync, and remote mounts | `rclone-ui` | Declared in aspects/storage.nix alongside 'rclone'. |
 | `localsend` | Offline cross-device LAN file sharing (firewall port 53317 pre-opened) | `localsend_app` | Declared in aspects/storage.nix (programs.localsend.openFirewall = true). |
 | `rsync` | Fast incremental directory copier and mirror (also used by 'gpatch') | `rsync -avh --progress src/ dst/` | Declared in aspects/cli-tools.nix. |
 | `aria2c` | Multi-connection resumable CLI downloader (wrapped by 'dl') | `dl https://example.com/file.tar.gz` | Declared in aspects/cli-tools.nix. |
@@ -78,6 +80,8 @@
 | `usbutils` | USB device tree and descriptor utilities (lsusb) | `lsusb -t` | Declared in aspects/cli-tools.nix. |
 | `udiskie` | User-space removable USB automounter daemon | `systemctl --user status udiskie` | Declared in aspects/storage.nix (paired with system udisks2/gvfs). |
 | `cardwired` | eBPF hybrid-GPU switching daemon managing AMD/NVIDIA power state | `systemctl status cardwired` | Declared in aspects/nvidia-prime.nix. |
+| `fwupd` | Firmware update daemon and CLI (fwupdmgr) for BIOS/UEFI and hardware peripherals | `fwupdmgr get-updates` | Declared in aspects/system.nix (services.fwupd.enable = true). |
+| `waydroid` | Wayland-native Android container (waydroid-nftables) for mobile apps such as LINE | `waydroid show-full-ui` | Declared in aspects/waydroid.nix; run 'sudo waydroid init' once after switching. |
 | `faugus-launcher` | Lightweight Wine/Proton game launcher | `faugus-launcher` | Declared in aspects/gaming.nix. |
 | `gamescope` | Valve Wayland micro-compositor for per-game scaling and frame limiting | `gamescope -f -- <game>` | Declared in aspects/gaming.nix. |
 | `steam-run` | FHS compatibility runtime wrapper for running prebuilt Linux binaries/games | `steam-run ./binary` | Declared in aspects/gaming.nix. |

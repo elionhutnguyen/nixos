@@ -19,6 +19,12 @@
 | `fd -e nix -X nixfmt` | Format all .nix files in the repository with nixfmt | `cd ~/workspace/nixos && fd -e nix -X nixfmt` | Use 'fd -e nix -X nixfmt --check' to verify formatting without modifying files. |
 | `statix check .` | Lint Nix files for anti-patterns and common mistakes | `cd ~/workspace/nixos && statix check .` | Run 'statix fix .' to auto-apply safe lint suggestions. |
 | `deadnix .` | Find unused variables, bindings, and function arguments in Nix files | `cd ~/workspace/nixos && deadnix .` | Use 'deadnix -e .' to edit and strip unused bindings automatically. |
+| `stylua --check` | Verify Lua formatting without modifying files | `stylua --check config/nvim/init.lua config/hypr/hyprland.lua` | Drop '--check' to auto-format Lua files in place. |
+| `shellcheck` | Static analysis linter for Bash and POSIX shell scripts | `shellcheck /tmp/script.sh` | Used automatically by Nixpkgs pkgs.writeShellApplication at build time. |
+| `shfmt -d` | Show shell script formatting diff without modifying files | `shfmt -d script.sh` | Use 'shfmt -w' to format shell scripts in place. |
+| `nix eval` | Evaluate a Nix flake attribute read-only without building | `nix eval --raw .#nixosConfigurations.elio-laptop.pkgs.hyprland.version` | Fast zero-mutation check for verifying NixOS or Home Manager options. |
+| `nix flake show` | Inspect all outputs exposed by flake.nix | `cd ~/workspace/nixos && nix flake show` | Read-only check confirming flake output structure. |
+| `nix flake metadata` | Show flake input revisions, narHashes, and lock details | `cd ~/workspace/nixos && nix flake metadata` | Read-only check to inspect pinned input versions in flake.lock. |
 
 ## Git
 
@@ -72,18 +78,23 @@
 | `fd <name>` | Fast recursive filename search respecting .gitignore | `fd antigravity` | Add '-H' to include hidden files or '-t d' to match directories only. |
 | `fd -e <ext>` | Find files matching a specific extension | `fd -e nix -e kdl` | Combine with '-x' or '-X' to run commands on matches safely. |
 | `bat <file>` | Inspect files with syntax highlighting, Git diff markers, and paging | `bat aspects/cli-tools.nix` | Use '-p' (plain) when copying output so line numbers and borders are omitted. |
+| `glow <file.md>` | Render Markdown files cleanly in the terminal with paging | `glow -p README.md` | Also wired as Yazi's Markdown opener (press 'O' on .md files to pick Glow). |
 | `trash-put <path>` | Move files or folders safely to the desktop Trash instead of rm | `trash-put /tmp/old-notes.md` | Prefer trash-put over rm — deleted items stay recoverable via trash-restore. |
 | `trash-list` | List files currently stored in Trash with deletion timestamps | `trash-list \| tail -n 20` | Inspect paths before running trash-restore or trash-empty. |
 | `trash-restore` | Interactively restore a deleted file from Trash to its original path | `trash-restore` | Run inside the original directory to filter matching trashed files. |
 | `xh` | Friendly, colorized HTTP client for testing APIs and downloading JSON | `xh GET https://httpbin.org/json` | Use 'xh POST url key=val' for JSON bodies or 'xh -d url' to download files. |
 | `tokei` | Count lines of code, comments, and blanks grouped by language | `tokei ~/workspace/nixos` | Respects .gitignore automatically; add '-f' to break down counts per file. |
 | `rsync -avh --progress <src>/ <dst>/` | Mirror or copy directories cleanly with progress and permissions | `rsync -avh --progress --dry-run ~/documents/ /mnt/usb/documents/` | Trailing slash on <src>/ copies its contents; omit trailing slash to copy the folder itself. |
+| `rclone lsd gehrman:` | List top-level Google Drive folders (read-only) | `rclone lsd gehrman:` | Safe read-only check to verify your 'gehrman' remote and folder names before copying or syncing. |
+| `rclone copy <src> <dst> -P` | Copy any file or folder (local <-> Drive) without deleting destination files | `rclone copy ~/documents/notes gehrman:Notes -P` | Safest transfer command: adds/updates files only and never deletes at the destination. |
+| `rclone sync -n <src> <dst> -P` | Dry-run 1-way mirror preview before syncing deletions | `rclone sync -n ~/gdsync gehrman:Sync -P` | Always preview with '-n' (--dry-run) first because 'sync' deletes destination files missing from <src>. |
+| `rclone bisync ~/gdsync gehrman:sync -P` | 2-way folder sync between ~/gdsync and gehrman:sync (pass --resync on first run) | `rclone bisync ~/gdsync gehrman:sync --dry-run -P` | Pass '--resync' once to baseline a new pair; pair with '--dry-run' or launch 'rclone-ui' for a visual workflow. |
 
 ## AI
 
 | Command | What It Does | Example | Tip |
 | :--- | :--- | :--- | :--- |
-| `agy` | Start interactive Antigravity CLI agent session in current directory | `cd ~/workspace/nixos && agy` | Global rules live in ~/workspace/ai-instructions/GEMINI.md; hooks in ~/.gemini/config/hooks.json. |
+| `agy` | Start interactive Antigravity CLI agent session in current directory | `cd ~/workspace/nixos && agy` | Global rules live in ~/workspace/nixos/config/gemini/GEMINI.md; hooks in ~/.gemini/config/hooks.json. |
 | `agy -p "..."` | Run a single non-interactive Antigravity prompt and print output | `agy -p "Summarize git diff --stat"` | Add '--output-format json' or '--model <name>' for scripting. |
 | `Shift+Tab` | Cycle Antigravity CLI mode (auto / plan / accept-edits) | `Shift+Tab (inside agy)` | Use plan mode for multi-file refactors before applying edits. |
 | `Ctrl+G` | Open and edit the current Antigravity prompt in Neovim | `Ctrl+G (inside agy)` | Save and quit (:wq) to return the edited prompt to agy. |
@@ -95,7 +106,7 @@
 | `/hooks` | Inspect active PreToolUse/PostToolUse lifecycle hooks in agy | `/hooks` | Shows elio-guardrails (sensitive read/write/edit + command guardrails, and cwd-aware nixfmt/ruff/stylua/shfmt auto-format). |
 | `/mcp` | Inspect connected MCP servers and their exposed tools | `/mcp` | Verifies declarative 'nixos' (mcp-nixos) and 'context7' servers from aspects/antigravity.nix. |
 | `/usage` | Display session token usage and quota summary | `/usage` | Pair with /compact when approaching context limits. |
-| `/context` | Inspect loaded GEMINI.md rules, skills, and context budget | `/context` | Use this to confirm project or global instructions are active. |
+| `/context` | Inspect loaded GEMINI.md rules and context budget | `/context` | Use this to confirm project or global instructions are active. |
 | `/btw` | Ask a quick side question without derailing the main task context | `/btw What does nixfmt --check exit with on diff?` | Keeps the primary conversation trajectory focused. |
 
 ## Research
@@ -119,10 +130,14 @@
 | `wiremix` | Terminal PipeWire audio mixer for output devices, volumes, and streams | `wiremix` | Quick keyboard control of per-app volume and default sink without opening GUI settings. |
 | `nvidia-offload <cmd>` | Launch an application on the discrete NVIDIA GPU via PRIME offload | `nvidia-offload glxinfo -B` | Desktop apps stay on the AMD iGPU by default to save battery. |
 | `systemctl status cardwired` | Check cardwired eBPF hybrid-GPU switching daemon status | `systemctl status cardwired` | See live GPU switch logs with 'journalctl -xeu cardwired'. |
-| `systemctl --user status <svc>` | Inspect status of a user systemd service (e.g. noctalia, udiskie, wl-clip-persist) | `systemctl --user status udiskie` | List all user units with 'systemctl --user list-units --type=service'. |
+| `systemctl --user status <svc>` | Inspect status of a user systemd service (e.g. noctalia, udiskie) | `systemctl --user status udiskie` | List all user units with 'systemctl --user list-units --type=service'. |
 | `journalctl -xeu <svc>` | Inspect recent system service logs with full error context | `journalctl -xeu NetworkManager -n 50` | Add '-f' to follow live logs in real time. |
-| `journalctl --user -xeu <svc>` | Inspect logs for a user-level systemd service | `journalctl --user -xeu noctalia-shell -n 50` | Use '--since "10 min ago"' to filter recent crashes. |
+| `journalctl --user -xeu <svc>` | Inspect logs for a user-level systemd service | `journalctl --user -xeu noctalia -n 50` | Use '--since "10 min ago"' to filter recent crashes. |
 | `powerprofilesctl` | Check or switch laptop power profile (power-saver, balanced, performance) | `powerprofilesctl get && powerprofilesctl set balanced` | Battery charging is also capped at 80% via udev in aspects/power-management.nix. |
 | `lspci` | List PCI hardware devices (GPUs, Wi-Fi card, NVMe controllers) | `lspci -nnk \| rg -A3 -i 'vga\|3d\|network'` | Flags '-nnk' show PCI IDs and which kernel driver is currently bound. |
 | `lsusb` | List connected USB devices, hubs, and vendor/product IDs | `lsusb -t` | Use '-t' for tree view with link speeds. |
 | `fcitx5-configtool` | Open GUI settings for Vietnamese (Bamboo) and Chinese input methods | `fcitx5-configtool` | Adjust input-switching hotkeys or add/reorder input methods. |
+| `waydroid show-full-ui` | Launch full Android desktop UI inside the Waydroid container | `waydroid show-full-ui` | Run 'sudo waydroid init' once after switching; stop cleanly with 'waydroid session stop'. |
+| `waydroid app install <apk>` | Install an Android APK (e.g. LINE) into Waydroid | `waydroid app install ~/downloads/line.apk` | Shared Android media lives at ~/.local/share/waydroid/data/media/0 ('g W' in Yazi). |
+| `fwupdmgr get-updates` | Check for available BIOS/UEFI and peripheral firmware updates | `fwupdmgr refresh --force && fwupdmgr get-updates` | Backed by services.fwupd.enable in aspects/system.nix. |
+| `fwupdmgr update` | Apply pending firmware updates via fwupd | `fwupdmgr update` | Keep the laptop connected to AC power before applying BIOS/UEFI updates. |

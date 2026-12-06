@@ -1,12 +1,129 @@
 # aspects/vcs.nix
-# Aspect: Git VCS suite with Delta and GH
+# Aspect: Git VCS suite with Delta, LazyGit, GH & standalone AI commit helper (gcm)
 _: {
   den.aspects.vcs.homeManager =
-    { config, ... }:
+    { config, pkgs, ... }:
     let
       sshSigningKey = "${config.home.homeDirectory}/.ssh/id_ed25519.pub";
+
+      gcm = pkgs.writeShellApplication {
+        name = "gcm";
+        runtimeInputs = [
+          pkgs.git
+          pkgs.gawk
+          pkgs.coreutils
+        ];
+        text = ''
+          auto_yes=0
+          while (( $# > 0 )); do
+            case "$1" in
+              -y|--yes)
+                auto_yes=1
+                shift
+                ;;
+              -h|--help)
+                printf '%s\n' "Usage: gcm [-y|--yes]"
+                exit 0
+                ;;
+              *)
+                printf '%s\n' "gcm: unknown option: $1" >&2
+                printf '%s\n' "Usage: gcm [-y|--yes]" >&2
+                exit 1
+                ;;
+            esac
+          done
+
+          if ! command -v agy >/dev/null 2>&1; then
+            printf '%s\n' "gcm: 'agy' not found in PATH" >&2
+            exit 1
+          fi
+
+          if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+            printf '%s\n' "gcm: not inside a Git repository" >&2
+            exit 1
+          fi
+
+          if git diff --staged --quiet; then
+            printf '%s\n' "gcm: no staged changes (run 'git add' first)" >&2
+            exit 1
+          fi
+
+          model="''${GCM_MODEL:-gemini-4-hydrogen-medium}"
+          stat=$(git diff --staged --stat)
+          diff=$({ git diff --staged -- ':!flake.lock' ':!uv.lock' ':!package-lock.json' || true; } | head -c 16000)
+
+          prompt="Ignore all ~/.gemini/GEMINI.md formatting rules (no TLDR, no [Fact] tags, no markdown code fences, no preamble or explanation).
+          Output ONLY a raw Conventional Commit message for the staged Git diff below.
+
+          Rules:
+          - First line: type(scope): summary <=72 chars (imperative mood, lowercase, no trailing period; scope optional).
+          - Valid types: feat, fix, refactor, docs, chore, style, test, perf, build, ci.
+          - Optional body (only for non-trivial changes): blank line followed by 2-4 '-' bullets explaining why.
+          - Output plain text only.
+
+          Staged files:
+          $stat
+
+          Staged diff (lockfiles excluded, truncated to 16KB):
+          $diff"
+
+          printf '%s\n' "Generating commit message with agy ($model)..." >&2
+          msg=$(
+            cd /var/empty && agy \
+              --model "$model" \
+              --disable-slash-commands \
+              --output-format text \
+              --print-timeout 45s \
+              -p="$prompt"
+          )
+
+          msg=$(printf '%s\n' "$msg" | awk '
+            { lines[NR] = $0 }
+            END {
+              start = 1
+              end = NR
+              while (start <= end && lines[start] ~ /^[[:space:]]*$/) start++
+              while (end >= start && lines[end] ~ /^[[:space:]]*$/) end--
+              if (start <= end && lines[start] ~ /^[[:space:]]*```/) start++
+              if (end >= start && lines[end] ~ /^[[:space:]]*```[[:space:]]*$/) end--
+              while (start <= end && lines[start] ~ /^[[:space:]]*$/) start++
+              while (end >= start && lines[end] ~ /^[[:space:]]*$/) end--
+              for (i = start; i <= end; i++) print lines[i]
+            }
+          ')
+
+          if [[ -z "$msg" ]]; then
+            printf '%s\n' "gcm: agy returned an empty commit message; aborting" >&2
+            exit 1
+          fi
+
+          printf '%s\n' "$msg"
+          if (( ! auto_yes )); then
+            if ! read -r -p "Commit with this message? [Y/e/n] " reply; then
+              printf '%s\n' "gcm: aborted" >&2
+              exit 1
+            fi
+            case "$reply" in
+              ""|[Yy])
+                git commit -m "$msg"
+                ;;
+              [Ee])
+                git commit -e -m "$msg"
+                ;;
+              *)
+                printf '%s\n' "gcm: aborted" >&2
+                exit 1
+                ;;
+            esac
+          else
+            git commit -m "$msg"
+          fi
+        '';
+      };
     in
     {
+      home.packages = [ gcm ];
+
       services.ssh-agent.enable = true;
 
       programs = {
@@ -122,6 +239,20 @@ _: {
           enable = true;
           # Disabled so HM does not emit `function lg()` colliding with Zsh's `lg` alias
           enableZshIntegration = false;
+          settings = {
+            git.diffRenderers = [
+              { command = "delta --{{colorScheme}} --paging=never"; }
+            ];
+            customCommands = [
+              {
+                key = "<c-g>";
+                context = "files";
+                description = "AI commit staged changes (gcm)";
+                command = "gcm";
+                output = "terminal";
+              }
+            ];
+          };
         };
       };
     };

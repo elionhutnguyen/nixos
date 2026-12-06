@@ -12,7 +12,7 @@ vim.g.loaded_node_provider = 0
 vim.g.loaded_python3_provider = 0
 
 if vim.loader then
-  vim.loader.enable()
+	vim.loader.enable()
 end
 
 -- =============================================================
@@ -49,8 +49,8 @@ opt.termguicolors = true
 -- =============================================================
 local map = vim.keymap.set
 vim.diagnostic.config({
-  virtual_text = true,
-  float = { border = "rounded" },
+	virtual_text = true,
+	float = { border = "rounded" },
 })
 map("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "Clear search highlights" })
 map("n", "<leader>e", vim.diagnostic.open_float, { desc = "Show diagnostic [E]rror details" })
@@ -63,17 +63,17 @@ map("n", "<C-j>", "<C-w><C-j>", { desc = "Move focus to lower window" })
 map("n", "<C-k>", "<C-w><C-k>", { desc = "Move focus to upper window" })
 
 vim.api.nvim_create_autocmd("TextYankPost", {
-  group = vim.api.nvim_create_augroup("kickstart-highlight-yank", { clear = true }),
-  callback = function()
-    vim.hl.on_yank()
-  end,
+	group = vim.api.nvim_create_augroup("kickstart-highlight-yank", { clear = true }),
+	callback = function()
+		vim.hl.on_yank()
+	end,
 })
 
 vim.api.nvim_create_autocmd("FileType", {
-  group = vim.api.nvim_create_augroup("treesitter-start", { clear = true }),
-  callback = function(args)
-    pcall(vim.treesitter.start, args.buf)
-  end,
+	group = vim.api.nvim_create_augroup("treesitter-start", { clear = true }),
+	callback = function(args)
+		pcall(vim.treesitter.start, args.buf)
+	end,
 })
 
 -- =============================================================
@@ -81,13 +81,13 @@ vim.api.nvim_create_autocmd("FileType", {
 -- =============================================================
 local ok_cp, catppuccin = pcall(require, "catppuccin")
 if ok_cp then
-  catppuccin.setup({
-    flavour = "auto",
-    background = {
-      light = "latte",
-      dark = "mocha",
-    },
-  })
+	catppuccin.setup({
+		flavour = "auto",
+		background = {
+			light = "latte",
+			dark = "mocha",
+		},
+	})
 end
 vim.cmd.colorscheme("catppuccin")
 
@@ -99,40 +99,40 @@ require("mini.surround").setup()
 local statusline = require("mini.statusline")
 statusline.setup({ use_icons = true })
 statusline.section_location = function()
-  return "%2l:%-2v"
+	return "%2l:%-2v"
 end
 
 -- =============================================================
 -- 5. Which-Key & Gitsigns
 -- =============================================================
 require("which-key").setup({
-  spec = {
-    { "<leader>s", group = "[S]earch" },
-    { "<leader>c", group = "[C]ode" },
-    { "<leader>m", group = "[M]arkdown" },
-  },
+	spec = {
+		{ "<leader>s", group = "[S]earch" },
+		{ "<leader>c", group = "[C]ode" },
+		{ "<leader>m", group = "[M]arkdown" },
+	},
 })
 
 require("gitsigns").setup({
-  signs = {
-    add = { text = "+" },
-    change = { text = "~" },
-    delete = { text = "_" },
-    topdelete = { text = "‾" },
-    changedelete = { text = "~" },
-  },
+	signs = {
+		add = { text = "+" },
+		change = { text = "~" },
+		delete = { text = "_" },
+		topdelete = { text = "‾" },
+		changedelete = { text = "~" },
+	},
 })
 
 -- =============================================================
 -- 6. Oil.nvim (Filesystem as a Buffer)
 -- =============================================================
 require("oil").setup({
-  default_file_explorer = true,
-  delete_to_trash = true,
-  skip_confirm_for_simple_edits = true,
-  view_options = {
-    show_hidden = true,
-  },
+	default_file_explorer = true,
+	delete_to_trash = true,
+	skip_confirm_for_simple_edits = true,
+	view_options = {
+		show_hidden = true,
+	},
 })
 map("n", "-", "<cmd>Oil<CR>", { desc = "Open parent directory in Oil" })
 
@@ -141,11 +141,11 @@ map("n", "-", "<cmd>Oil<CR>", { desc = "Open parent directory in Oil" })
 -- =============================================================
 local telescope = require("telescope")
 telescope.setup({
-  extensions = {
-    ["ui-select"] = {
-      require("telescope.themes").get_dropdown(),
-    },
-  },
+	extensions = {
+		["ui-select"] = {
+			require("telescope.themes").get_dropdown(),
+		},
+	},
 })
 pcall(telescope.load_extension, "fzf")
 pcall(telescope.load_extension, "ui-select")
@@ -164,63 +164,64 @@ map("n", "<leader><leader>", builtin.buffers, { desc = "[ ] Find existing buffer
 -- 8. Completion (blink.cmp - Rust Fuzzy Engine)
 -- =============================================================
 require("blink.cmp").setup({
-  keymap = { preset = "default" },
-  appearance = { nerd_font_variant = "mono" },
-  completion = { documentation = { auto_show = true } },
-  signature = { enabled = true },
-  sources = {
-    default = { "lsp", "path", "snippets", "buffer" },
-  },
-  fuzzy = { implementation = "prefer_rust_with_warning" },
+	keymap = { preset = "default" },
+	appearance = { nerd_font_variant = "mono" },
+	completion = { documentation = { auto_show = true } },
+	signature = { enabled = true },
+	sources = {
+		default = { "lsp", "path", "snippets", "buffer" },
+	},
+	fuzzy = { implementation = "prefer_rust_with_warning" },
 })
 
 -- =============================================================
 -- 9. Formatting (conform.nvim)
 -- =============================================================
 require("conform").setup({
-  notify_on_error = false,
-  format_on_save = {
-    timeout_ms = 500,
-    lsp_format = "fallback",
-  },
-  formatters_by_ft = {
-    nix = { "nixfmt" },
-    lua = { "stylua" },
-    python = { "ruff_format" },
-    sh = { "shfmt" },
-    bash = { "shfmt" },
-    zsh = { "shfmt" },
-  },
+	notify_on_error = false,
+	format_on_save = {
+		timeout_ms = 500,
+		lsp_format = "fallback",
+	},
+	formatters_by_ft = {
+		nix = { "nixfmt" },
+		lua = { "stylua" },
+		python = { "ruff_format" },
+		sh = { "shfmt" },
+		bash = { "shfmt" },
+		zsh = { "shfmt" },
+	},
 })
 map({ "n", "v" }, "<leader>cf", function()
-  require("conform").format({ async = true, lsp_format = "fallback" })
+	require("conform").format({ async = true, lsp_format = "fallback" })
 end, { desc = "[C]ode [F]ormat buffer" })
 
 -- =============================================================
 -- 10. Markdown Preview
 -- =============================================================
+require("render-markdown").setup({})
 map("n", "<leader>mp", "<cmd>MarkdownPreviewToggle<CR>", { desc = "[M]arkdown [P]review Toggle" })
 
 -- =============================================================
 -- 11. Native LSP Configuration (Core + Dynamic devShell Support)
 -- =============================================================
 vim.api.nvim_create_autocmd("LspAttach", {
-  group = vim.api.nvim_create_augroup("kickstart-lsp-attach", { clear = true }),
-  callback = function(event)
-    local bmap = function(keys, func, desc, mode)
-      mode = mode or "n"
-      vim.keymap.set(mode, keys, func, { buffer = event.buf, desc = "LSP: " .. desc })
-    end
+	group = vim.api.nvim_create_augroup("kickstart-lsp-attach", { clear = true }),
+	callback = function(event)
+		local bmap = function(keys, func, desc, mode)
+			mode = mode or "n"
+			vim.keymap.set(mode, keys, func, { buffer = event.buf, desc = "LSP: " .. desc })
+		end
 
-    bmap("gd", builtin.lsp_definitions, "[G]oto [D]efinition")
-    bmap("gr", builtin.lsp_references, "[G]oto [R]eferences")
-    bmap("gI", builtin.lsp_implementations, "[G]oto [I]mplementation")
-    bmap("<leader>D", builtin.lsp_type_definitions, "Type [D]efinition")
-    bmap("<leader>ds", builtin.lsp_document_symbols, "[D]ocument [S]ymbols")
-    bmap("<leader>rn", vim.lsp.buf.rename, "[R]e[n]ame")
-    bmap("<leader>ca", vim.lsp.buf.code_action, "[C]ode [A]ction", { "n", "x" })
-    bmap("gD", vim.lsp.buf.declaration, "[G]oto [D]eclaration")
-  end,
+		bmap("gd", builtin.lsp_definitions, "[G]oto [D]efinition")
+		bmap("gr", builtin.lsp_references, "[G]oto [R]eferences")
+		bmap("gI", builtin.lsp_implementations, "[G]oto [I]mplementation")
+		bmap("<leader>D", builtin.lsp_type_definitions, "Type [D]efinition")
+		bmap("<leader>ds", builtin.lsp_document_symbols, "[D]ocument [S]ymbols")
+		bmap("<leader>rn", vim.lsp.buf.rename, "[R]e[n]ame")
+		bmap("<leader>ca", vim.lsp.buf.code_action, "[C]ode [A]ction", { "n", "x" })
+		bmap("gD", vim.lsp.buf.declaration, "[G]oto [D]eclaration")
+	end,
 })
 
 local capabilities = require("blink.cmp").get_lsp_capabilities()
@@ -228,52 +229,53 @@ local capabilities = require("blink.cmp").get_lsp_capabilities()
 local nixos_flake = string.format('(builtins.getFlake "%s")', vim.fn.expand("~/workspace/nixos"))
 
 local servers = {
-  nixd = {
-    bin = "nixd",
-    settings = {
-      nixd = {
-        nixpkgs = {
-          expr = "import " .. nixos_flake .. ".inputs.nixpkgs { }",
-        },
-        formatting = {
-          command = { "nixfmt" },
-        },
-        options = {
-          nixos = {
-            expr = nixos_flake .. '.nixosConfigurations."elio-laptop".options',
-          },
-          ["home-manager"] = {
-            expr = nixos_flake .. '.nixosConfigurations."elio-laptop".options.home-manager.users.type.getSubOptions []',
-          },
-        },
-      },
-    },
-  },
-  lua_ls = {
-    bin = "lua-language-server",
-    settings = {
-      Lua = {
-        completion = { callSnippet = "Replace" },
-        diagnostics = { globals = { "vim" } },
-      },
-    },
-  },
-  bashls = { bin = "bash-language-server" },
-  marksman = { bin = "marksman" },
-  taplo = { bin = "taplo" },
-  yamlls = { bin = "yaml-language-server" },
-  jsonls = { bin = "vscode-json-language-server" },
-  basedpyright = { bin = "basedpyright-langserver" },
-  ruff = { bin = "ruff" },
+	nixd = {
+		bin = "nixd",
+		settings = {
+			nixd = {
+				nixpkgs = {
+					expr = "import " .. nixos_flake .. ".inputs.nixpkgs { }",
+				},
+				formatting = {
+					command = { "nixfmt" },
+				},
+				options = {
+					nixos = {
+						expr = nixos_flake .. '.nixosConfigurations."elio-laptop".options',
+					},
+					["home-manager"] = {
+						expr = nixos_flake
+							.. '.nixosConfigurations."elio-laptop".options.home-manager.users.type.getSubOptions []',
+					},
+				},
+			},
+		},
+	},
+	lua_ls = {
+		bin = "lua-language-server",
+		settings = {
+			Lua = {
+				completion = { callSnippet = "Replace" },
+				diagnostics = { globals = { "vim", "hl" } },
+			},
+		},
+	},
+	bashls = { bin = "bash-language-server" },
+	marksman = { bin = "marksman" },
+	taplo = { bin = "taplo" },
+	yamlls = { bin = "yaml-language-server" },
+	jsonls = { bin = "vscode-json-language-server" },
+	basedpyright = { bin = "basedpyright-langserver" },
+	ruff = { bin = "ruff" },
 }
 
 for server, s_cfg in pairs(servers) do
-  if vim.fn.executable(s_cfg.bin) == 1 then
-    local server_opts = {
-      capabilities = capabilities,
-      settings = s_cfg.settings or {},
-    }
-    vim.lsp.config(server, server_opts)
-    vim.lsp.enable(server)
-  end
+	if vim.fn.executable(s_cfg.bin) == 1 then
+		local server_opts = {
+			capabilities = capabilities,
+			settings = s_cfg.settings or {},
+		}
+		vim.lsp.config(server, server_opts)
+		vim.lsp.enable(server)
+	end
 end

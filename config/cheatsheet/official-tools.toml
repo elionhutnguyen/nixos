@@ -7,17 +7,17 @@
 
 [[entry]]
 cat = "Tools"
-cmd = "firefox"
-desc = "Hardened primary browser (Brave default search, HTTPS-Only, strict tracking protection)"
-example = "firefox"
-tip = "Declared in aspects/firefox.nix (DoH Cloudflare, Post-Quantum TLS, AI/telemetry disabled)."
+cmd = "brave-origin"
+desc = "Primary default Chromium-based browser with hardware video encode flag for Wayland stability"
+example = "brave-origin"
+tip = "Declared in aspects/gui-apps.nix (--disable-accelerated-video-encode); default XDG web browser in aspects/xdg.nix."
 
 [[entry]]
 cat = "Tools"
-cmd = "brave-origin"
-desc = "Chromium-based secondary browser with hardware video encode flag for Wayland stability"
-example = "brave-origin"
-tip = "Declared in aspects/gui-apps.nix (--disable-accelerated-video-encode)."
+cmd = "firefox"
+desc = "Hardened secondary browser (Brave default search, HTTPS-Only, strict tracking protection)"
+example = "firefox"
+tip = "Declared in aspects/firefox.nix (DoH Cloudflare, Post-Quantum TLS, AI/telemetry disabled)."
 
 # ==============================================================================
 # Desktop & Wayland
@@ -32,10 +32,17 @@ tip = "Declared in aspects/desktop.nix; live keybinds and rules live in config/n
 
 [[entry]]
 cat = "Tools"
+cmd = "hyprland"
+desc = "Dynamic tiling/scrolling Wayland compositor configured in Lua (side-by-side with Niri via UWSM)"
+example = "hyprctl monitors"
+tip = "Declared in aspects/desktop.nix; live Lua config symlinked from config/hypr/hyprland.lua (pick in tuigreet with F3)."
+
+[[entry]]
+cat = "Tools"
 cmd = "noctalia"
-desc = "Wayland shell providing auto-hiding top bar, app launcher, control center & lock/idle"
-example = "Mod+D (launcher) / Mod+S (control center)"
-tip = "Declared in aspects/desktop.nix (solar schedule & night light configured in aspects/locale.nix)."
+desc = "Wayland shell with auto-hiding top bar, launcher, control center, lock/idle & built-in encrypted clipboard history (Mod+Ctrl+V)"
+example = "Mod+D (launcher) / Mod+S (control center) / Mod+Ctrl+V (clipboard)"
+tip = "Declared in aspects/desktop.nix (native clipboard persistence + Satty image annotation action; solar schedule & night light in aspects/locale.nix)."
 
 [[entry]]
 cat = "Tools"
@@ -64,13 +71,6 @@ cmd = "wl-clipboard"
 desc = "Wayland clipboard utilities (wl-copy / wl-paste)"
 example = "wl-paste"
 tip = "Declared in aspects/desktop.nix; used across tmux, Yazi, Zsh, aipack, aisys, and keys."
-
-[[entry]]
-cat = "Tools"
-cmd = "wl-clip-persist"
-desc = "Wayland clipboard persistence daemon keeping copied text alive after source apps close"
-example = "systemctl --user status wl-clip-persist"
-tip = "Declared in aspects/desktop.nix (services.wl-clip-persist with clipboardType = \"regular\")."
 
 [[entry]]
 cat = "Tools"
@@ -346,6 +346,13 @@ tip = "Declared in aspects/cli-tools.nix (theme = \"ansi\" in aspects/theming.ni
 
 [[entry]]
 cat = "Tools"
+cmd = "glow"
+desc = "Terminal Markdown renderer with clean styling and paging"
+example = "glow -p README.md"
+tip = "Declared in aspects/cli-tools.nix; also wired as Yazi's Markdown opener."
+
+[[entry]]
+cat = "Tools"
 cmd = "trash-cli"
 desc = "Safe freedesktop Trash CLI (trash-put, trash-list, trash-restore)"
 example = "trash-put old.txt"
@@ -403,8 +410,8 @@ tip = "Declared in aspects/cli-tools.nix."
 [[entry]]
 cat = "Tools"
 cmd = "stylua"
-desc = "Deterministic Lua formatter (used for Neovim init.lua)"
-example = "stylua --check config/nvim/init.lua"
+desc = "Deterministic Lua formatter (used for Neovim init.lua and Hyprland hyprland.lua)"
+example = "stylua --check config/nvim/init.lua config/hypr/hyprland.lua"
 tip = "Declared in aspects/cli-tools.nix."
 
 [[entry]]
@@ -481,9 +488,16 @@ tip = "Declared in aspects/cli-tools.nix."
 [[entry]]
 cat = "Tools"
 cmd = "rclone"
-desc = "Cloud storage sync tool powering 'gdsync' 2-way Google Drive bisync"
-example = "gdsync -n"
-tip = "Declared in aspects/storage.nix (filters at ~/.config/rclone/bisync-filters.txt)."
+desc = "Official CLI cloud storage transfer and sync tool (copy / sync / bisync / mount)"
+example = "rclone copy ~/documents/notes gehrman:Notes -P"
+tip = "Declared in aspects/storage.nix; use 'rclone copy', 'rclone sync -n', or 'rclone bisync ~/gdsync gehrman:sync'."
+
+[[entry]]
+cat = "Tools"
+cmd = "rclone-ui"
+desc = "Official cross-platform GUI for rclone copy, sync, bisync, and remote mounts"
+example = "rclone-ui"
+tip = "Declared in aspects/storage.nix alongside 'rclone'."
 
 [[entry]]
 cat = "Tools"
@@ -558,6 +572,20 @@ cmd = "cardwired"
 desc = "eBPF hybrid-GPU switching daemon managing AMD/NVIDIA power state"
 example = "systemctl status cardwired"
 tip = "Declared in aspects/nvidia-prime.nix."
+
+[[entry]]
+cat = "Tools"
+cmd = "fwupd"
+desc = "Firmware update daemon and CLI (fwupdmgr) for BIOS/UEFI and hardware peripherals"
+example = "fwupdmgr get-updates"
+tip = "Declared in aspects/system.nix (services.fwupd.enable = true)."
+
+[[entry]]
+cat = "Tools"
+cmd = "waydroid"
+desc = "Wayland-native Android container (waydroid-nftables) for mobile apps such as LINE"
+example = "waydroid show-full-ui"
+tip = "Declared in aspects/waydroid.nix; run 'sudo waydroid init' once after switching."
 
 # ==============================================================================
 # Gaming

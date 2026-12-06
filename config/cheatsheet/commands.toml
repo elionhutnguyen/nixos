@@ -96,6 +96,48 @@ desc = "Find unused variables, bindings, and function arguments in Nix files"
 example = "cd ~/workspace/nixos && deadnix ."
 tip = "Use 'deadnix -e .' to edit and strip unused bindings automatically."
 
+[[entry]]
+cat = "Nix"
+cmd = "stylua --check"
+desc = "Verify Lua formatting without modifying files"
+example = "stylua --check config/nvim/init.lua config/hypr/hyprland.lua"
+tip = "Drop '--check' to auto-format Lua files in place."
+
+[[entry]]
+cat = "Nix"
+cmd = "shellcheck"
+desc = "Static analysis linter for Bash and POSIX shell scripts"
+example = "shellcheck /tmp/script.sh"
+tip = "Used automatically by Nixpkgs pkgs.writeShellApplication at build time."
+
+[[entry]]
+cat = "Nix"
+cmd = "shfmt -d"
+desc = "Show shell script formatting diff without modifying files"
+example = "shfmt -d script.sh"
+tip = "Use 'shfmt -w' to format shell scripts in place."
+
+[[entry]]
+cat = "Nix"
+cmd = "nix eval"
+desc = "Evaluate a Nix flake attribute read-only without building"
+example = "nix eval --raw .#nixosConfigurations.elio-laptop.pkgs.hyprland.version"
+tip = "Fast zero-mutation check for verifying NixOS or Home Manager options."
+
+[[entry]]
+cat = "Nix"
+cmd = "nix flake show"
+desc = "Inspect all outputs exposed by flake.nix"
+example = "cd ~/workspace/nixos && nix flake show"
+tip = "Read-only check confirming flake output structure."
+
+[[entry]]
+cat = "Nix"
+cmd = "nix flake metadata"
+desc = "Show flake input revisions, narHashes, and lock details"
+example = "cd ~/workspace/nixos && nix flake metadata"
+tip = "Read-only check to inspect pinned input versions in flake.lock."
+
 # ==============================================================================
 # Git & GitHub
 # ==============================================================================
@@ -345,6 +387,13 @@ tip = "Use '-p' (plain) when copying output so line numbers and borders are omit
 
 [[entry]]
 cat = "Files"
+cmd = "glow <file.md>"
+desc = "Render Markdown files cleanly in the terminal with paging"
+example = "glow -p README.md"
+tip = "Also wired as Yazi's Markdown opener (press 'O' on .md files to pick Glow)."
+
+[[entry]]
+cat = "Files"
 cmd = "trash-put <path>"
 desc = "Move files or folders safely to the desktop Trash instead of rm"
 example = "trash-put /tmp/old-notes.md"
@@ -385,6 +434,34 @@ desc = "Mirror or copy directories cleanly with progress and permissions"
 example = "rsync -avh --progress --dry-run ~/documents/ /mnt/usb/documents/"
 tip = "Trailing slash on <src>/ copies its contents; omit trailing slash to copy the folder itself."
 
+[[entry]]
+cat = "Files"
+cmd = "rclone lsd gehrman:"
+desc = "List top-level Google Drive folders (read-only)"
+example = "rclone lsd gehrman:"
+tip = "Safe read-only check to verify your 'gehrman' remote and folder names before copying or syncing."
+
+[[entry]]
+cat = "Files"
+cmd = "rclone copy <src> <dst> -P"
+desc = "Copy any file or folder (local <-> Drive) without deleting destination files"
+example = "rclone copy ~/documents/notes gehrman:Notes -P"
+tip = "Safest transfer command: adds/updates files only and never deletes at the destination."
+
+[[entry]]
+cat = "Files"
+cmd = "rclone sync -n <src> <dst> -P"
+desc = "Dry-run 1-way mirror preview before syncing deletions"
+example = "rclone sync -n ~/gdsync gehrman:Sync -P"
+tip = "Always preview with '-n' (--dry-run) first because 'sync' deletes destination files missing from <src>."
+
+[[entry]]
+cat = "Files"
+cmd = "rclone bisync ~/gdsync gehrman:sync -P"
+desc = "2-way folder sync between ~/gdsync and gehrman:sync (pass --resync on first run)"
+example = "rclone bisync ~/gdsync gehrman:sync --dry-run -P"
+tip = "Pass '--resync' once to baseline a new pair; pair with '--dry-run' or launch 'rclone-ui' for a visual workflow."
+
 # ==============================================================================
 # AI (Antigravity CLI)
 # ==============================================================================
@@ -394,7 +471,7 @@ cat = "AI"
 cmd = "agy"
 desc = "Start interactive Antigravity CLI agent session in current directory"
 example = "cd ~/workspace/nixos && agy"
-tip = "Global rules live in ~/workspace/ai-instructions/GEMINI.md; hooks in ~/.gemini/config/hooks.json."
+tip = "Global rules live in ~/workspace/nixos/config/gemini/GEMINI.md; hooks in ~/.gemini/config/hooks.json."
 
 [[entry]]
 cat = "AI"
@@ -476,7 +553,7 @@ tip = "Pair with /compact when approaching context limits."
 [[entry]]
 cat = "AI"
 cmd = "/context"
-desc = "Inspect loaded GEMINI.md rules, skills, and context budget"
+desc = "Inspect loaded GEMINI.md rules and context budget"
 example = "/context"
 tip = "Use this to confirm project or global instructions are active."
 
@@ -582,7 +659,7 @@ tip = "See live GPU switch logs with 'journalctl -xeu cardwired'."
 [[entry]]
 cat = "System"
 cmd = "systemctl --user status <svc>"
-desc = "Inspect status of a user systemd service (e.g. noctalia, udiskie, wl-clip-persist)"
+desc = "Inspect status of a user systemd service (e.g. noctalia, udiskie)"
 example = "systemctl --user status udiskie"
 tip = "List all user units with 'systemctl --user list-units --type=service'."
 
@@ -597,7 +674,7 @@ tip = "Add '-f' to follow live logs in real time."
 cat = "System"
 cmd = "journalctl --user -xeu <svc>"
 desc = "Inspect logs for a user-level systemd service"
-example = "journalctl --user -xeu noctalia-shell -n 50"
+example = "journalctl --user -xeu noctalia -n 50"
 tip = "Use '--since \"10 min ago\"' to filter recent crashes."
 
 [[entry]]
@@ -627,3 +704,31 @@ cmd = "fcitx5-configtool"
 desc = "Open GUI settings for Vietnamese (Bamboo) and Chinese input methods"
 example = "fcitx5-configtool"
 tip = "Adjust input-switching hotkeys or add/reorder input methods."
+
+[[entry]]
+cat = "System"
+cmd = "waydroid show-full-ui"
+desc = "Launch full Android desktop UI inside the Waydroid container"
+example = "waydroid show-full-ui"
+tip = "Run 'sudo waydroid init' once after switching; stop cleanly with 'waydroid session stop'."
+
+[[entry]]
+cat = "System"
+cmd = "waydroid app install <apk>"
+desc = "Install an Android APK (e.g. LINE) into Waydroid"
+example = "waydroid app install ~/downloads/line.apk"
+tip = "Shared Android media lives at ~/.local/share/waydroid/data/media/0 ('g W' in Yazi)."
+
+[[entry]]
+cat = "System"
+cmd = "fwupdmgr get-updates"
+desc = "Check for available BIOS/UEFI and peripheral firmware updates"
+example = "fwupdmgr refresh --force && fwupdmgr get-updates"
+tip = "Backed by services.fwupd.enable in aspects/system.nix."
+
+[[entry]]
+cat = "System"
+cmd = "fwupdmgr update"
+desc = "Apply pending firmware updates via fwupd"
+example = "fwupdmgr update"
+tip = "Keep the laptop connected to AC power before applying BIOS/UEFI updates."

@@ -9,7 +9,7 @@ _: {
       ...
     }:
     let
-      agyDir = "${config.home.homeDirectory}/workspace/ai-instructions";
+      globalGemini = "${config.home.homeDirectory}/workspace/nixos/config/gemini/GEMINI.md";
       jq = lib.getExe pkgs.jq;
 
       statusLineScript = pkgs.writeShellScript "agy-statusline" ''
@@ -261,8 +261,7 @@ _: {
     in
     {
       home.file = {
-        ".gemini/GEMINI.md".source = config.lib.file.mkOutOfStoreSymlink "${agyDir}/GEMINI.md";
-        ".gemini/config/skills".source = config.lib.file.mkOutOfStoreSymlink "${agyDir}/skills";
+        ".gemini/GEMINI.md".source = config.lib.file.mkOutOfStoreSymlink globalGemini;
         ".gemini/config/hooks.json".text = builtins.toJSON {
           elio-guardrails = {
             PreToolUse = [
