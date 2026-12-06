@@ -363,14 +363,14 @@ cat = "Zsh"
 cmd = "Ctrl+T"
 desc = "Fuzzy-find files/paths with fzf and insert selection into the command line"
 example = "nvim <Ctrl+T>"
-tip = "Provided by Home Manager's programs.fzf Zsh integration."
+tip = "Powered by fd (.gitignore-aware, hidden files) with live bat syntax-highlighted previews."
 
 [[entry]]
 cat = "Zsh"
 cmd = "Alt+C"
 desc = "Fuzzy-find subdirectories with fzf and cd directly into the selection"
 example = "Alt+C"
-tip = "Great for jumping deeply inside ~/workspace without typing full paths."
+tip = "Powered by fd (.gitignore-aware, hidden dirs) with live ls previews; jumps deeply inside ~/workspace."
 
 [[entry]]
 cat = "Zsh"

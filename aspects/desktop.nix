@@ -86,6 +86,8 @@ _: {
             settings = {
               window-decoration = false;
               confirm-close-surface = false;
+              mouse-hide-while-typing = true;
+              clipboard-trim-trailing-spaces = true;
             };
           };
 

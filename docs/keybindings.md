@@ -15,9 +15,11 @@
 | `Mod+Ctrl+V` | Clipboard History | `spawn "noctalia" "msg" "panel-toggle" "clipboard"` | ~/workspace/nixos/config/niri/config.kdl |
 | `Mod+E` | File Manager | `spawn "ghostty" "-e" "yazi"` | ~/workspace/nixos/config/niri/config.kdl |
 | `Mod+Alt+L` | Lock the Screen | `spawn "noctalia" "msg" "session" "lock"` | ~/workspace/nixos/config/niri/config.kdl |
+| `Mod+X` | Session Power Menu | `spawn "noctalia" "msg" "panel-toggle" "session"` | ~/workspace/nixos/config/niri/config.kdl |
 | `Mod+P` | Mirror Focused Display | `spawn-sh "wl-mirror $(niri msg --json focused-output \| jq -r .name)"` | ~/workspace/nixos/config/niri/config.kdl |
 | `Mod+Tab` | focus-monitor-next | `focus-monitor-next` | ~/workspace/nixos/config/niri/config.kdl |
 | `Mod+Shift+Tab` | move-column-to-monitor-next | `move-column-to-monitor-next` | ~/workspace/nixos/config/niri/config.kdl |
+| `Mod+Grave` | focus-workspace-previous | `focus-workspace-previous` | ~/workspace/nixos/config/niri/config.kdl |
 | `XF86AudioRaiseVolume` | spawn "noctalia" "msg" "volume-up" | `spawn "noctalia" "msg" "volume-up"` | ~/workspace/nixos/config/niri/config.kdl |
 | `XF86AudioLowerVolume` | spawn "noctalia" "msg" "volume-down" | `spawn "noctalia" "msg" "volume-down"` | ~/workspace/nixos/config/niri/config.kdl |
 | `XF86AudioMute` | spawn "noctalia" "msg" "volume-mute" | `spawn "noctalia" "msg" "volume-mute"` | ~/workspace/nixos/config/niri/config.kdl |
@@ -116,6 +118,7 @@
 | `SUPER + CTRL + V` | Clipboard History | `noctalia msg panel-toggle clipboard` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `SUPER + E` | File Manager | `ghostty -e yazi` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `SUPER + ALT + L` | Lock the Screen | `noctalia msg session lock` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + X` | Session Power Menu | `noctalia msg panel-toggle session` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `SUPER + P` | Mirror Focused Display | `sh -c 'wl-mirror "$(hyprctl -j monitors \| jq -r ".[] \| select(.focused) \| .name")"'` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `SUPER + SHIFT + S` | Screenshot & Annotate (Satty) | `sh -c 'grim -o "$(hyprctl -j monitors \| jq -r ".[] \| select(.focused) \| .name")" -t ppm - \| satty -f - --fullscreen --early-exit --copy-command wl-copy'` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `SUPER + ALT + space` | Cycle workspace layout (scrolling/dwindle/master) | `Cycle workspace layout (scrolling/dwindle/master)` | ~/workspace/nixos/config/hypr/hyprland.lua |
@@ -123,16 +126,36 @@
 | `SUPER + V` | Toggle window floating | `hl.dsp.window.float({ action = "toggle" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `SUPER + F` | Maximize window | `hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `SUPER + SHIFT + F` | Fullscreen window | `hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
-| `SUPER + H` | Focus left | `hl.dsp.focus({ direction = "left" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + Tab` | Focus next monitor | `hl.dsp.focus({ monitor = "+1" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + SHIFT + Tab` | Move workspace to next monitor | `hl.dsp.workspace.move({ monitor = "+1" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + grave` | Previous workspace | `hl.dsp.focus({ workspace = "previous" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + SHIFT + grave` | Toggle scratchpad | `hl.dsp.workspace.toggle_special("scratch")` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + CTRL + grave` | Send window to scratchpad | `hl.dsp.window.move({ workspace = "special:scratch", follow = false })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + U` | Focus next workspace | `hl.dsp.focus({ workspace = "r+1" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + I` | Focus previous workspace | `hl.dsp.focus({ workspace = "r-1" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + CTRL + U` | Move window to next workspace | `hl.dsp.window.move({ workspace = "r+1" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + CTRL + I` | Move window to previous workspace | `hl.dsp.window.move({ workspace = "r-1" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + H` | Focus left | `scrolling: focus l \| default: hl.dsp.focus({ direction = "left" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `SUPER + J` | Focus down | `hl.dsp.focus({ direction = "down" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `SUPER + K` | Focus up | `hl.dsp.focus({ direction = "up" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
-| `SUPER + L` | Focus right | `hl.dsp.focus({ direction = "right" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
-| `SUPER + CTRL + H` | Move/swap window left | `hl.dsp.layout("swapcol l")` | ~/workspace/nixos/config/hypr/hyprland.lua |
-| `SUPER + CTRL + L` | Move/swap window right | `hl.dsp.layout("swapcol r")` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + L` | Focus right | `scrolling: focus r \| default: hl.dsp.focus({ direction = "right" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + CTRL + H` | Move/swap window left | `scrolling: swapcol l \| default: hl.dsp.window.swap({ direction = "left" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + CTRL + L` | Move/swap window right | `scrolling: swapcol r \| default: hl.dsp.window.swap({ direction = "right" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `SUPER + CTRL + J` | Swap window down | `hl.dsp.window.swap({ direction = "down" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `SUPER + CTRL + K` | Swap window up | `hl.dsp.window.swap({ direction = "up" })` | ~/workspace/nixos/config/hypr/hyprland.lua |
-| `SUPER + R` | Cycle column width / layout action | `hl.dsp.layout("colresize +conf")` | ~/workspace/nixos/config/hypr/hyprland.lua |
-| `SUPER + SHIFT + R` | Reverse column width / layout action | `hl.dsp.layout("colresize -conf")` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + R` | Cycle column width / layout action | `scrolling: colresize +conf \| dwindle: togglesplit \| master: swapwithmaster` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + SHIFT + R` | Reverse column width / layout action | `scrolling: colresize -conf \| dwindle: swapsplit \| master: orientationcycle` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + bracketleft` | Consume or expel window left | `scrolling: consume_or_expel prev` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + bracketright` | Consume or expel window right | `scrolling: consume_or_expel next` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + comma` | Consume window into column | `scrolling: consume` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + period` | Expel window from column | `scrolling: expel` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + C` | Center column / floating window | `scrolling: center \| default: hl.dsp.window.center()` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + CTRL + F` | Expand column to available width | `scrolling: fit expand` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + W` | Toggle tabbed window group | `hl.dsp.group.toggle()` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + minus` | Shrink column or window width | `scrolling: colresize -0.1 \| default: hl.dsp.window.resize({ x = -50, y = 0, relative = true })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + equal` | Grow column or window width | `scrolling: colresize +0.1 \| default: hl.dsp.window.resize({ x = 50, y = 0, relative = true })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + SHIFT + minus` | Shrink window height | `hl.dsp.window.resize({ x = 0, y = -50, relative = true })` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + SHIFT + equal` | Grow window height | `hl.dsp.window.resize({ x = 0, y = 50, relative = true })` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `SUPER + 1..9` | Focus workspace 1..9 | `hl.dsp.focus({ workspace = i })` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `SUPER + CTRL + 1..9` | Move window to workspace 1..9 | `hl.dsp.window.move({ workspace = i })` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `XF86AudioRaiseVolume` | Volume up | `noctalia msg volume-up` | ~/workspace/nixos/config/hypr/hyprland.lua |
@@ -146,9 +169,10 @@
 | `XF86AudioStop` | Stop media | `playerctl stop` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `XF86AudioPrev` | Previous track | `playerctl previous` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `XF86AudioNext` | Next track | `playerctl next` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `switch:on:Lid Switch` | Lock on lid close | `noctalia msg session lock` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `SUPER + mouse:272` | Drag window | `hl.dsp.window.drag()` | ~/workspace/nixos/config/hypr/hyprland.lua |
 | `SUPER + mouse:273` | Resize window | `hl.dsp.window.resize()` | ~/workspace/nixos/config/hypr/hyprland.lua |
-| `SUPER + SHIFT + E` | Exit Hyprland | `hl.dsp.exit()` | ~/workspace/nixos/config/hypr/hyprland.lua |
+| `SUPER + SHIFT + E` | Exit Hyprland (UWSM) | `uwsm stop` | ~/workspace/nixos/config/hypr/hyprland.lua |
 
 ## Neovim
 
@@ -162,6 +186,18 @@
 | `<C-l>` | Move focus to right window | `<C-l>` | ~/workspace/nixos/config/nvim/init.lua |
 | `<C-j>` | Move focus to lower window | `<C-j>` | ~/workspace/nixos/config/nvim/init.lua |
 | `<C-k>` | Move focus to upper window | `<C-k>` | ~/workspace/nixos/config/nvim/init.lua |
+| `<C-d>` | Half-page down (centered) | `<C-d>` | ~/workspace/nixos/config/nvim/init.lua |
+| `<C-u>` | Half-page up (centered) | `<C-u>` | ~/workspace/nixos/config/nvim/init.lua |
+| `n` | Next search result (centered) | `n` | ~/workspace/nixos/config/nvim/init.lua |
+| `N` | Prev search result (centered) | `N` | ~/workspace/nixos/config/nvim/init.lua |
+| `<` | Indent left and keep selection | `<` | ~/workspace/nixos/config/nvim/init.lua |
+| `>` | Indent right and keep selection | `>` | ~/workspace/nixos/config/nvim/init.lua |
+| `]h` | Git: Next hunk | `]h` | ~/workspace/nixos/config/nvim/init.lua |
+| `[h` | Git: Previous hunk | `[h` | ~/workspace/nixos/config/nvim/init.lua |
+| `<Space>gp` | Git: [P]review hunk | `<Space>gp` | ~/workspace/nixos/config/nvim/init.lua |
+| `<Space>gs` | Git: [S]tage hunk | `<Space>gs` | ~/workspace/nixos/config/nvim/init.lua |
+| `<Space>gr` | Git: [R]eset hunk | `<Space>gr` | ~/workspace/nixos/config/nvim/init.lua |
+| `<Space>gb` | Git: [B]lame line | `<Space>gb` | ~/workspace/nixos/config/nvim/init.lua |
 | `-` | Open parent directory in Oil | `-` | ~/workspace/nixos/config/nvim/init.lua |
 | `<Space>sh` | [S]earch [H]elp | `<Space>sh` | ~/workspace/nixos/config/nvim/init.lua |
 | `<Space>sk` | [S]earch [K]eymaps | `<Space>sk` | ~/workspace/nixos/config/nvim/init.lua |
@@ -170,6 +206,7 @@
 | `<Space>sg` | [S]earch by [G]rep | `<Space>sg` | ~/workspace/nixos/config/nvim/init.lua |
 | `<Space>sd` | [S]earch [D]iagnostics | `<Space>sd` | ~/workspace/nixos/config/nvim/init.lua |
 | `<Space>sr` | [S]earch [R]esume | `<Space>sr` | ~/workspace/nixos/config/nvim/init.lua |
+| `<Space>s.` | [S]earch Recent Files | `<Space>s.` | ~/workspace/nixos/config/nvim/init.lua |
 | `<Space><Space>` | [ ] Find existing buffers | `<Space><Space>` | ~/workspace/nixos/config/nvim/init.lua |
 | `<Space>cf` | [C]ode [F]ormat buffer | `<Space>cf` | ~/workspace/nixos/config/nvim/init.lua |
 | `<Space>mp` | [M]arkdown [P]review Toggle | `<Space>mp` | ~/workspace/nixos/config/nvim/init.lua |
@@ -277,7 +314,7 @@
 | `Ctrl+X y` | Copy the current Zsh command line buffer to Wayland clipboard | `Ctrl+X then y` | Custom ZLE widget calling wl-copy without executing the command. |
 | `Up / Down` | Prefix-filtered Zsh history search matching typed command start | `nh <Up>` | Bound for both Ghostty (CSI) and tmux (SS3) escape sequences. |
 | `Ctrl+R` | Open Atuin full-screen fuzzy command history search | `Ctrl+R` | Local only (auto_sync = false); Up/Down prefix search remains untouched. |
-| `Ctrl+T` | Fuzzy-find files/paths with fzf and insert selection into the command line | `nvim <Ctrl+T>` | Provided by Home Manager's programs.fzf Zsh integration. |
-| `Alt+C` | Fuzzy-find subdirectories with fzf and cd directly into the selection | `Alt+C` | Great for jumping deeply inside ~/workspace without typing full paths. |
+| `Ctrl+T` | Fuzzy-find files/paths with fzf and insert selection into the command line | `nvim <Ctrl+T>` | Powered by fd (.gitignore-aware, hidden files) with live bat syntax-highlighted previews. |
+| `Alt+C` | Fuzzy-find subdirectories with fzf and cd directly into the selection | `Alt+C` | Powered by fd (.gitignore-aware, hidden dirs) with live ls previews; jumps deeply inside ~/workspace. |
 | `Ctrl+X Ctrl+X` | Suggest and re-run a fix for the last mistyped command via pay-respects | `Ctrl+X then Ctrl+X` | Alternative to typing 'f' after a failed shell command. |
 | `Tab then < / >` | Switch between completion groups inside fzf-tab menu | `git <Tab> then >` | Configured via zstyle ':fzf-tab:*' switch-group '<' '>' in aspects/zsh.nix. |

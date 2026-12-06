@@ -192,13 +192,56 @@ def parse_hyprland():
         else:
             desc = key
 
+        lb_calls = extract_balanced_calls(rest, "layout_bind")
         exec_m = re.search(
             r'hl\.dsp\.exec_cmd\(\s*(?:\[\[(.*?)\]\]|"([^"]+)")\s*\)',
             rest,
             re.DOTALL,
         )
         dsp_m = re.search(r"(hl\.dsp\.[A-Za-z0-9_.]+\([^)]*\))", rest, re.DOTALL)
-        if exec_m:
+        if lb_calls:
+            lb_body = lb_calls[0]
+            parts = []
+            for m in re.finditer(
+                r"\b([A-Za-z0-9_]+)\s*=\s*(hl\.dsp\.[A-Za-z0-9_.]+)\(",
+                lb_body,
+            ):
+                layout_name, dsp_name = m.group(1), m.group(2)
+                sub_calls = extract_balanced_calls(lb_body[m.start(2) :], dsp_name)
+                if not sub_calls:
+                    continue
+                raw_args = sub_calls[0].strip()
+                if dsp_name == "hl.dsp.layout":
+                    str_m = re.match(
+                        r'^(?:\[\[(.*?)\]\]|"([^"]+)")$', raw_args, re.DOTALL
+                    )
+                    val = (
+                        (
+                            str_m.group(1)
+                            if str_m.group(1) is not None
+                            else str_m.group(2)
+                        )
+                        if str_m
+                        else raw_args
+                    )
+                elif dsp_name == "hl.dsp.exec_cmd":
+                    str_m = re.match(
+                        r'^(?:\[\[(.*?)\]\]|"([^"]+)")$', raw_args, re.DOTALL
+                    )
+                    val = (
+                        (
+                            str_m.group(1)
+                            if str_m.group(1) is not None
+                            else str_m.group(2)
+                        )
+                        if str_m
+                        else f"{dsp_name}({raw_args})"
+                    )
+                else:
+                    val = f"{dsp_name}({clean(raw_args)})"
+                parts.append(f"{layout_name}: {clean(val)}")
+            action = " | ".join(parts) if parts else desc
+        elif exec_m:
             action = exec_m.group(1) if exec_m.group(1) is not None else exec_m.group(2)
         elif dsp_m:
             action = clean(dsp_m.group(1))

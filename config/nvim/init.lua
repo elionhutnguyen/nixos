@@ -62,6 +62,13 @@ map("n", "<C-l>", "<C-w><C-l>", { desc = "Move focus to right window" })
 map("n", "<C-j>", "<C-w><C-j>", { desc = "Move focus to lower window" })
 map("n", "<C-k>", "<C-w><C-k>", { desc = "Move focus to upper window" })
 
+map("n", "<C-d>", "<C-d>zz", { desc = "Half-page down (centered)" })
+map("n", "<C-u>", "<C-u>zz", { desc = "Half-page up (centered)" })
+map("n", "n", "nzzzv", { desc = "Next search result (centered)" })
+map("n", "N", "Nzzzv", { desc = "Prev search result (centered)" })
+map("v", "<", "<gv", { desc = "Indent left and keep selection" })
+map("v", ">", ">gv", { desc = "Indent right and keep selection" })
+
 vim.api.nvim_create_autocmd("TextYankPost", {
 	group = vim.api.nvim_create_augroup("kickstart-highlight-yank", { clear = true }),
 	callback = function()
@@ -109,6 +116,7 @@ require("which-key").setup({
 	spec = {
 		{ "<leader>s", group = "[S]earch" },
 		{ "<leader>c", group = "[C]ode" },
+		{ "<leader>g", group = "[G]it" },
 		{ "<leader>m", group = "[M]arkdown" },
 	},
 })
@@ -121,6 +129,29 @@ require("gitsigns").setup({
 		topdelete = { text = "‾" },
 		changedelete = { text = "~" },
 	},
+	on_attach = function(bufnr)
+		local gs = require("gitsigns")
+		map("n", "]h", function()
+			if vim.wo.diff then
+				vim.cmd.normal({ "]c", bang = true })
+			else
+				gs.nav_hunk("next")
+			end
+		end, { buffer = bufnr, desc = "Git: Next hunk" })
+		map("n", "[h", function()
+			if vim.wo.diff then
+				vim.cmd.normal({ "[c", bang = true })
+			else
+				gs.nav_hunk("prev")
+			end
+		end, { buffer = bufnr, desc = "Git: Previous hunk" })
+		map("n", "<leader>gp", gs.preview_hunk, { buffer = bufnr, desc = "Git: [P]review hunk" })
+		map("n", "<leader>gs", gs.stage_hunk, { buffer = bufnr, desc = "Git: [S]tage hunk" })
+		map("n", "<leader>gr", gs.reset_hunk, { buffer = bufnr, desc = "Git: [R]eset hunk" })
+		map("n", "<leader>gb", function()
+			gs.blame_line({ full = true })
+		end, { buffer = bufnr, desc = "Git: [B]lame line" })
+	end,
 })
 
 -- =============================================================
@@ -158,6 +189,7 @@ map("n", "<leader>sw", builtin.grep_string, { desc = "[S]earch current [W]ord" }
 map("n", "<leader>sg", builtin.live_grep, { desc = "[S]earch by [G]rep" })
 map("n", "<leader>sd", builtin.diagnostics, { desc = "[S]earch [D]iagnostics" })
 map("n", "<leader>sr", builtin.resume, { desc = "[S]earch [R]esume" })
+map("n", "<leader>s.", builtin.oldfiles, { desc = "[S]earch Recent Files" })
 map("n", "<leader><leader>", builtin.buffers, { desc = "[ ] Find existing buffers" })
 
 -- =============================================================
@@ -186,7 +218,7 @@ require("conform").setup({
 	formatters_by_ft = {
 		nix = { "nixfmt" },
 		lua = { "stylua" },
-		python = { "ruff_format" },
+		python = { "ruff_organize_imports", "ruff_format" },
 		sh = { "shfmt" },
 		bash = { "shfmt" },
 		zsh = { "shfmt" },

@@ -19,7 +19,7 @@ hl.config({
 		column_width = 0.5,
 		explicit_column_widths = "0.333, 0.5, 0.667, 1.0",
 		focus_fit_method = 1,
-		follow_focus = true,
+		follow_focus = 1,
 		wrap_focus = true,
 		wrap_swapcol = true,
 	},
@@ -66,6 +66,13 @@ hl.config({
 	misc = {
 		force_default_wallpaper = 0,
 		disable_hyprland_logo = true,
+	},
+	cursor = {
+		inactive_timeout = 3,
+	},
+	binds = {
+		workspace_back_and_forth = 1,
+		movefocus_cycles_groupfirst = true,
 	},
 })
 
@@ -166,6 +173,7 @@ hl.bind(
 )
 hl.bind("SUPER + E", hl.dsp.exec_cmd("ghostty -e yazi"), { description = "File Manager" })
 hl.bind("SUPER + ALT + L", hl.dsp.exec_cmd("noctalia msg session lock"), { description = "Lock the Screen" })
+hl.bind("SUPER + X", hl.dsp.exec_cmd("noctalia msg panel-toggle session"), { description = "Session Power Menu" })
 hl.bind(
 	"SUPER + P",
 	hl.dsp.exec_cmd([[sh -c 'wl-mirror "$(hyprctl -j monitors | jq -r ".[] | select(.focused) | .name")"']]),
@@ -214,10 +222,50 @@ hl.bind(
 	{ description = "Fullscreen window" }
 )
 
-hl.bind("SUPER + H", hl.dsp.focus({ direction = "left" }), { description = "Focus left" })
+hl.bind("SUPER + Tab", hl.dsp.focus({ monitor = "+1" }), { description = "Focus next monitor" })
+hl.bind(
+	"SUPER + SHIFT + Tab",
+	hl.dsp.workspace.move({ monitor = "+1" }),
+	{ description = "Move workspace to next monitor" }
+)
+hl.bind("SUPER + grave", hl.dsp.focus({ workspace = "previous" }), { description = "Previous workspace" })
+hl.bind("SUPER + SHIFT + grave", hl.dsp.workspace.toggle_special("scratch"), { description = "Toggle scratchpad" })
+hl.bind(
+	"SUPER + CTRL + grave",
+	hl.dsp.window.move({ workspace = "special:scratch", follow = false }),
+	{ description = "Send window to scratchpad" }
+)
+hl.bind("SUPER + U", hl.dsp.focus({ workspace = "r+1" }), { description = "Focus next workspace" })
+hl.bind("SUPER + I", hl.dsp.focus({ workspace = "r-1" }), { description = "Focus previous workspace" })
+hl.bind(
+	"SUPER + CTRL + U",
+	hl.dsp.window.move({ workspace = "r+1" }),
+	{ description = "Move window to next workspace" }
+)
+hl.bind(
+	"SUPER + CTRL + I",
+	hl.dsp.window.move({ workspace = "r-1" }),
+	{ description = "Move window to previous workspace" }
+)
+
+hl.bind(
+	"SUPER + H",
+	layout_bind({
+		scrolling = hl.dsp.layout("focus l"),
+		default = hl.dsp.focus({ direction = "left" }),
+	}),
+	{ description = "Focus left" }
+)
 hl.bind("SUPER + J", hl.dsp.focus({ direction = "down" }), { description = "Focus down" })
 hl.bind("SUPER + K", hl.dsp.focus({ direction = "up" }), { description = "Focus up" })
-hl.bind("SUPER + L", hl.dsp.focus({ direction = "right" }), { description = "Focus right" })
+hl.bind(
+	"SUPER + L",
+	layout_bind({
+		scrolling = hl.dsp.layout("focus r"),
+		default = hl.dsp.focus({ direction = "right" }),
+	}),
+	{ description = "Focus right" }
+)
 
 hl.bind(
 	"SUPER + CTRL + H",
@@ -255,6 +303,76 @@ hl.bind(
 		master = hl.dsp.layout("orientationcycle"),
 	}),
 	{ description = "Reverse column width / layout action" }
+)
+hl.bind(
+	"SUPER + bracketleft",
+	layout_bind({
+		scrolling = hl.dsp.layout("consume_or_expel prev"),
+	}),
+	{ description = "Consume or expel window left" }
+)
+hl.bind(
+	"SUPER + bracketright",
+	layout_bind({
+		scrolling = hl.dsp.layout("consume_or_expel next"),
+	}),
+	{ description = "Consume or expel window right" }
+)
+hl.bind(
+	"SUPER + comma",
+	layout_bind({
+		scrolling = hl.dsp.layout("consume"),
+	}),
+	{ description = "Consume window into column" }
+)
+hl.bind(
+	"SUPER + period",
+	layout_bind({
+		scrolling = hl.dsp.layout("expel"),
+	}),
+	{ description = "Expel window from column" }
+)
+hl.bind(
+	"SUPER + C",
+	layout_bind({
+		scrolling = hl.dsp.layout("center"),
+		default = hl.dsp.window.center(),
+	}),
+	{ description = "Center column / floating window" }
+)
+hl.bind(
+	"SUPER + CTRL + F",
+	layout_bind({
+		scrolling = hl.dsp.layout("fit expand"),
+	}),
+	{ description = "Expand column to available width" }
+)
+hl.bind("SUPER + W", hl.dsp.group.toggle(), { description = "Toggle tabbed window group" })
+hl.bind(
+	"SUPER + minus",
+	layout_bind({
+		scrolling = hl.dsp.layout("colresize -0.1"),
+		default = hl.dsp.window.resize({ x = -50, y = 0, relative = true }),
+	}),
+	{ repeating = true, description = "Shrink column or window width" }
+)
+hl.bind(
+	"SUPER + equal",
+	layout_bind({
+		scrolling = hl.dsp.layout("colresize +0.1"),
+		default = hl.dsp.window.resize({ x = 50, y = 0, relative = true }),
+	}),
+	{ repeating = true, description = "Grow column or window width" }
+)
+hl.bind(
+	"SUPER + SHIFT + minus",
+	hl.dsp.window.resize({ x = 0, y = -50, relative = true }),
+	{ repeating = true, description = "Shrink window height" }
+)
+hl.bind(
+	"SUPER + SHIFT + equal",
+	hl.dsp.window.resize({ x = 0, y = 50, relative = true }),
+	{ repeating = true, description = "Grow window height" }
 )
 
 for i = 1, 9 do
@@ -299,7 +417,13 @@ hl.bind("XF86AudioStop", hl.dsp.exec_cmd("playerctl stop"), { locked = true, des
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true, description = "Previous track" })
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true, description = "Next track" })
 
+hl.bind(
+	"switch:on:Lid Switch",
+	hl.dsp.exec_cmd("noctalia msg session lock"),
+	{ locked = true, description = "Lock on lid close" }
+)
+
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true, description = "Drag window" })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true, description = "Resize window" })
 
-hl.bind("SUPER + SHIFT + E", hl.dsp.exit(), { description = "Exit Hyprland" })
+hl.bind("SUPER + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"), { description = "Exit Hyprland (UWSM)" })

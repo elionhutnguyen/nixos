@@ -23,6 +23,9 @@
       }:
       let
         wlCopy = lib.getExe' pkgs.wl-clipboard "wl-copy";
+        fd = lib.getExe pkgs.fd;
+        bat = lib.getExe pkgs.bat;
+        ls = lib.getExe' pkgs.coreutils "ls";
       in
       {
         imports = [ inputs.nix-index-database.homeModules.default ];
@@ -238,6 +241,15 @@
 
           fzf = {
             enable = true;
+            defaultCommand = "${fd} --type f --hidden --follow --exclude .git";
+            fileWidget = {
+              command = "${fd} --type f --hidden --follow --exclude .git";
+              options = [ "--preview '${bat} --color=always --style=numbers --line-range=:200 {}'" ];
+            };
+            changeDirWidget = {
+              command = "${fd} --type d --hidden --follow --exclude .git";
+              options = [ "--preview '${ls} -1 --color=always {}'" ];
+            };
             historyWidget.command = "";
             defaultOptions = [
               "--height=40%"

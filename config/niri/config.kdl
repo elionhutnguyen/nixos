@@ -31,6 +31,18 @@ input {
 prefer-no-csd
 screenshot-path null
 
+hotkey-overlay {
+    skip-at-startup
+}
+
+cursor {
+    hide-after-inactive-ms 3000
+}
+
+switch-events {
+    lid-close { spawn "noctalia" "msg" "session" "lock"; }
+}
+
 layout {
     gaps 8
     background-color "transparent"
@@ -147,10 +159,12 @@ binds {
     Mod+Ctrl+V repeat=false hotkey-overlay-title="Clipboard History" { spawn "noctalia" "msg" "panel-toggle" "clipboard"; }
     Mod+E hotkey-overlay-title="File Manager" { spawn "ghostty" "-e" "yazi"; }
     Mod+Alt+L hotkey-overlay-title="Lock the Screen" { spawn "noctalia" "msg" "session" "lock"; }
+    Mod+X repeat=false hotkey-overlay-title="Session Power Menu" { spawn "noctalia" "msg" "panel-toggle" "session"; }
     
     Mod+P repeat=false hotkey-overlay-title="Mirror Focused Display" { spawn-sh "wl-mirror $(niri msg --json focused-output | jq -r .name)"; }   
     Mod+Tab       { focus-monitor-next; }
     Mod+Shift+Tab { move-column-to-monitor-next; }
+    Mod+Grave     { focus-workspace-previous; }
     
     XF86AudioRaiseVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-up"; }
     XF86AudioLowerVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-down"; }
