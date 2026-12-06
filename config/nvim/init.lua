@@ -43,6 +43,8 @@ opt.expandtab = true
 opt.shiftwidth = 2
 opt.tabstop = 2
 opt.termguicolors = true
+opt.laststatus = 3
+opt.fillchars = { eob = " " }
 
 -- =============================================================
 -- 2. Core Keymaps & Autocommands
@@ -93,6 +95,11 @@ if ok_cp then
 		background = {
 			light = "latte",
 			dark = "mocha",
+		},
+		transparent_background = true,
+		float = {
+			transparent = false,
+			solid = false,
 		},
 	})
 end

@@ -73,6 +73,18 @@ layout {
         offset x=0 y=4
         color "#00000038"
     }
+
+    tab-indicator {
+        place-within-column
+        position "left"
+        width 4
+        gap 4
+        gaps-between-tabs 2
+        corner-radius 4
+        length total-proportion=1.0
+        active-gradient from="#7287fd" to="#89b4fa" angle=45
+        inactive-color "#6c708655"
+    }
 }
 
 window-rule {

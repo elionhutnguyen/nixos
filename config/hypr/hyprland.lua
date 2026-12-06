@@ -31,7 +31,7 @@ hl.config({
 	},
 	decoration = {
 		rounding = 10,
-		rounding_power = 2,
+		rounding_power = 4.0,
 		shadow = {
 			enabled = true,
 			range = 16,
@@ -40,10 +40,36 @@ hl.config({
 		},
 		blur = {
 			enabled = true,
-			xray = true,
-			size = 3,
-			passes = 2,
+			xray = false,
+			size = 5,
+			passes = 3,
 			vibrancy = 0.1696,
+			popups = true,
+			popups_ignorealpha = 0.4,
+		},
+	},
+	group = {
+		col = {
+			border_active = {
+				colors = { "rgba(7287fdee)", "rgba(89b4faee)" },
+				angle = 45,
+			},
+			border_inactive = "rgba(6c708655)",
+		},
+		groupbar = {
+			enabled = true,
+			font_family = "Inter",
+			font_size = 11,
+			height = 20,
+			gradients = true,
+			gradient_rounding = 6,
+			gaps_in = 4,
+			gaps_out = 4,
+			col = {
+				active = "rgba(7287fdcc)",
+				inactive = "rgba(6c708644)",
+			},
+			text_color = "rgba(cdd6f4ff)",
 		},
 	},
 	animations = {
@@ -83,6 +109,14 @@ hl.animation({ leaf = "windows", enabled = true, speed = 4, bezier = "easeOutQui
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 3, bezier = "quick", style = "popin 85%" })
 hl.animation({ leaf = "fade", enabled = true, speed = 3, bezier = "quick" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 4, bezier = "easeOutQuint", style = "slide" })
+hl.animation({ leaf = "windowsMove", enabled = true, speed = 4, bezier = "easeOutQuint", style = "slide" })
+hl.animation({
+	leaf = "specialWorkspace",
+	enabled = true,
+	speed = 4,
+	bezier = "easeOutQuint",
+	style = "slidefadevert -40%",
+})
 
 hl.window_rule({
 	name = "noctalia-float",

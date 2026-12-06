@@ -65,6 +65,21 @@
               bind | split-window -h -c "#{pane_current_path}"
               bind - split-window -v -c "#{pane_current_path}"
               bind c new-window -c "#{pane_current_path}"
+
+              # Minimal ANSI-adaptive top status bar & hairline borders (auto Light/Dark)
+              set -g status-position top
+              set -g status-justify left
+              set -g status-style "bg=default,fg=default"
+              set -g status-left-length 32
+              set -g status-right-length 48
+              set -g status-left "#[fg=colour4,bold]  #S #[fg=colour8]│ "
+              set -g status-right "#{?client_prefix,#[fg=colour5,bold]PREFIX │ ,}#[fg=colour8]%H:%M "
+              setw -g window-status-format "#[fg=colour8] #I:#W "
+              setw -g window-status-current-format "#[fg=colour4,bold] #I:#W* "
+              setw -g window-status-separator ""
+              set -g pane-border-style "fg=colour8"
+              set -g pane-active-border-style "fg=colour4"
+              set -g message-style "bg=default,fg=colour4,bold"
             '';
           };
 
@@ -256,6 +271,11 @@
               "--layout=reverse"
               "--border=rounded"
               "--info=inline"
+              "--prompt=❯ "
+              "--pointer=▌"
+              "--marker=✓"
+              "--separator=─"
+              "--scrollbar=│"
             ];
           };
 
@@ -287,7 +307,7 @@
                 style = "bold cyan";
               };
               git_branch = {
-                symbol = "🌱 ";
+                symbol = " ";
                 style = "bold purple";
               };
               git_status = {
@@ -301,7 +321,7 @@
                 format = "took [$duration](bold yellow) ";
               };
               nix_shell = {
-                symbol = "❄️ ";
+                symbol = " ";
                 format = "via [$symbol$state( \\($name\\))](bold blue) ";
               };
             };
