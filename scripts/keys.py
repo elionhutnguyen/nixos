@@ -79,16 +79,23 @@ def load_toml_entries():
 
 def _format_mango_key(mods, key):
     mod_map = {"SUPER": "Mod", "CTRL": "Ctrl", "ALT": "Alt", "SHIFT": "Shift"}
+    key_map = {
+        "slash": "/",
+        "space": "Space",
+        "grave": "`",
+        "minus": "-",
+        "equal": "=",
+        "bracketleft": "[",
+        "bracketright": "]",
+        "Return": "Enter",
+    }
     parts = [
         mod_map.get(m.strip().upper(), m.strip())
         for m in mods.split("+")
         if m.strip() and m.strip().upper() != "NONE"
     ]
     key_clean = key.strip()
-    if key_clean == "slash":
-        key_clean = "/"
-    elif key_clean == "space":
-        key_clean = "Space"
+    key_clean = key_map.get(key_clean, key_clean)
     parts.append(key_clean)
     return "+".join(parts)
 

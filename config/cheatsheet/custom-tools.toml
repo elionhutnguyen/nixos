@@ -3,24 +3,31 @@
 
 [[entry]]
 cat = "Custom"
-cmd = "aipack [path...] [-- flags]"
+cmd = "ai pack [path...] [-- flags]"
 desc = "Pack 1+ folders or files via repomix --stdin into /tmp/ai-pack-*.md & copy raw Markdown text"
-example = "aipack ~/workspace/nixos ~/workspace/career -- --compress"
-tip = "Defined in aspects/cli-tools.nix. Unified repomix --stdin pipeline supports 1 folder, multiple folders, files, or mixed paths; excludes **/GEMINI.md via repomix.config.json (use 'aisys'). Copies raw Markdown text by default; in Yazi press 'c a'."
+example = "ai pack ~/workspace/nixos ~/workspace/career -- --compress"
+tip = "Defined in aspects/antigravity.nix. Unified repomix --stdin pipeline supports 1 folder, multiple folders, files, or mixed paths; excludes **/GEMINI.md via repomix.config.json (use 'ai instructions'). Copies raw Markdown text by default; in Yazi press 'c a'."
 
 [[entry]]
 cat = "Custom"
-cmd = "aipack -f [path...] [-- flags]"
+cmd = "ai pack -f [path...] [-- flags]"
 desc = "Pack 1+ folders or files via repomix --stdin & copy file:// URI (text/uri-list) for attachment paste"
-example = "aipack -f aspects/xdg.nix aspects/storage.nix"
-tip = "Defined in aspects/cli-tools.nix. Same unified repomix --stdin pipeline as 'aipack', but copies a file:// URI for file-upload attachment paste; in Yazi press 'c A'."
+example = "ai pack -f aspects/xdg.nix aspects/storage.nix"
+tip = "Defined in aspects/antigravity.nix. Same unified repomix --stdin pipeline as 'ai pack', but copies a file:// URI for file-upload attachment paste; in Yazi press 'c A'."
 
 [[entry]]
 cat = "Custom"
-cmd = "aisys [-p] [global|project|dir|file]..."
+cmd = "ai instructions [-p] [global|project|dir|file]..."
 desc = "Combine selected GEMINI.md / Markdown files (default: global) & copy to clipboard"
-example = "aisys global nixos"
-tip = "Defined in aspects/cli-tools.nix. 0 args = global only; pass 'global', project names (nixos, career), dirs (reads <dir>/GEMINI.md), or files in order. '-p' prints to stdout; override global via AISYS_GLOBAL."
+example = "ai instructions global nixos"
+tip = "Defined in aspects/antigravity.nix. 0 args = global only; pass 'global', project names (nixos, career), dirs (reads <dir>/GEMINI.md), or files in order. '-p' prints to stdout; override global via AISYS_GLOBAL."
+
+[[entry]]
+cat = "Custom"
+cmd = "gpu-status [igpu|dgpu]"
+desc = "Read iGPU busy % or dGPU sleep/utilization via sysfs without waking NVIDIA RTD3 D3cold"
+example = "gpu-status dgpu"
+tip = "Defined in aspects/nvidia-prime.nix. Powers the 2 DankBar GPU icons via DMS 'intervalCommand'; prints 'zzz' when dGPU is suspended and only calls nvidia-smi when active."
 
 [[entry]]
 cat = "Custom"
@@ -38,30 +45,30 @@ tip = "Defined in aspects/cli-tools.nix (also bound to Mod+/ and Zsh alias 'cs')
 
 [[entry]]
 cat = "Custom"
-cmd = "checkai fast"
+cmd = "ai check fast"
 desc = "Audit clipboard draft via OpenRouter free models (with NVIDIA NIM / Claude Web fallback)"
-example = "checkai fast"
+example = "ai check fast"
 tip = "Defined in aspects/antigravity.nix (also bound to Mod+Alt+1). Skips clipboard overwrite if STATUS: OPTIMAL; otherwise copies reconciliation prompt."
 
 [[entry]]
 cat = "Custom"
-cmd = "checkai deep"
+cmd = "ai check deep"
 desc = "Audit clipboard draft via agy Sonnet in sandboxed plan mode (fallback: Claude Web)"
-example = "checkai deep"
-tip = "Defined in aspects/antigravity.nix (also bound to Mod+Alt+2). Use 'checkai opus' for Opus."
+example = "ai check deep"
+tip = "Defined in aspects/antigravity.nix (also bound to Mod+Alt+2). Use 'ai check opus' for Opus."
 
 [[entry]]
 cat = "Custom"
-cmd = "checkai send [claude|gpt|ds|pplx]"
+cmd = "ai check send [claude|gpt|ds|pplx]"
 desc = "Copy strict peer-reviewer audit prompt and open target web chat (default: claude)"
-example = "checkai send pplx"
+example = "ai check send pplx"
 tip = "Defined in aspects/antigravity.nix (pplx bound to Mod+Alt+3). Supports claude, gpt/chatgpt, ds/deepseek, pplx/perplexity."
 
 [[entry]]
 cat = "Custom"
-cmd = "checkai back"
+cmd = "ai check back"
 desc = "Wrap external web reviewer reply from clipboard into a reconciliation prompt"
-example = "checkai back"
+example = "ai check back"
 tip = "Defined in aspects/antigravity.nix (also bound to Mod+Alt+4). Tags critiques [CONCEDE]/[REBUT]/[UNCERTAIN] for AI Studio."
 
 [[entry]]

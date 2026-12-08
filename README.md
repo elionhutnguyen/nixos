@@ -40,11 +40,11 @@ nixos/
 ├── config/                           # Live-symlinked dotfiles (changes apply without NixOS rebuild)
 │   ├── cheatsheet/                   # Live-editable catalogs -> ~/.config/cheatsheet
 │   │   ├── commands.toml             # Standard CLI commands (Nix, Git, Python, Data, Files, AI, Research, System)
-│   │   ├── custom-tools.toml         # Custom scripts & Zsh helpers (`aipack`, `aisys`, `keys`, `checkai`, `gcm`, etc.)
+│   │   ├── custom-tools.toml         # Custom scripts & Zsh helpers (`ai`, `gpu-status`, `keys`, `gcm`, etc.)
 │   │   ├── official-tools.toml       # Inventory of official GUI & CLI tools declared across aspects/*.nix
 │   │   └── tui-keys.toml             # TUI & shell keybindings (tmux, LazyGit, Yazi, Sioyek, Satty, VisiData, Zsh)
 │   ├── gemini/GEMINI.md              # Global AI system instructions -> ~/.gemini/GEMINI.md
-│   ├── mango/config.conf             # MangoWM compositor layout, window rules & keybinds -> ~/.config/mango
+│   ├── mango/config.conf             # MangoWM compositor layout, window rules & keybinds -> ~/.config/mango/config.conf
 │   └── nvim/init.lua                 # Neovim plugins, LSPs, Telescope & formatters -> ~/.config/nvim
 ├── scripts/
 │   └── keys.py                       # Cheatsheet aggregator for `keys` / `cs` (`fzf` TSV emitter)
@@ -52,22 +52,22 @@ nixos/
     ├── defaults.nix                  # Baseline stateVersion ("26.05"), Home Manager integration & Den batteries
     ├── system.nix                    # Kernel, systemd-boot (10 gens), zram (50% zstd), tmpfs /tmp, NetworkManager, hotspot firewall, Bluetooth (incl. USB autosuspend fix), DNS (1.1.1.1/9.9.9.9), earlyoom, fstrim, fwupd, journald caps & ananicy-cpp
     ├── nix-daemon.nix                # Unfree packages, flakes, nixpkgs registry, nix-ld, nh helper, weekly GC & store optimization
-    ├── nvidia-prime.nix              # NVIDIA open driver, PRIME offload, VA-API & fine-grained RTD3 power management
+    ├── nvidia-prime.nix              # NVIDIA open driver, PRIME offload, VA-API, RTD3 power management & `gpu-status`
     ├── power-management.nix          # Power profiles, UPower & 80% battery charge limit
     ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), LocalSend LAN sharing, rclone & rclone-ui, and /home/data permissions
     ├── locale.nix                    # Asia/Taipei timezone, en_GB/ja_JP/zh_TW locales & fcitx5 (VN/CN)
-    ├── desktop.nix                   # MangoWM compositor, Dux Shell (dux-shell, dux-greeter, dux-search), keyring, Ghostty, mpvpaper & grim/slurp/satty
+    ├── desktop.nix                   # MangoWM compositor, Dux Shell (dux-shell, dux-greeter, dux-search), dconf, keyring, Ghostty, mpvpaper & grim/slurp/satty
     ├── waydroid.nix                  # Waydroid Android container (waydroid-nftables) for mobile apps such as LINE
     ├── theming.nix                   # Fonts (Inter, JetBrainsMono Nerd Font + Noto/CJK), adw-gtk3/MoreWaita GTK, Bibata-Modern-Classic cursor & translucent Ghostty
     ├── media.nix                     # PipeWire audio, rtkit, mpv (Wayland + uosc + sponsorblock), wiremix, playerctl/playerctld, ffmpeg & losslesscut-bin (tenacity via `, tenacity`)
     ├── gaming.nix                    # faugus-launcher, gamescope & steam-run
     ├── zsh.nix                       # Zsh, tmux (`extrakto` + Ghostty passthrough), atuin (`Ctrl+R`), fzf-tab, carapace, nix-index/comma, tealdeer, pay-respects, zoxide, starship, `tm`/`ns`/`lg`/`cs`/`dl`/`gpatch`
-    ├── cli-tools.nix                 # ripgrep, fd, btop, glow, yazi (media previews + `c a`/`c A` AI packer + jumps), `aipack`, `aisys`, `keys`, `repomix`, `xh`, `tokei`, rsync, aria2, trash-cli, nix-search-tv, formatters/linters & HW diagnostics
+    ├── cli-tools.nix                 # ripgrep, fd, btop, glow, yazi (media previews + `c a`/`c A` `ai pack` + jumps), `keys`, `repomix`, `xh`, `tokei`, rsync, aria2, trash-cli, nix-search-tv, formatters/linters & HW diagnostics
     ├── neovim.nix                    # Neovim (`vi`/`vim`/`vimdiff` aliases), 21 Treesitter grammars, render-markdown.nvim & Nix/Lua/Bash/Markdown/TOML/YAML/JSON LSPs
     ├── vcs.nix                       # Git (SSH commit signing, delta diffs, zdiff3), SSH agent, GitHub CLI (`gh`), `lazygit` (`delta` + `Ctrl+G` `gcm`) & standalone `gcm`
     ├── python.nix                    # Python 3, uv, ruff, basedpyright, sqlite, duckdb, visidata & `UV_PYTHON_PREFERENCE=only-managed`
     ├── research.nix                  # Sioyek PDF reader (`F8` toggles Catppuccin Mocha dark reading), JabRef reference manager, Obsidian notes & Typst typesetting
-    ├── antigravity.nix               # Google Antigravity CLI (`agy`) & `checkai` cross-model verifier, live `GEMINI.md`, hooks (`hooks.json`), MCP (`nixos`, `context7`), sandbox & permissions
+    ├── antigravity.nix               # Google Antigravity CLI (`agy`) & unified `ai` CLI (`check`/`instructions`/`pack`), live `GEMINI.md`, hooks (`hooks.json`), MCP (`nixos`, `context7`), sandbox & permissions
     ├── firefox.nix                   # Hardened secondary Firefox (Brave default search, DoH, HTTPS-Only, strict tracking protection, AI/telemetry disabled)
     ├── gui-apps.nix                  # Anki, Brave Origin, Materialgram, Varia, OnlyOffice & VS Code
     └── xdg.nix                       # Keeps `~` clean (lowercase `documents`/`downloads`/`pictures`/`videos`/`gdsync` + Brave Origin default browser & deterministic MIME defaults)
@@ -134,7 +134,7 @@ gcm
 ## 5. Hardware, Apps & Development Workflows
 
 ### Hybrid GPU, Power & Home Directory Hygiene
-- **Default GPU mode:** Desktop apps render on the integrated AMD GPU to save battery, while NVIDIA PRIME offload + `finegrained` RTD3 power management (`aspects/nvidia-prime.nix`) automatically puts the discrete GPU to sleep when idle.
+- **Default GPU mode:** Desktop apps render on the integrated AMD GPU to save battery, while NVIDIA PRIME offload + `finegrained` RTD3 power management (`aspects/nvidia-prime.nix`) automatically puts the discrete GPU to sleep when idle. Check status safely without waking the dGPU via `gpu-status igpu` / `gpu-status dgpu`.
 - **Run a heavy app on the NVIDIA GPU:**
   ```bash
   nvidia-offload <command>
@@ -198,7 +198,7 @@ gcm
    - Uses `mutableSettings = true` so your Google AI Pro OAuth session can persist inside `~/.gemini/antigravity-cli/settings.json` while keeping Global `GEMINI.md` (`config/gemini/GEMINI.md` -> `~/.gemini/GEMINI.md`) live-symlinked (paired with per-project `GEMINI.md` files like `./GEMINI.md`).
    - Enables desktop notifications, grouped conversation picker, `nvim` editor, terminal cursor, and custom `statusLine` + window `title` scripts, plus declarative lifecycle hooks (`~/.gemini/config/hooks.json` guarding sensitive files on `read/write/edit` and dangerous `run_command` subcommands on `PreToolUse`, and `cwd`-aware auto-formatting for `.nix`/`.py`/`.lua`/`.sh` on `PostToolUse`) and MCP servers (`nixos` via `uvx mcp-nixos`, `context7`).
    - Tool permissions (`allow`/`deny`/`ask`) and terminal sandboxing are managed declaratively in `aspects/antigravity.nix`: read-only Nix inspection (`nix eval`, `nix flake show`, `nix flake metadata`) and linters are allowed; system builds/switches/updates (`nh`, `nixos-rebuild`, `nix build`/`run`/`develop`/`shell`, `nix flake check`/`update`/`lock`) prompt via `ask`; imperative/global pollution (`nix-env`, `nix profile`, `nix-collect-garbage`, `uv tool install`, `uv pip`) and sensitive paths (using **absolute paths** like `/home/data` so the sandbox initializes cleanly) are denied.
-   - **`checkai` first-time setup (`Mod+Alt+1..4`):** Store your API keys in `~/.config/checkai/env` (`chmod 600`; guarded against `agy` reads), enable OpenRouter's free-endpoint privacy toggle in your OpenRouter account settings if using `checkai fast`, and run `agy models` to verify available Sonnet/Opus model IDs for `AGY_SONNET_MODEL` / `AGY_OPUS_MODEL`.
+   - **`ai check` first-time setup (`Mod+Alt+1..4`):** Store your API keys in `~/.config/ai/env` (or legacy `~/.config/checkai/env`, `chmod 600`; both guarded against `agy` reads), enable OpenRouter's free-endpoint privacy toggle in your OpenRouter account settings if using `ai check fast`, and run `agy models` to verify available Sonnet/Opus model IDs for `AGY_SONNET_MODEL` / `AGY_OPUS_MODEL`.
 4. **Input Methods (`fcitx5`):**
    - Configured in `aspects/locale.nix` with `fcitx5-bamboo` (Vietnamese) and `fcitx5-chinese-addons` (Traditional/Simplified Chinese), auto-started via systemd XDG autostart under MangoWM. Run `fcitx5-configtool` in terminal if you want to adjust input-switching hotkeys.
 5. **MangoWM Layouts (`Mod+Alt+Space`), DMS Setup & Waydroid First-Time Init:**

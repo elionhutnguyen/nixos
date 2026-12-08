@@ -66,8 +66,8 @@
               bind - split-window -v -c "#{pane_current_path}"
               bind c new-window -c "#{pane_current_path}"
 
-              # Minimal ANSI-adaptive top status bar & hairline borders (auto Light/Dark)
-              set -g status-position top
+              # Minimal ANSI-adaptive bottom status bar & hairline borders (auto Light/Dark)
+              set -g status-position bottom
               set -g status-justify left
               set -g status-style "bg=default,fg=default"
               set -g status-left-length 32

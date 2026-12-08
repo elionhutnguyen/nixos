@@ -15,245 +15,6 @@ _: {
           | ${lib.getExe' pkgs.wl-clipboard "wl-copy"} -t text/uri-list
       '';
 
-      aipack = pkgs.writeShellApplication {
-        name = "aipack";
-        runtimeInputs = [
-          pkgs.repomix
-          pkgs.fd
-          pkgs.python3
-          pkgs.wl-clipboard
-          pkgs.coreutils
-        ];
-        text = ''
-          usage() {
-            cat <<'EOF'
-          Usage: aipack [-f|--file] [path...] [-- repomix-flags...]
-
-          Pack directories or files via repomix into /tmp/ai-pack-*.md and copy raw
-          Markdown text to the Wayland clipboard by default.
-
-          Options:
-            -f, --file   Copy a file:// URI list (text/uri-list) instead of raw Markdown text
-            -h, --help   Show this help message
-            --           Forward remaining flags directly to repomix
-          EOF
-          }
-
-          file_uri_mode=0
-          paths=()
-          extra_flags=()
-          while [[ $# -gt 0 ]]; do
-            case "$1" in
-              -f|--file)
-                file_uri_mode=1
-                shift
-                ;;
-              -h|--help)
-                usage
-                exit 0
-                ;;
-              --)
-                shift
-                extra_flags+=("$@")
-                break
-                ;;
-              -*)
-                printf 'aipack: unknown option: %s\n' "$1" >&2
-                usage >&2
-                exit 1
-                ;;
-              *)
-                paths+=("$1")
-                shift
-                ;;
-            esac
-          done
-
-          if [[ ''${#paths[@]} -eq 0 ]]; then
-            paths=(".")
-          fi
-
-          for p in "''${paths[@]}"; do
-            if [[ ! -e "$p" ]]; then
-              printf 'aipack: path not found: %s\n' "$p" >&2
-              exit 1
-            fi
-          done
-
-          ts=$(date +%Y%m%d-%H%M%S)
-          if [[ ''${#paths[@]} -eq 1 && -d "''${paths[0]}" ]]; then
-            raw_dir=$(basename -- "$(realpath -- "''${paths[0]}")")
-            safe_dir=$(printf '%s' "$raw_dir" | tr -cs 'A-Za-z0-9._-' '-')
-            safe_dir="''${safe_dir#-}"
-            safe_dir="''${safe_dir%-}"
-            : "''${safe_dir:=dir}"
-            out="/tmp/ai-pack-''${safe_dir}-''${ts}.md"
-          else
-            out="/tmp/ai-pack-multi-''${ts}.md"
-          fi
-
-          {
-            for p in "''${paths[@]}"; do
-              if [[ -d "$p" ]]; then
-                fd --hidden --exclude .git --type f --absolute-path . "$p"
-              else
-                realpath -- "$p"
-              fi
-            done
-          } | sort -u | repomix --stdin --output "$out" "''${extra_flags[@]}"
-
-          if [[ "$file_uri_mode" -eq 1 ]]; then
-            python3 -c 'import pathlib, sys; sys.stdout.write(pathlib.Path(sys.argv[1]).resolve().as_uri() + "\r\n")' "$out" \
-              | wl-copy -t text/uri-list >/dev/null 2>&1
-            printf 'Packed -> %s (file URI: text/uri-list)\n' "$out"
-          else
-            wl-copy < "$out" >/dev/null 2>&1
-            printf 'Packed -> %s (raw Markdown text)\n' "$out"
-          fi
-        '';
-      };
-
-      aisysScript = pkgs.writeText "aisys.py" ''
-        import argparse
-        import pathlib
-        import sys
-
-
-        def resolve_target(target, global_path):
-            if target == "global":
-                if not global_path.is_file():
-                    print(f"aisys: global file not found: {global_path}", file=sys.stderr)
-                    sys.exit(1)
-                return global_path
-            p = pathlib.Path(target).expanduser()
-            if p.is_file():
-                return p.resolve()
-            if p.is_dir():
-                candidate = p / "GEMINI.md"
-                if candidate.is_file():
-                    return candidate.resolve()
-            if target not in (".", "..") and not p.is_absolute() and not target.startswith("~"):
-                ws_candidate = pathlib.Path.home() / "workspace" / target / "GEMINI.md"
-                if ws_candidate.is_file():
-                    return ws_candidate.resolve()
-            print(
-                f"aisys: target not found: {target} (expected 'global', file, dir with GEMINI.md, or ~/workspace/{target}/GEMINI.md)",
-                file=sys.stderr,
-            )
-            sys.exit(1)
-
-
-        def main():
-            parser = argparse.ArgumentParser(prog="aisys")
-            parser.add_argument("--global", dest="global_file", required=True, help="Path to Global GEMINI.md")
-            parser.add_argument(
-                "targets",
-                nargs="*",
-                help="Targets to combine in order ('global', project name, dir, or file; defaults to 'global')",
-            )
-            args = parser.parse_args()
-
-            global_path = pathlib.Path(args.global_file).expanduser().resolve()
-            targets = args.targets or ["global"]
-
-            resolved = []
-            seen = set()
-            for target in targets:
-                p = resolve_target(target, global_path)
-                if p not in seen:
-                    seen.add(p)
-                    resolved.append(p)
-
-            sections = []
-            labels = []
-            for p in resolved:
-                content = p.read_text(encoding="utf-8").strip()
-                if content:
-                    sections.append(content)
-                if p == global_path:
-                    label = "global"
-                elif p.name == "GEMINI.md" and p.parent.name:
-                    label = f"{p.parent.name}/{p.name}"
-                else:
-                    label = p.name
-                labels.append(label)
-
-            compiled = "\n\n---\n\n".join(sections) + ("\n" if sections else "")
-            sys.stdout.write(compiled)
-
-            size_bytes = len(compiled.encode("utf-8"))
-            size_kb = size_bytes / 1024
-            tokens = max(1, round(size_bytes / 4))
-            summary = " + ".join(labels)
-            print(
-                f"aisys: {summary} — {size_kb:.1f} KB (~{tokens} tokens)",
-                file=sys.stderr,
-            )
-
-
-        if __name__ == "__main__":
-            main()
-      '';
-
-      aisys = pkgs.writeShellApplication {
-        name = "aisys";
-        runtimeInputs = [
-          pkgs.python3
-          pkgs.wl-clipboard
-        ];
-        text = ''
-          usage() {
-            cat <<'EOF'
-          Usage: aisys [-p|--print] [global|project|dir|file]...
-
-          Combine selected GEMINI.md / Markdown files (default: global) in order into
-          plain system-prompt Markdown and copy to the Wayland clipboard (or print with -p).
-
-          Options:
-            -p, --print   Print compiled Markdown to stdout without touching clipboard
-            -h, --help    Show this help message
-          EOF
-          }
-
-          print_mode=0
-          targets=()
-          while [[ $# -gt 0 ]]; do
-            case "$1" in
-              -p|--print)
-                print_mode=1
-                shift
-                ;;
-              -h|--help)
-                usage
-                exit 0
-                ;;
-              --)
-                shift
-                targets+=("$@")
-                break
-                ;;
-              -*)
-                printf 'aisys: unknown option: %s\n' "$1" >&2
-                usage >&2
-                exit 1
-                ;;
-              *)
-                targets+=("$1")
-                shift
-                ;;
-            esac
-          done
-
-          global_file="''${AISYS_GLOBAL:-$HOME/workspace/nixos/config/gemini/GEMINI.md}"
-          if [[ "$print_mode" -eq 1 ]]; then
-            exec python3 ${aisysScript} --global "$global_file" -- "''${targets[@]}"
-          fi
-
-          compiled=$(python3 ${aisysScript} --global "$global_file" -- "''${targets[@]}")
-          printf '%s\n' "$compiled" | wl-copy >/dev/null 2>&1
-        '';
-      };
-
       keys = pkgs.writeShellApplication {
         name = "keys";
         runtimeInputs = [
@@ -579,7 +340,7 @@ _: {
                 "c"
                 "a"
               ];
-              run = "shell -- aipack %s";
+              run = "shell -- ai pack %s";
               desc = "Pack selected file(s)/folder to Markdown & copy text for AI";
             }
             {
@@ -587,7 +348,7 @@ _: {
                 "c"
                 "A"
               ];
-              run = "shell -- aipack -f %s";
+              run = "shell -- ai pack -f %s";
               desc = "Pack selected file(s)/folder to .md & copy file URI for AI";
             }
             {
@@ -706,8 +467,6 @@ _: {
           exiftool
         ]
         ++ [
-          aipack
-          aisys
           keys
         ];
     };

@@ -84,7 +84,7 @@ cat = "Tools"
 cmd = "wl-clipboard"
 desc = "Wayland clipboard utilities (wl-copy / wl-paste)"
 example = "wl-paste"
-tip = "Declared in aspects/desktop.nix; used across tmux, Yazi, Zsh, aipack, aisys, and keys."
+tip = "Declared in aspects/desktop.nix; used across tmux, Yazi, Zsh, ai, and keys."
 
 [[entry]]
 cat = "Tools"
@@ -382,7 +382,7 @@ tip = "Declared in aspects/cli-tools.nix (prefer over rm)."
 [[entry]]
 cat = "Tools"
 cmd = "repomix"
-desc = "Repository-to-Markdown packer with Secretlint security checks powering 'aipack'"
+desc = "Repository-to-Markdown packer with Secretlint security checks powering 'ai pack'"
 example = "repomix ."
 tip = "Declared in aspects/cli-tools.nix with global defaults at ~/.config/repomix/repomix.config.json."
 

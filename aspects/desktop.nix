@@ -6,6 +6,7 @@ _: {
       { pkgs, ... }:
       {
         programs = {
+          dconf.enable = true;
           mango.enable = true;
           dux-shell = {
             enable = true;
@@ -36,7 +37,15 @@ _: {
 
           displayManager.dux-greeter = {
             enable = true;
-            compositor.name = "mangowc";
+            compositor = {
+              name = "mangowc";
+              customConfig = ''
+                mouse_accel_profile=1
+                mouse_accel_speed=0.0
+                trackpad_natural_scrolling=1
+                tap_to_click=1
+              '';
+            };
             configHome = "/home/elio";
           };
         };
@@ -222,8 +231,8 @@ _: {
           ]
           ++ [ displayMode ];
 
-        xdg.configFile."mango".source =
-          config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/mango";
+        xdg.configFile."mango/config.conf".source =
+          config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/mango/config.conf";
 
         programs.ghostty = {
           enable = true;

@@ -151,7 +151,7 @@ cat = "Yazi"
 cmd = "Space / v"
 desc = "Toggle selection on current file or enter visual multi-select mode"
 example = "Space (or v, move, Esc)"
-tip = "Combine with 'c a' / 'c A' (aipack) or 'y' (copy URI) to act on multiple files at once."
+tip = "Combine with 'c a' / 'c A' (ai pack) or 'y' (copy URI) to act on multiple files at once."
 
 [[entry]]
 cat = "Yazi"
@@ -165,7 +165,7 @@ cat = "Yazi"
 cmd = "p / P"
 desc = "Paste yanked or cut files ('P' overwrites existing files)"
 example = "p (or P to overwrite)"
-tip = "Native Yazi paste ('p' auto-renames collisions; 'P' runs paste --force). Use 'c a' / 'c A' for aipack."
+tip = "Native Yazi paste ('p' auto-renames collisions; 'P' runs paste --force). Use 'c a' / 'c A' for ai pack."
 
 [[entry]]
 cat = "Yazi"
