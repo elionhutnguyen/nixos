@@ -41,16 +41,6 @@ in
       { pkgs, ... }:
       {
         programs = {
-          noctalia.settings = {
-            shell.font_family = "Inter";
-            theme = {
-              mode = "auto";
-              source = "builtin";
-              builtin = "Catppuccin";
-              sync_color_scheme = true;
-            };
-          };
-
           btop.settings.color_theme = "TTY";
 
           ghostty.settings = {
@@ -97,7 +87,6 @@ in
           size = 24;
           gtk.enable = true;
           x11.enable = true;
-          hyprcursor.enable = true;
         };
       };
   };

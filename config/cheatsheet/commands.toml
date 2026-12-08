@@ -100,7 +100,7 @@ tip = "Use 'deadnix -e .' to edit and strip unused bindings automatically."
 cat = "Nix"
 cmd = "stylua --check"
 desc = "Verify Lua formatting without modifying files"
-example = "stylua --check config/nvim/init.lua config/hypr/hyprland.lua"
+example = "stylua --check config/nvim/init.lua"
 tip = "Drop '--check' to auto-format Lua files in place."
 
 [[entry]]
@@ -121,7 +121,7 @@ tip = "Use 'shfmt -w' to format shell scripts in place."
 cat = "Nix"
 cmd = "nix eval"
 desc = "Evaluate a Nix flake attribute read-only without building"
-example = "nix eval --raw .#nixosConfigurations.elio-laptop.pkgs.hyprland.version"
+example = "nix eval --no-write-lock-file --no-allow-import-from-derivation --raw .#nixosConfigurations.elio-laptop.pkgs.mango.version"
 tip = "Fast zero-mutation check for verifying NixOS or Home Manager options."
 
 [[entry]]
@@ -188,7 +188,7 @@ tip = "Safer and clearer than 'git checkout -b'; omit '-c' to switch to an exist
 cat = "Git"
 cmd = "git restore <file>"
 desc = "Discard unstaged working-tree edits in a tracked file"
-example = "git restore config/niri/config.kdl"
+example = "git restore config/mango/config.conf"
 tip = "Destructive for unstaged edits — inspect 'git diff' first before restoring."
 
 [[entry]]
@@ -652,8 +652,8 @@ tip = "Desktop apps stay on the AMD iGPU by default to save battery."
 [[entry]]
 cat = "System"
 cmd = "systemctl --user status <svc>"
-desc = "Inspect status of a user systemd service (e.g. noctalia, udiskie)"
-example = "systemctl --user status udiskie"
+desc = "Inspect status of a user systemd service (e.g. dms, dsearch, udiskie)"
+example = "systemctl --user status dms"
 tip = "List all user units with 'systemctl --user list-units --type=service'."
 
 [[entry]]
@@ -667,7 +667,7 @@ tip = "Add '-f' to follow live logs in real time."
 cat = "System"
 cmd = "journalctl --user -xeu <svc>"
 desc = "Inspect logs for a user-level systemd service"
-example = "journalctl --user -xeu noctalia -n 50"
+example = "journalctl --user -xeu dms -n 50"
 tip = "Use '--since \"10 min ago\"' to filter recent crashes."
 
 [[entry]]

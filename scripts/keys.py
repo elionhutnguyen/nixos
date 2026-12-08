@@ -25,8 +25,7 @@ COLORS = {
     "System": "\033[1;37m",
     "Custom": "\033[1;95m",
     "Tools": "\033[1;96m",
-    "Niri": "\033[1;34m",
-    "Hyprland": "\033[1;34m",
+    "Mango": "\033[1;34m",
     "Neovim": "\033[1;32m",
     "Yazi": "\033[1;33m",
     "Zsh": "\033[1;35m",
@@ -78,35 +77,69 @@ def load_toml_entries():
     return rows, toml_cmds
 
 
-def parse_niri():
-    path = REPO / "config" / "niri" / "config.kdl"
+def _format_mango_key(mods, key):
+    mod_map = {"SUPER": "Mod", "CTRL": "Ctrl", "ALT": "Alt", "SHIFT": "Shift"}
+    parts = [
+        mod_map.get(m.strip().upper(), m.strip())
+        for m in mods.split("+")
+        if m.strip() and m.strip().upper() != "NONE"
+    ]
+    key_clean = key.strip()
+    if key_clean == "slash":
+        key_clean = "/"
+    elif key_clean == "space":
+        key_clean = "Space"
+    parts.append(key_clean)
+    return "+".join(parts)
+
+
+def parse_mango():
+    path = REPO / "config" / "mango" / "config.conf"
     if not path.is_file():
         return []
     rows = []
-    in_binds = False
-    depth = 0
-    source = "~/workspace/nixos/config/niri/config.kdl"
+    seen_tag_groups = set()
+    source = "~/workspace/nixos/config/mango/config.conf"
     for raw in path.read_text(encoding="utf-8").splitlines():
         stripped = raw.strip()
-        if not stripped or stripped.startswith("//"):
+        if not stripped or stripped.startswith("#"):
             continue
-        if not in_binds:
-            if re.match(r"^binds\s*\{", stripped):
-                in_binds = True
-                depth = stripped.count("{") - stripped.count("}")
+        m = re.match(r"^(bind|mousebind)\s*=\s*(.+)$", stripped)
+        if not m:
             continue
-        if depth == 1 and stripped == "}":
-            break
-        m = re.match(r"^([A-Za-z0-9_+]+)\s+(.*?)\{(.*)\}\s*$", stripped)
-        if m:
-            key, attrs = m.group(1), m.group(2)
-            action = re.sub(r"\s+", " ", m.group(3).strip().rstrip(";").strip())
-            title_m = re.search(r'hotkey-overlay-title="([^"]+)"', attrs)
-            desc = title_m.group(1) if title_m else action
-            rows.append(("Niri", key, desc, action or key, source))
-        depth += stripped.count("{") - stripped.count("}")
-        if depth <= 0:
-            break
+        body = m.group(2)
+        comment = ""
+        if " # " in body:
+            body, comment = body.split(" # ", 1)
+            comment = comment.strip()
+        parts = [p.strip() for p in body.split(",", 3)]
+        if len(parts) < 3:
+            continue
+        mods, key, action = parts[0], parts[1], parts[2]
+        param = parts[3] if len(parts) > 3 else ""
+
+        if action in {"view", "tag", "toggleview"} and key in set("123456789"):
+            group_key = (mods, action)
+            if group_key in seen_tag_groups:
+                continue
+            seen_tag_groups.add(group_key)
+            combo = _format_mango_key(mods, "1..9")
+            desc_map = {
+                "view": "View tag 1..9",
+                "tag": "Move window to tag 1..9",
+                "toggleview": "Toggle tag 1..9 in current view",
+            }
+            rows.append(("Mango", combo, desc_map[action], f"{action},1..9", source))
+            continue
+
+        combo = _format_mango_key(mods, key)
+        example = (
+            param
+            if action == "spawn" and param
+            else (f"{action},{param}" if param else action)
+        )
+        desc = comment or example
+        rows.append(("Mango", combo, desc, example or combo, source))
     return rows
 
 
@@ -149,100 +182,6 @@ def extract_balanced_calls(text, fn_name):
             calls.append(text[start : i - 1])
         pos = i
     return calls
-
-
-def parse_hyprland():
-    path = REPO / "config" / "hypr" / "hyprland.lua"
-    if not path.is_file():
-        return []
-    text = path.read_text(encoding="utf-8")
-    rows = []
-    source = "~/workspace/nixos/config/hypr/hyprland.lua"
-    for body in extract_balanced_calls(text, "hl.bind"):
-        key_m = re.match(
-            r'\s*(?:"([^"]+)"\s*\.\.\s*i|"([^"]+)")\s*,(.*)$',
-            body,
-            re.DOTALL,
-        )
-        if not key_m:
-            continue
-        if key_m.group(1) is not None:
-            key = f"{key_m.group(1)}1..9"
-        else:
-            key = key_m.group(2)
-
-        rest = key_m.group(3)
-        desc_m = re.search(
-            r'\bdescription\s*=\s*(?:"([^"]+)"\s*\.\.\s*i|"([^"]+)")',
-            rest,
-        )
-        if desc_m:
-            desc = (
-                f"{desc_m.group(1)}1..9"
-                if desc_m.group(1) is not None
-                else desc_m.group(2)
-            )
-        else:
-            desc = key
-
-        lb_calls = extract_balanced_calls(rest, "layout_bind")
-        exec_m = re.search(
-            r'hl\.dsp\.exec_cmd\(\s*(?:\[\[(.*?)\]\]|"([^"]+)")\s*\)',
-            rest,
-            re.DOTALL,
-        )
-        dsp_m = re.search(r"(hl\.dsp\.[A-Za-z0-9_.]+\([^)]*\))", rest, re.DOTALL)
-        if lb_calls:
-            lb_body = lb_calls[0]
-            parts = []
-            for m in re.finditer(
-                r"\b([A-Za-z0-9_]+)\s*=\s*(hl\.dsp\.[A-Za-z0-9_.]+)\(",
-                lb_body,
-            ):
-                layout_name, dsp_name = m.group(1), m.group(2)
-                sub_calls = extract_balanced_calls(lb_body[m.start(2) :], dsp_name)
-                if not sub_calls:
-                    continue
-                raw_args = sub_calls[0].strip()
-                if dsp_name == "hl.dsp.layout":
-                    str_m = re.match(
-                        r'^(?:\[\[(.*?)\]\]|"([^"]+)")$', raw_args, re.DOTALL
-                    )
-                    val = (
-                        (
-                            str_m.group(1)
-                            if str_m.group(1) is not None
-                            else str_m.group(2)
-                        )
-                        if str_m
-                        else raw_args
-                    )
-                elif dsp_name == "hl.dsp.exec_cmd":
-                    str_m = re.match(
-                        r'^(?:\[\[(.*?)\]\]|"([^"]+)")$', raw_args, re.DOTALL
-                    )
-                    val = (
-                        (
-                            str_m.group(1)
-                            if str_m.group(1) is not None
-                            else str_m.group(2)
-                        )
-                        if str_m
-                        else f"{dsp_name}({raw_args})"
-                    )
-                else:
-                    val = f"{dsp_name}({clean(raw_args)})"
-                parts.append(f"{layout_name}: {clean(val)}")
-            action = " | ".join(parts) if parts else desc
-        elif exec_m:
-            action = exec_m.group(1) if exec_m.group(1) is not None else exec_m.group(2)
-        elif dsp_m:
-            action = clean(dsp_m.group(1))
-        else:
-            action = desc
-
-        rows.append(("Hyprland", key, desc, clean(action) or key, source))
-    return rows
 
 
 def parse_nvim():
@@ -374,8 +313,7 @@ def collect_rows():
 
     toml_rows, toml_cmds = load_toml_entries()
     add_rows(toml_rows)
-    add_rows(parse_niri())
-    add_rows(parse_hyprland())
+    add_rows(parse_mango())
     add_rows(parse_nvim())
     add_rows(parse_yazi())
     add_rows(parse_zsh_aliases(toml_cmds))

@@ -15,6 +15,7 @@ _: {
 
       home.packages = with pkgs; [
         jabref
+        obsidian
         typst
       ];
     };

@@ -25,9 +25,9 @@ tip = "Defined in aspects/cli-tools.nix. 0 args = global only; pass 'global', pr
 [[entry]]
 cat = "Custom"
 cmd = "display-mode [extend|mirror|external|laptop|status]"
-desc = "Unified Niri & Hyprland multi-monitor switcher (interactive fzf picker with no args)"
+desc = "MangoWM multi-monitor switcher via wlr-randr & wl-mirror (interactive fzf picker with no args)"
 example = "display-mode extend"
-tip = "Defined in aspects/desktop.nix and bound to Mod+P in both Niri and Hyprland."
+tip = "Defined in aspects/desktop.nix and bound to Mod+P in config/mango/config.conf."
 
 [[entry]]
 cat = "Custom"

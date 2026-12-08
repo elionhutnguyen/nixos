@@ -18,3 +18,7 @@ result-*
 *.backup
 .DS_Store
 *.log
+
+# Core dumps
+core
+core.*

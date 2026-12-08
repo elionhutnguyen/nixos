@@ -324,8 +324,8 @@ _: {
           OPENROUTER_API_KEY=""
           NVIDIA_API_KEY=""
           NVIDIA_MODEL=""
-          AGY_SONNET_MODEL="claude-sonnet-5-5"
-          AGY_OPUS_MODEL="claude-opus-5-5"
+          AGY_SONNET_MODEL="claude-sonnet-5-5-low"
+          AGY_OPUS_MODEL="claude-opus-5-5-low"
           AGY_EFFORT="low"
           if [[ -f "$CONFIG_FILE" ]]; then
             # shellcheck source=/dev/null
@@ -357,7 +357,7 @@ _: {
           }
 
           contains_secrets() {
-            grep -Eiq '(sk-[a-zA-Z0-9_-]{16,}|nvapi-[a-zA-Z0-9_-]{16,}|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)' <<< "$1"
+            grep -Eiq '(sk-[a-zA-Z0-9_-]{16,}|nvapi-[a-zA-Z0-9_-]{16,}|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|hf_[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ|-----BEGIN [A-Z ]*PRIVATE KEY-----)' <<< "$1"
           }
 
           is_optimal() {
@@ -450,7 +450,8 @@ _: {
               ],
               messages: [{role: "user", content: $p}],
               temperature: 0.2,
-              max_tokens: 2048
+              max_tokens: 4096,
+              reasoning: {effort: "low"}
             }')
             resp=$(curl -sS --fail-with-body --max-time 90 \
               -H "Authorization: Bearer $OPENROUTER_API_KEY" \
@@ -459,7 +460,7 @@ _: {
               -H "X-Title: checkai" \
               -d "$payload" \
               "https://openrouter.ai/api/v1/chat/completions" 2>>"$LOG_DIR/last_error.log") || return 1
-            content=$(printf '%s' "$resp" | jq -r '.choices[0].message.content // empty' 2>/dev/null || true)
+            content=$(printf '%s' "$resp" | jq -r '.choices[0].message.content // .choices[0].message.reasoning // empty' 2>/dev/null || true)
             [[ -n "$content" ]] || return 1
             local model_used
             model_used=$(printf '%s' "$resp" | jq -r '.model // "OpenRouter"' 2>/dev/null || printf 'OpenRouter')
@@ -476,7 +477,7 @@ _: {
               temperature: 0.2,
               max_tokens: 2048
             }')
-            resp=$(curl -sS --fail-with-body --max-time 20 \
+            resp=$(curl -sS --fail-with-body --max-time 60 \
               -H "Authorization: Bearer $NVIDIA_API_KEY" \
               -H "Content-Type: application/json" \
               -d "$payload" \

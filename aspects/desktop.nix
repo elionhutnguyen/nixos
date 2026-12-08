@@ -1,29 +1,21 @@
 # aspects/desktop.nix
-# Aspect: Multi-class Wayland desktop stack (Niri, Hyprland, Greetd, Noctalia, Ghostty)
+# Aspect: MangoWM + Dux Shell (DMS, dux-greeter, dux-search) + Ghostty + mpvpaper + grim/slurp/satty
 _: {
   den.aspects.desktop = {
     nixos =
+      { pkgs, ... }:
       {
-        config,
-        lib,
-        pkgs,
-        ...
-      }:
-      {
-        programs.niri = {
-          enable = true;
-          useNautilus = false;
-        };
-
-        programs.hyprland = {
-          enable = true;
-          withUWSM = true;
-          xwayland.enable = true;
+        programs = {
+          mango.enable = true;
+          dux-shell = {
+            enable = true;
+            systemd.enable = true;
+          };
+          dux-search.enable = true;
         };
 
         environment = {
           systemPackages = with pkgs; [
-            xwayland-satellite
             wl-clipboard
             wl-mirror
             wlr-randr
@@ -42,25 +34,11 @@ _: {
             gcr-ssh-agent.enable = false;
           };
 
-          greetd = {
+          displayManager.dux-greeter = {
             enable = true;
-            settings = {
-              default_session = {
-                command = "${lib.getExe pkgs.tuigreet} --time --remember --remember-user-session --asterisks --sessions ${config.services.displayManager.sessionData.desktops}/share/wayland-sessions --cmd ${lib.getExe' config.programs.niri.package "niri-session"}";
-                user = "greeter";
-              };
-            };
+            compositor.name = "mangowc";
+            configHome = "/home/elio";
           };
-        };
-
-        systemd.services.greetd.serviceConfig = {
-          Type = "idle";
-          StandardInput = "tty";
-          StandardOutput = "tty";
-          StandardError = "journal";
-          TTYReset = true;
-          TTYVHangup = true;
-          TTYVTDisallocate = true;
         };
       };
 
@@ -73,6 +51,7 @@ _: {
             jq
             fzf
             wl-mirror
+            wlr-randr
             procps
             util-linux
             libnotify
@@ -101,20 +80,12 @@ _: {
               notify-send -u low "Display Mode" "$1" >/dev/null 2>&1 || true
             }
 
-            if [[ -n "''${NIRI_SOCKET:-}" ]]; then
-              compositor="niri"
-            elif [[ -n "''${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
-              compositor="hyprland"
-            else
-              notify_err "No supported Wayland compositor detected (NIRI_SOCKET or HYPRLAND_INSTANCE_SIGNATURE unset)."
+            if [[ -z "''${WAYLAND_DISPLAY:-}" ]]; then
+              notify_err "No Wayland display detected (WAYLAND_DISPLAY unset)."
               exit 1
             fi
 
-            if [[ "$compositor" == "niri" ]]; then
-              mapfile -t all_outputs < <(niri msg --json outputs | jq -r 'keys[]')
-            else
-              mapfile -t all_outputs < <(hyprctl monitors all -j | jq -r '.[].name')
-            fi
+            mapfile -t all_outputs < <(wlr-randr --json | jq -r '.[].name')
 
             internal=""
             ext_list=()
@@ -143,27 +114,11 @@ _: {
             }
 
             enable_output() {
-              local name="$1"
-              if [[ "$compositor" == "niri" ]]; then
-                niri msg output "$name" on
-              else
-                hyprctl eval "hl.monitor({ output = \"$name\", mode = \"preferred\", position = \"auto\", scale = 1, disabled = false, mirror = \"\" })" >/dev/null
-              fi
+              wlr-randr --output "$1" --on
             }
 
             disable_output() {
-              local name="$1"
-              if [[ "$compositor" == "niri" ]]; then
-                niri msg output "$name" off
-              else
-                hyprctl eval "hl.monitor({ output = \"$name\", disabled = true })" >/dev/null
-              fi
-            }
-
-            mirror_output_hypr() {
-              local ext="$1"
-              local src="$2"
-              hyprctl eval "hl.monitor({ output = \"$ext\", mode = \"preferred\", position = \"auto\", scale = 1, disabled = false, mirror = \"$src\" })" >/dev/null
+              wlr-randr --output "$1" --off
             }
 
             if (( $# == 0 )); then
@@ -179,7 +134,7 @@ _: {
                     --border=rounded \
                     --height=100% \
                     --prompt="Display Mode > " \
-                    --header="Compositor: $compositor | Internal: $int_display | External: $ext_display" |
+                    --header="Compositor: MangoWM | Internal: $int_display | External: $ext_display" |
                   cut -f1 || true
               )"
               if [[ -z "$choice" ]]; then
@@ -192,7 +147,7 @@ _: {
 
             case "$mode" in
               status)
-                printf 'Compositor: %s\nInternal:   %s\nExternal:   %s\n' "$compositor" "$int_display" "$ext_display"
+                printf 'Compositor: MangoWM\nInternal:   %s\nExternal:   %s\n' "$int_display" "$ext_display"
                 ;;
               extend)
                 kill_mirror
@@ -212,18 +167,11 @@ _: {
                   exit 1
                 fi
                 kill_mirror
-                if [[ "$compositor" == "niri" ]]; then
-                  enable_output "$internal"
-                  for ext in "''${ext_list[@]}"; do
-                    enable_output "$ext"
-                  done
-                  setsid -f wl-mirror --fullscreen-output "''${ext_list[0]}" "$internal" </dev/null >/dev/null 2>&1
-                else
-                  enable_output "$internal"
-                  for ext in "''${ext_list[@]}"; do
-                    mirror_output_hypr "$ext" "$internal"
-                  done
-                fi
+                enable_output "$internal"
+                for ext in "''${ext_list[@]}"; do
+                  enable_output "$ext"
+                done
+                setsid -f wl-mirror --fullscreen-output "''${ext_list[0]}" "$internal" </dev/null >/dev/null 2>&1
                 notify_ok "Mirror ($internal -> $ext_display)"
                 ;;
               external)
@@ -268,73 +216,23 @@ _: {
           with pkgs;
           [
             grim
+            slurp
             satty
+            mpvpaper
           ]
           ++ [ displayMode ];
 
-        xdg.configFile = {
-          "niri".source =
-            config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/niri";
-          "hypr".source =
-            config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/hypr";
-        };
+        xdg.configFile."mango".source =
+          config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/mango";
 
-        programs = {
-          ghostty = {
-            enable = true;
-            installVimSyntax = true;
-            settings = {
-              window-decoration = false;
-              confirm-close-surface = false;
-              mouse-hide-while-typing = true;
-              clipboard-trim-trailing-spaces = true;
-            };
-          };
-
-          noctalia = {
-            enable = true;
-            systemd.enable = true;
-            checkConfig = true;
-            settings = {
-              shell = {
-                polkit_agent = true;
-                setup_wizard_enabled = false;
-                telemetry_enabled = false;
-                launch_apps_as_systemd_services = true;
-                clipboard_image_action_command = "satty -f - --copy-command wl-copy";
-              };
-              bar.default = {
-                position = "top";
-                auto_hide = true;
-                auto_hide_delay_ms = 250;
-                show_on_workspace_switch = true;
-                reserve_space = false;
-                thickness = 28;
-                margin_ends = 0;
-                radius = 0;
-                concave_edge_corners = false;
-                padding = 10;
-                widget_spacing = 4;
-              };
-              idle = {
-                behavior_order = [
-                  "lock"
-                  "screen-off"
-                ];
-                behavior = {
-                  lock = {
-                    enabled = true;
-                    timeout = 300;
-                    action = "lock";
-                  };
-                  screen-off = {
-                    enabled = true;
-                    timeout = 600;
-                    action = "screen_off";
-                  };
-                };
-              };
-            };
+        programs.ghostty = {
+          enable = true;
+          installVimSyntax = true;
+          settings = {
+            window-decoration = false;
+            confirm-close-surface = false;
+            mouse-hide-while-typing = true;
+            clipboard-trim-trailing-spaces = true;
           };
         };
       };

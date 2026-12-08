@@ -43,7 +43,11 @@ _: {
         };
 
         services.playerctld.enable = true;
-        home.packages = [ pkgs.playerctl ];
+        home.packages = with pkgs; [
+          playerctl
+          ffmpeg
+          losslesscut-bin
+        ];
       };
   };
 }

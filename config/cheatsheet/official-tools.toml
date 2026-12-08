@@ -25,24 +25,31 @@ tip = "Declared in aspects/firefox.nix (DoH Cloudflare, Post-Quantum TLS, AI/tel
 
 [[entry]]
 cat = "Tools"
-cmd = "niri"
-desc = "Scrollable-tiling Wayland compositor"
-example = "niri msg outputs"
-tip = "Declared in aspects/desktop.nix; live keybinds and rules live in config/niri/config.kdl."
+cmd = "mango"
+desc = "wlroots-based Wayland compositor with multi-layout tags (scroller, tile, dwindle, monocle)"
+example = "mango -c ~/.config/mango/config.conf -p"
+tip = "Declared in aspects/desktop.nix (programs.mango.enable); live config symlinked from config/mango/config.conf."
 
 [[entry]]
 cat = "Tools"
-cmd = "hyprland"
-desc = "Dynamic tiling/scrolling Wayland compositor configured in Lua (side-by-side with Niri via UWSM)"
-example = "hyprctl monitors"
-tip = "Declared in aspects/desktop.nix; live Lua config symlinked from config/hypr/hyprland.lua (pick in tuigreet with F3)."
+cmd = "dms"
+desc = "Dux Shell (DMS) desktop shell & dux-greeter with spotlight, clipboard history, control center & lock/idle"
+example = "Mod+D (spotlight) / Mod+S (control center) / Mod+Ctrl+V (clipboard)"
+tip = "Declared in aspects/desktop.nix (programs.dux-shell & services.displayManager.dux-greeter)."
 
 [[entry]]
 cat = "Tools"
-cmd = "noctalia"
-desc = "Wayland shell with auto-hiding top bar, launcher, control center, lock/idle & built-in encrypted clipboard history (Mod+Ctrl+V)"
-example = "Mod+D (launcher) / Mod+S (control center) / Mod+Ctrl+V (clipboard)"
-tip = "Declared in aspects/desktop.nix (native clipboard persistence + Satty image annotation action; solar schedule & night light in aspects/locale.nix)."
+cmd = "dsearch"
+desc = "Dux Search indexed Spotlight file and content search daemon"
+example = "systemctl --user status dsearch"
+tip = "Declared in aspects/desktop.nix (programs.dux-search.enable)."
+
+[[entry]]
+cat = "Tools"
+cmd = "mpvpaper"
+desc = "Hardware-accelerated Wayland live video wallpaper daemon"
+example = 'mpvpaper -p -o "--hwdec=auto-safe --loop=yes --no-audio" "*" ~/pictures/wallpaper.mp4'
+tip = "Declared in aspects/desktop.nix; supports auto-pause (-p) when covered by windows."
 
 [[entry]]
 cat = "Tools"
@@ -56,14 +63,21 @@ cat = "Tools"
 cmd = "satty"
 desc = "Screenshot annotation & redaction tool (crop, blur/redact, arrows, text)"
 example = "satty -f shot.png --copy-command wl-copy"
-tip = "Declared in aspects/desktop.nix; triggered on focused output via Mod+Shift+S."
+tip = "Declared in aspects/desktop.nix; triggered via Mod+Shift+S."
 
 [[entry]]
 cat = "Tools"
 cmd = "grim"
-desc = "Wayland screenshot grabber feeding captures into Satty"
-example = "grim -o eDP-1 /tmp/shot.png"
-tip = "Declared in aspects/desktop.nix (used by Mod+Shift+S in config/niri/config.kdl)."
+desc = "Wayland screenshot grabber feeding region captures into Satty"
+example = 'grim -g "$(slurp)" /tmp/shot.png'
+tip = "Declared in aspects/desktop.nix (used by Mod+Shift+S in config/mango/config.conf)."
+
+[[entry]]
+cat = "Tools"
+cmd = "slurp"
+desc = "Interactive Wayland region selector for grim screenshots"
+example = "slurp"
+tip = "Declared in aspects/desktop.nix (paired with grim + satty on Mod+Shift+S)."
 
 [[entry]]
 cat = "Tools"
@@ -77,7 +91,7 @@ cat = "Tools"
 cmd = "wl-mirror"
 desc = "Wayland output mirroring tool for presentations and external displays"
 example = "wl-mirror eDP-1"
-tip = "Declared in aspects/desktop.nix; used by display-mode on Niri via Mod+P."
+tip = "Declared in aspects/desktop.nix; used by display-mode on MangoWM via Mod+P."
 
 [[entry]]
 cat = "Tools"
@@ -300,6 +314,13 @@ tip = "Declared in aspects/research.nix."
 
 [[entry]]
 cat = "Tools"
+cmd = "obsidian"
+desc = "Markdown knowledge base and personal notes app"
+example = "obsidian"
+tip = "Declared in aspects/research.nix."
+
+[[entry]]
+cat = "Tools"
 cmd = "anki"
 desc = "Spaced-repetition flashcard app (anki-bin)"
 example = "anki"
@@ -410,8 +431,8 @@ tip = "Declared in aspects/cli-tools.nix."
 [[entry]]
 cat = "Tools"
 cmd = "stylua"
-desc = "Deterministic Lua formatter (used for Neovim init.lua and Hyprland hyprland.lua)"
-example = "stylua --check config/nvim/init.lua config/hypr/hyprland.lua"
+desc = "Deterministic Lua formatter (used for Neovim init.lua)"
+example = "stylua --check config/nvim/init.lua"
 tip = "Declared in aspects/cli-tools.nix."
 
 [[entry]]
@@ -452,6 +473,20 @@ cmd = "mpv"
 desc = "Hardware-accelerated Wayland video player with uosc and sponsorblock"
 example = "mpv video.mp4"
 tip = "Declared in aspects/media.nix."
+
+[[entry]]
+cat = "Tools"
+cmd = "ffmpeg"
+desc = "Audio/video transcoding, trimming, and Anki media processing CLI"
+example = "ffmpeg -i input.mp4 -vn -c:a libopus output.ogg"
+tip = "Declared in aspects/media.nix (use ', tenacity' for on-demand GUI audio editing)."
+
+[[entry]]
+cat = "Tools"
+cmd = "losslesscut"
+desc = "Lossless video/audio trimmer GUI for Anki media clips"
+example = "losslesscut"
+tip = "Declared in aspects/media.nix (losslesscut-bin)."
 
 [[entry]]
 cat = "Tools"

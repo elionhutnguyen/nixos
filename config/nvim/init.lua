@@ -295,7 +295,7 @@ local servers = {
 		settings = {
 			Lua = {
 				completion = { callSnippet = "Replace" },
-				diagnostics = { globals = { "vim", "hl" } },
+				diagnostics = { globals = { "vim" } },
 			},
 		},
 	},
