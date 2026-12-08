@@ -577,7 +577,7 @@ _: {
               local label="$2"
               local prompt="$3"
               local reply
-              if reply=$(cd "$WORK_DIR" && agy --read-only --model "$model" --effort "$AGY_EFFORT" --disable-slash-commands --output-format text --print-timeout 90s -p="$prompt" 2>>"$LOG_DIR/last_error.log") && [[ -n "''${reply//[[:space:]]/}" ]]; then
+              if reply=$(cd "$WORK_DIR" && agy     --sandbox --settings '{"allowNonWorkspaceAccess":false,"permissions":{"deny":["read_file(*)","write_file(*)","command(*)","read_url(*)","execute_url(*)","download_url(*)"]}}' --model "$model" --effort "$AGY_EFFORT" --disable-slash-commands --output-format text --print-timeout 90s -p="$prompt" 2>>"$LOG_DIR/last_error.log") && [[ -n "''${reply//[[:space:]]/}" ]]; then
                 handle_result "$label" "$reply"
                 return 0
               fi

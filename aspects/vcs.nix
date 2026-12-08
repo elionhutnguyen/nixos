@@ -70,8 +70,9 @@ _: {
           printf '%s\n' "Generating commit message with agy ($model)..." >&2
           msg=$(
             cd /var/empty && agy \
-              --read-only \
               --model "$model" \
+              --sandbox \
+              --settings '{"allowNonWorkspaceAccess":false,"permissions":{"deny":["read_file(*)","write_file(*)","command(*)","read_url(*)","execute_url(*)","download_url(*)"]}}' \
               --disable-slash-commands \
               --output-format text \
               --print-timeout 45s \

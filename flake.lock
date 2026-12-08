@@ -2,11 +2,11 @@
   "nodes": {
     "den": {
       "locked": {
-        "lastModified": 1796665984,
-        "narHash": "sha256-w+GEQ7/XU0YngEkeLc1zXviS9rXUcktfaH8Oli0KxLQ=",
+        "lastModified": 1796748275,
+        "narHash": "sha256-OlQ9ONCJ+V+oGL9u2fSalnZbv4KYYi+rz9bPtUlL3zc=",
         "owner": "denful",
         "repo": "den",
-        "rev": "99d9c70be584bb6cbd9a7dddaab04a1ee18f4525",
+        "rev": "b281c352871184edd85af206e4eac1ce3a61673b",
         "type": "github"
       },
       "original": {
@@ -22,11 +22,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796720710,
-        "narHash": "sha256-Th44CsxJHriejpgxg0Gw8wXxqI9oTRHX63hDZDrXmkg=",
+        "lastModified": 1796752073,
+        "narHash": "sha256-c/p1kdT7VOSyazNYi/2M5aiM2JSvrsZNnyvPWxSrZF8=",
         "owner": "duxlabs-dev",
         "repo": "dux-plugin-registry",
-        "rev": "e5d61842dfe19b1303e695104a18f8edb9745592",
+        "rev": "35f3cf74b5b15ba9bc3494fd8610fb9d32c4e935",
         "type": "github"
       },
       "original": {
