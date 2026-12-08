@@ -77,7 +77,7 @@ cat = "Tools"
 cmd = "wl-mirror"
 desc = "Wayland output mirroring tool for presentations and external displays"
 example = "wl-mirror eDP-1"
-tip = "Declared in aspects/desktop.nix; bound to Mod+P in Niri."
+tip = "Declared in aspects/desktop.nix; used by display-mode on Niri via Mod+P."
 
 [[entry]]
 cat = "Tools"
@@ -565,13 +565,6 @@ cmd = "udiskie"
 desc = "User-space removable USB automounter daemon"
 example = "systemctl --user status udiskie"
 tip = "Declared in aspects/storage.nix (paired with system udisks2/gvfs)."
-
-[[entry]]
-cat = "Tools"
-cmd = "cardwired"
-desc = "eBPF hybrid-GPU switching daemon managing AMD/NVIDIA power state"
-example = "systemctl status cardwired"
-tip = "Declared in aspects/nvidia-prime.nix."
 
 [[entry]]
 cat = "Tools"

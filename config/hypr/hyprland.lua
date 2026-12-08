@@ -3,8 +3,8 @@ hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "1.0" }
 hl.config({
 	general = {
 		layout = "scrolling",
-		gaps_in = 4,
-		gaps_out = 8,
+		gaps_in = 2,
+		gaps_out = 2,
 		border_size = 2,
 		col = {
 			active_border = {
@@ -27,7 +27,7 @@ hl.config({
 		preserve_split = true,
 	},
 	master = {
-		new_status = "master",
+		new_status = "inherit",
 	},
 	decoration = {
 		rounding = 10,
@@ -139,6 +139,14 @@ hl.window_rule({
 })
 
 hl.window_rule({
+	name = "display-mode-float",
+	match = { class = "^dev\\.elio\\.display-mode$" },
+	float = true,
+	center = true,
+	size = { "monitor_w * 0.48", "monitor_h * 0.36" },
+})
+
+hl.window_rule({
 	name = "dialogs-and-ime-float",
 	match = {
 		class = "^(org\\.gnome\\.Polkit.*|polkit-gnome-authentication-agent-1|xdg-desktop-portal.*|org\\.fcitx\\..*|fcitx5-config-qt)$",
@@ -208,10 +216,14 @@ hl.bind(
 hl.bind("SUPER + E", hl.dsp.exec_cmd("ghostty -e yazi"), { description = "File Manager" })
 hl.bind("SUPER + ALT + L", hl.dsp.exec_cmd("noctalia msg session lock"), { description = "Lock the Screen" })
 hl.bind("SUPER + X", hl.dsp.exec_cmd("noctalia msg panel-toggle session"), { description = "Session Power Menu" })
+hl.bind("SUPER + ALT + 1", hl.dsp.exec_cmd("checkai fast"), { description = "CheckAI Fast (OpenRouter)" })
+hl.bind("SUPER + ALT + 2", hl.dsp.exec_cmd("checkai deep"), { description = "CheckAI Deep (agy Sonnet)" })
+hl.bind("SUPER + ALT + 3", hl.dsp.exec_cmd("checkai send pplx"), { description = "CheckAI Send (Perplexity)" })
+hl.bind("SUPER + ALT + 4", hl.dsp.exec_cmd("checkai back"), { description = "CheckAI Reconcile (Back)" })
 hl.bind(
 	"SUPER + P",
-	hl.dsp.exec_cmd([[sh -c 'wl-mirror "$(hyprctl -j monitors | jq -r ".[] | select(.focused) | .name")"']]),
-	{ description = "Mirror Focused Display" }
+	hl.dsp.exec_cmd("ghostty --class=dev.elio.display-mode -e display-mode"),
+	{ description = "Display Mode (Extend/Mirror/Only)" }
 )
 hl.bind(
 	"SUPER + SHIFT + S",
@@ -259,6 +271,11 @@ hl.bind(
 hl.bind("SUPER + Tab", hl.dsp.focus({ monitor = "+1" }), { description = "Focus next monitor" })
 hl.bind(
 	"SUPER + SHIFT + Tab",
+	hl.dsp.window.move({ monitor = "+1", follow = true }),
+	{ description = "Move window to next monitor" }
+)
+hl.bind(
+	"SUPER + CTRL + Tab",
 	hl.dsp.workspace.move({ monitor = "+1" }),
 	{ description = "Move workspace to next monitor" }
 )

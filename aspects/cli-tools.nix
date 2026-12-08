@@ -265,13 +265,12 @@ _: {
         text = ''
           usage() {
             cat <<'EOF'
-          Usage: keys [--export-docs [dir]]
+          Usage: keys [-h|--help]
 
           Open the interactive fzf cheatsheet across TOML catalogs and live configs.
 
           Options:
-            --export-docs [dir]  Export Markdown docs (default: ~/workspace/nixos/docs)
-            -h, --help           Show this help message
+            -h, --help  Show this help message
           EOF
           }
 
@@ -281,10 +280,6 @@ _: {
             -h|--help)
               usage
               exit 0
-              ;;
-            --export-docs)
-              shift
-              exec python3 ${../scripts/keys.py} --export-docs "$@"
               ;;
             *)
               printf 'keys: unknown option: %s\n' "$1" >&2

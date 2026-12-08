@@ -95,6 +95,7 @@ window-rule {
 window-rule {
     match app-id=r#"^com\.mitchellh\.ghostty$"#
     match app-id=r#"^dev\.elio\.cheatsheet$"#
+    match app-id=r#"^dev\.elio\.display-mode$"#
     background-effect {
         blur true
         xray true
@@ -125,6 +126,13 @@ window-rule {
     open-floating true
     default-column-width { proportion 0.78; }
     default-window-height { proportion 0.80; }
+}
+
+window-rule {
+    match app-id=r#"^dev\.elio\.display-mode$"#
+    open-floating true
+    default-column-width { proportion 0.48; }
+    default-window-height { proportion 0.36; }
 }
 
 window-rule {
@@ -172,10 +180,15 @@ binds {
     Mod+E hotkey-overlay-title="File Manager" { spawn "ghostty" "-e" "yazi"; }
     Mod+Alt+L hotkey-overlay-title="Lock the Screen" { spawn "noctalia" "msg" "session" "lock"; }
     Mod+X repeat=false hotkey-overlay-title="Session Power Menu" { spawn "noctalia" "msg" "panel-toggle" "session"; }
+    Mod+Alt+1 repeat=false hotkey-overlay-title="CheckAI Fast (OpenRouter)" { spawn "checkai" "fast"; }
+    Mod+Alt+2 repeat=false hotkey-overlay-title="CheckAI Deep (agy Sonnet)" { spawn "checkai" "deep"; }
+    Mod+Alt+3 repeat=false hotkey-overlay-title="CheckAI Send (Perplexity)" { spawn "checkai" "send" "pplx"; }
+    Mod+Alt+4 repeat=false hotkey-overlay-title="CheckAI Reconcile (Back)" { spawn "checkai" "back"; }
     
-    Mod+P repeat=false hotkey-overlay-title="Mirror Focused Display" { spawn-sh "wl-mirror $(niri msg --json focused-output | jq -r .name)"; }   
+    Mod+P repeat=false hotkey-overlay-title="Display Mode (Extend/Mirror/Only)" { spawn "ghostty" "--class=dev.elio.display-mode" "-e" "display-mode"; }
     Mod+Tab       { focus-monitor-next; }
     Mod+Shift+Tab { move-column-to-monitor-next; }
+    Mod+Ctrl+Tab  { move-workspace-to-monitor-next; }
     Mod+Grave     { focus-workspace-previous; }
     
     XF86AudioRaiseVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-up"; }

@@ -1,5 +1,5 @@
 # aspects/nvidia-prime.nix
-# Aspect: NVIDIA PRIME offload, VAAPI acceleration & cardwired eBPF switching
+# Aspect: NVIDIA PRIME offload, VAAPI acceleration & fine-grained RTD3 power management
 _: {
   den.aspects.nvidia-prime.nixos =
     { pkgs, ... }:
@@ -30,23 +30,6 @@ _: {
         };
       };
 
-      services = {
-        xserver.videoDrivers = [ "nvidia" ];
-
-        cardwired = {
-          enable = true;
-          settings = {
-            auto_apply_gpu_state = true;
-            experimental_nvidia_block = false;
-            battery_auto_switch = true;
-            battery_auto_switch_mode = "hybrid";
-            external_display_auto_switch = true;
-          };
-        };
-      };
-
-      boot.kernelParams = [
-        "lsm=landlock,lockdown,yama,integrity,apparmor,bpf"
-      ];
+      services.xserver.videoDrivers = [ "nvidia" ];
     };
 }

@@ -24,6 +24,13 @@ tip = "Defined in aspects/cli-tools.nix. 0 args = global only; pass 'global', pr
 
 [[entry]]
 cat = "Custom"
+cmd = "display-mode [extend|mirror|external|laptop|status]"
+desc = "Unified Niri & Hyprland multi-monitor switcher (interactive fzf picker with no args)"
+example = "display-mode extend"
+tip = "Defined in aspects/desktop.nix and bound to Mod+P in both Niri and Hyprland."
+
+[[entry]]
+cat = "Custom"
 cmd = "keys"
 desc = "Launch interactive fzf cheatsheet across TOML catalogs and live configs"
 example = "keys"
@@ -31,10 +38,31 @@ tip = "Defined in aspects/cli-tools.nix (also bound to Mod+/ and Zsh alias 'cs')
 
 [[entry]]
 cat = "Custom"
-cmd = "keys --export-docs [dir]"
-desc = "Regenerate docs/*.md tables from config/cheatsheet/*.toml and live configs"
-example = "keys --export-docs ~/workspace/nixos/docs"
-tip = "Defined in aspects/cli-tools.nix (backs scripts/keys.py). Defaults output directory to ~/workspace/nixos/docs."
+cmd = "checkai fast"
+desc = "Audit clipboard draft via OpenRouter free models (with NVIDIA NIM / Claude Web fallback)"
+example = "checkai fast"
+tip = "Defined in aspects/antigravity.nix (also bound to Mod+Alt+1). Skips clipboard overwrite if STATUS: OPTIMAL; otherwise copies reconciliation prompt."
+
+[[entry]]
+cat = "Custom"
+cmd = "checkai deep"
+desc = "Audit clipboard draft via agy Sonnet in sandboxed plan mode (fallback: Claude Web)"
+example = "checkai deep"
+tip = "Defined in aspects/antigravity.nix (also bound to Mod+Alt+2). Use 'checkai opus' for Opus."
+
+[[entry]]
+cat = "Custom"
+cmd = "checkai send [claude|gpt|ds|pplx]"
+desc = "Copy strict peer-reviewer audit prompt and open target web chat (default: claude)"
+example = "checkai send pplx"
+tip = "Defined in aspects/antigravity.nix (pplx bound to Mod+Alt+3). Supports claude, gpt/chatgpt, ds/deepseek, pplx/perplexity."
+
+[[entry]]
+cat = "Custom"
+cmd = "checkai back"
+desc = "Wrap external web reviewer reply from clipboard into a reconciliation prompt"
+example = "checkai back"
+tip = "Defined in aspects/antigravity.nix (also bound to Mod+Alt+4). Tags critiques [CONCEDE]/[REBUT]/[UNCERTAIN] for AI Studio."
 
 [[entry]]
 cat = "Custom"

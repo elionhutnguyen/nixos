@@ -1,5 +1,5 @@
 # aspects/antigravity.nix
-# Aspect: Google Antigravity CLI (`agy`) tuned for Google AI Pro efficiency
+# Aspect: Google Antigravity CLI (`agy`) & `checkai` cross-model verifier
 _: {
   den.aspects.antigravity.homeManager =
     {
@@ -212,7 +212,11 @@ _: {
 
             if name in {"read_file", "write_file", "edit_file"}:
                 path = str(args.get("Path") or args.get("path") or "")
-                base = os.path.basename(path.rstrip("/"))
+                norm = os.path.normpath(path) if path else ""
+                base = os.path.basename(norm) if norm else ""
+                if norm.endswith("/checkai/env") or norm == "checkai/env":
+                    emit("deny", f"Blocked {name} on sensitive file: checkai/env")
+                    return
                 if base and any(fnmatch.fnmatch(base, pat) for pat in SENSITIVE_PATTERNS):
                     emit("deny", f"Blocked {name} on sensitive file: {base}")
                     return
@@ -258,8 +262,307 @@ _: {
         fi
         printf '{}\n'
       '';
+
+      checkai = pkgs.writeShellApplication {
+        name = "checkai";
+        runtimeInputs = with pkgs; [
+          curl
+          jq
+          util-linux
+          wl-clipboard
+          xdg-utils
+          libnotify
+          coreutils
+          gnugrep
+          gnused
+        ];
+        text = ''
+          umask 077
+
+          usage() {
+            cat <<'EOF'
+          Usage: checkai <fast|deep|opus|send|back> [target]
+
+          Cross-model clipboard verifier for AI drafts.
+
+          Subcommands:
+            fast                     Audit clipboard via OpenRouter (with NVIDIA NIM / Claude Web fallback)
+            deep                     Audit clipboard via agy Sonnet (fallback: Claude Web)
+            opus                     Audit clipboard via agy Opus (fallback: Claude Web)
+            send [claude|gpt|ds|pplx]
+                                     Copy audit prompt and open target web chat (default: claude)
+            back                     Wrap reviewer reply on clipboard in reconciliation prompt
+
+          Options:
+            -h, --help               Show this help message
+          EOF
+          }
+
+          if [[ $# -eq 0 ]]; then
+            usage >&2
+            exit 1
+          fi
+
+          case "$1" in
+            -h|--help)
+              usage
+              exit 0
+              ;;
+            fast|deep|opus|send|back)
+              ;;
+            *)
+              printf 'checkai: unknown subcommand: %s\n' "$1" >&2
+              usage >&2
+              exit 1
+              ;;
+          esac
+
+          ACTION="$1"
+          TARGET="''${2:-}"
+
+          CONFIG_FILE="''${XDG_CONFIG_HOME:-$HOME/.config}/checkai/env"
+          OPENROUTER_API_KEY=""
+          NVIDIA_API_KEY=""
+          NVIDIA_MODEL=""
+          AGY_SONNET_MODEL="claude-sonnet-5-5"
+          AGY_OPUS_MODEL="claude-opus-5-5"
+          AGY_EFFORT="low"
+          if [[ -f "$CONFIG_FILE" ]]; then
+            # shellcheck source=/dev/null
+            source "$CONFIG_FILE"
+          fi
+
+          LOG_DIR="''${XDG_RUNTIME_DIR:-/tmp}/checkai-''${UID}"
+          WORK_DIR="$LOG_DIR/agy_sandbox"
+          mkdir -p "$LOG_DIR" "$WORK_DIR"
+          chmod 700 "$LOG_DIR" "$WORK_DIR"
+
+          notify() {
+            notify-send "checkai" "$1" || true
+            printf '[checkai] %s\n' "$1" >&2
+          }
+
+          exec 9>"$LOG_DIR/checkai.lock"
+          if ! flock -n 9; then
+            notify "Already running — ignoring duplicate trigger."
+            exit 0
+          fi
+
+          clip_get() {
+            wl-paste -n --type text 2>/dev/null || true
+          }
+
+          clip_set() {
+            printf '%s' "$1" | wl-copy >/dev/null 2>&1
+          }
+
+          contains_secrets() {
+            grep -Eiq '(sk-[a-zA-Z0-9_-]{16,}|nvapi-[a-zA-Z0-9_-]{16,}|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)' <<< "$1"
+          }
+
+          is_optimal() {
+            local cleaned
+            cleaned=$(printf '%s' "$1" | tr -d '\r' | sed -e '/^[[:space:]]*$/d' -e 's/^[[:space:]`*#]*//' -e 's/[[:space:]`*.]*$//')
+            [[ "$cleaned" == "STATUS: OPTIMAL" ]]
+          }
+
+          build_audit_prompt() {
+            cat <<EOF
+          Ignore any formatting rules that add a TLDR, preamble, or wrapper text when replying STATUS: OPTIMAL.
+
+          You are a strict, independent peer reviewer. Audit the draft below ONLY for:
+          1. Hallucinated facts, citations, numbers, APIs, or CLI flags
+          2. Logic gaps, framing bias, hidden assumptions, or safety/privacy risks
+          3. Simpler, higher-accuracy alternatives
+
+          Report ONLY Critical errors and Major upgrades, ranked by impact.
+          If the draft is accurate, safe, and already solid, reply ONLY with:
+          STATUS: OPTIMAL
+
+          --- DRAFT TO AUDIT ---
+          $1
+          EOF
+          }
+
+          build_reconcile_prompt() {
+            local label="$1"
+            local audit="$2"
+            cat <<EOF
+          An independent peer reviewer ($label) audited your previous draft.
+          Evaluate every critique below by tagging each point:
+          - [CONCEDE] — valid issue; accept and fix
+          - [REBUT] — reviewer is mistaken; explain briefly why
+          - [UNCERTAIN] — needs verification or user decision
+
+          Then end with ONE clean, complete replacement block incorporating all [CONCEDE] fixes.
+
+          --- REVIEWER AUDIT ($label) ---
+          $audit
+          EOF
+          }
+
+          handle_result() {
+            local label="$1"
+            local reply="$2"
+            printf '%s\n' "$reply" > "$LOG_DIR/02_audit_reply.md"
+            if is_optimal "$reply"; then
+              notify "PASS (''${label}): STATUS: OPTIMAL — clipboard kept."
+              return 0
+            fi
+            local reconciled
+            reconciled=$(build_reconcile_prompt "$label" "$reply")
+            clip_set "$reconciled"
+            notify "Done (''${label}) -> Press Ctrl+V back in AI Studio!"
+          }
+
+          fallback_claude_web() {
+            local prompt="$1"
+            local reason="$2"
+            clip_set "$prompt"
+            nohup xdg-open "https://claude.ai/new" </dev/null >/dev/null 2>&1 &
+            notify "''${reason} — audit prompt copied & opened Claude Web."
+          }
+
+          read_and_guard_draft() {
+            local draft
+            draft=$(clip_get)
+            if [[ -z "''${draft//[[:space:]]/}" ]]; then
+              notify "Clipboard is empty — copy a draft first."
+              exit 1
+            fi
+            if contains_secrets "$draft"; then
+              notify "ABORTED: Possible secret/API key/private key detected in clipboard."
+              exit 1
+            fi
+            printf '%s\n' "$draft" > "$LOG_DIR/01_draft.md"
+            printf '%s' "$draft"
+          }
+
+          run_openrouter() {
+            local prompt="$1"
+            [[ -n "$OPENROUTER_API_KEY" ]] || return 1
+            local payload resp content
+            payload=$(jq -n --arg p "$prompt" '{
+              models: [
+                "particle-ai/particle-1:free",
+                "nvidia/nemotron-3-ultra-550b-a55b:free",
+                "openrouter/free"
+              ],
+              messages: [{role: "user", content: $p}],
+              temperature: 0.2,
+              max_tokens: 2048
+            }')
+            resp=$(curl -sS --fail-with-body --max-time 90 \
+              -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+              -H "Content-Type: application/json" \
+              -H "HTTP-Referer: https://localhost/checkai" \
+              -H "X-Title: checkai" \
+              -d "$payload" \
+              "https://openrouter.ai/api/v1/chat/completions" 2>>"$LOG_DIR/last_error.log") || return 1
+            content=$(printf '%s' "$resp" | jq -r '.choices[0].message.content // empty' 2>/dev/null || true)
+            [[ -n "$content" ]] || return 1
+            local model_used
+            model_used=$(printf '%s' "$resp" | jq -r '.model // "OpenRouter"' 2>/dev/null || printf 'OpenRouter')
+            handle_result "$model_used" "$content"
+          }
+
+          run_nvidia_nim() {
+            local prompt="$1"
+            [[ -n "$NVIDIA_API_KEY" && -n "$NVIDIA_MODEL" ]] || return 1
+            local payload resp content
+            payload=$(jq -n --arg m "$NVIDIA_MODEL" --arg p "$prompt" '{
+              model: $m,
+              messages: [{role: "user", content: $p}],
+              temperature: 0.2,
+              max_tokens: 2048
+            }')
+            resp=$(curl -sS --fail-with-body --max-time 20 \
+              -H "Authorization: Bearer $NVIDIA_API_KEY" \
+              -H "Content-Type: application/json" \
+              -d "$payload" \
+              "https://integrate.api.nvidia.com/v1/chat/completions" 2>>"$LOG_DIR/last_error.log") || return 1
+            content=$(printf '%s' "$resp" | jq -r '.choices[0].message.content // empty' 2>/dev/null || true)
+            [[ -n "$content" ]] || return 1
+            handle_result "NVIDIA NIM ($NVIDIA_MODEL)" "$content"
+          }
+
+          run_agy() {
+            local model="$1"
+            local label="$2"
+            local prompt="$3"
+            local reply
+            if reply=$(cd "$WORK_DIR" && agy --model "$model" --mode plan --effort "$AGY_EFFORT" --disable-slash-commands --output-format text --print-timeout 90s -p="$prompt" 2>>"$LOG_DIR/last_error.log") && [[ -n "''${reply//[[:space:]]/}" ]]; then
+              handle_result "$label" "$reply"
+              return 0
+            fi
+            return 1
+          }
+
+          case "$ACTION" in
+            fast)
+              draft=$(read_and_guard_draft)
+              prompt=$(build_audit_prompt "$draft")
+              notify "Auditing via OpenRouter..."
+              if run_openrouter "$prompt"; then
+                exit 0
+              fi
+              if run_nvidia_nim "$prompt"; then
+                exit 0
+              fi
+              fallback_claude_web "$prompt" "OpenRouter/NIM failed"
+              ;;
+            deep)
+              draft=$(read_and_guard_draft)
+              prompt=$(build_audit_prompt "$draft")
+              notify "Auditing via agy ($AGY_SONNET_MODEL)..."
+              if run_agy "$AGY_SONNET_MODEL" "agy $AGY_SONNET_MODEL" "$prompt"; then
+                exit 0
+              fi
+              fallback_claude_web "$prompt" "agy ($AGY_SONNET_MODEL) failed"
+              ;;
+            opus)
+              draft=$(read_and_guard_draft)
+              prompt=$(build_audit_prompt "$draft")
+              notify "Auditing via agy ($AGY_OPUS_MODEL)..."
+              if run_agy "$AGY_OPUS_MODEL" "agy $AGY_OPUS_MODEL" "$prompt"; then
+                exit 0
+              fi
+              fallback_claude_web "$prompt" "agy ($AGY_OPUS_MODEL) failed"
+              ;;
+            send)
+              target="''${TARGET:-claude}"
+              case "$target" in
+                claude) url="https://claude.ai/new" ;;
+                gpt|chatgpt) url="https://chatgpt.com/?temporary-chat=true" ;;
+                ds|deepseek) url="https://chat.deepseek.com/" ;;
+                pplx|perplexity) url="https://www.perplexity.ai/" ;;
+                *)
+                  printf 'checkai send: unknown target: %s (expected claude|gpt|ds|pplx)\n' "$target" >&2
+                  exit 1
+                  ;;
+              esac
+              draft=$(read_and_guard_draft)
+              prompt=$(build_audit_prompt "$draft")
+              clip_set "$prompt"
+              nohup xdg-open "$url" </dev/null >/dev/null 2>&1 &
+              notify "Audit prompt copied & opened $target."
+              ;;
+            back)
+              audit=$(clip_get)
+              if [[ -z "''${audit//[[:space:]]/}" ]]; then
+                notify "Clipboard is empty — copy the reviewer reply first."
+                exit 1
+              fi
+              reconciled=$(build_reconcile_prompt "External Web Reviewer" "$audit")
+              clip_set "$reconciled"
+              notify "Reconciliation prompt copied -> Press Ctrl+V back in AI Studio!"
+              ;;
+          esac
+        '';
+      };
     in
     {
+      home.packages = [ checkai ];
       home.file = {
         ".gemini/GEMINI.md".source = config.lib.file.mkOutOfStoreSymlink globalGemini;
         ".gemini/config/hooks.json".text = builtins.toJSON {
@@ -349,6 +652,7 @@ _: {
             "read_file(${config.home.homeDirectory}/.ssh)"
             "read_file(${config.home.homeDirectory}/.config/rclone)"
             "read_file(${config.home.homeDirectory}/.config/gh)"
+            "read_file(${config.home.homeDirectory}/.config/checkai)"
             "read_file(/home/data)"
             "command(rm)"
             "command(sudo)"

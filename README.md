@@ -40,7 +40,7 @@ nixos/
 ├── config/                           # Live-symlinked dotfiles (changes apply without NixOS rebuild)
 │   ├── cheatsheet/                   # Live-editable catalogs -> ~/.config/cheatsheet
 │   │   ├── commands.toml             # Standard CLI commands (Nix, Git, Python, Data, Files, AI, Research, System)
-│   │   ├── custom-tools.toml         # Custom scripts & Zsh helpers (`aipack`, `aisys`, `keys`, `gcm`, etc.)
+│   │   ├── custom-tools.toml         # Custom scripts & Zsh helpers (`aipack`, `aisys`, `keys`, `checkai`, `gcm`, etc.)
 │   │   ├── official-tools.toml       # Inventory of official GUI & CLI tools declared across aspects/*.nix
 │   │   └── tui-keys.toml             # TUI & shell keybindings (tmux, LazyGit, Yazi, Sioyek, Satty, VisiData, Zsh)
 │   ├── gemini/GEMINI.md              # Global AI system instructions -> ~/.gemini/GEMINI.md
@@ -48,17 +48,12 @@ nixos/
 │   ├── niri/config.kdl               # Niri compositor layout, window rules & keybinds -> ~/.config/niri
 │   └── nvim/init.lua                 # Neovim plugins, LSPs, Telescope & formatters -> ~/.config/nvim
 ├── scripts/
-│   └── keys.py                       # Cheatsheet aggregator & `keys --export-docs` Markdown generator
-├── docs/                             # Auto-generated reference tables (`keys --export-docs`)
-│   ├── keybindings.md                # Niri, Hyprland, Neovim, Yazi, tmux, LazyGit, Sioyek, Satty, VisiData & Zsh keybinds
-│   ├── commands.md                   # Standard CLI commands reference
-│   ├── custom-tools.md               # Repo-defined custom scripts & Zsh helpers
-│   └── official-tools.md             # Official installed GUI & CLI tools by aspect
+│   └── keys.py                       # Cheatsheet aggregator for `keys` / `cs` (`fzf` TSV emitter)
 └── aspects/                          # 22 modular building blocks (auto-discovered by import-tree)
     ├── defaults.nix                  # Baseline stateVersion ("26.05"), Home Manager integration & Den batteries
     ├── system.nix                    # Kernel, systemd-boot (10 gens), zram (50% zstd), tmpfs /tmp, NetworkManager, hotspot firewall, Bluetooth (incl. USB autosuspend fix), DNS (1.1.1.1/9.9.9.9), earlyoom, fstrim, fwupd, journald caps & ananicy-cpp
     ├── nix-daemon.nix                # Unfree packages, flakes, nixpkgs registry, nix-ld, nh helper, weekly GC & store optimization
-    ├── nvidia-prime.nix              # NVIDIA open driver, PRIME offload, VA-API & cardwired eBPF GPU switcher
+    ├── nvidia-prime.nix              # NVIDIA open driver, PRIME offload, VA-API & fine-grained RTD3 power management
     ├── power-management.nix          # Power profiles, UPower & 80% battery charge limit
     ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), LocalSend LAN sharing, rclone & rclone-ui, and /home/data permissions
     ├── locale.nix                    # Asia/Taipei timezone, en_GB/ja_JP/zh_TW locales, fcitx5 (VN/CN), 07:00/19:00 Light↔Dark schedule & Balanced Night Light (6500K → 4000K)
@@ -73,7 +68,7 @@ nixos/
     ├── vcs.nix                       # Git (SSH commit signing, delta diffs, zdiff3), SSH agent, GitHub CLI (`gh`), `lazygit` (`delta` + `Ctrl+G` `gcm`) & standalone `gcm`
     ├── python.nix                    # Python 3, uv, ruff, basedpyright, sqlite, duckdb, visidata & `UV_PYTHON_PREFERENCE=only-managed`
     ├── research.nix                  # Sioyek PDF reader (`F8` toggles Catppuccin Mocha dark reading), JabRef reference manager & Typst typesetting
-    ├── antigravity.nix               # Google Antigravity CLI (`agy`) with live `config/gemini/GEMINI.md`, statusline/title, hooks (`hooks.json`), MCP (`nixos`, `context7`), sandbox & permissions
+    ├── antigravity.nix               # Google Antigravity CLI (`agy`) & `checkai` cross-model verifier, live `GEMINI.md`, hooks (`hooks.json`), MCP (`nixos`, `context7`), sandbox & permissions
     ├── firefox.nix                   # Hardened secondary Firefox (Brave default search, DoH, HTTPS-Only, strict tracking protection, AI/telemetry disabled)
     ├── gui-apps.nix                  # Anki, Brave Origin, Materialgram, Varia, OnlyOffice & VS Code
     └── xdg.nix                       # Keeps `~` clean (lowercase `documents`/`downloads`/`pictures`/`videos`/`gdsync` + Brave Origin default browser & deterministic MIME defaults)
@@ -131,21 +126,16 @@ gcm
 
 ---
 
-## 4. Cheatsheets & Docs
+## 4. Cheatsheet
 
 - **Live interactive search (`Mod + /`, `keys`, or `cs`):** Opens a floating `fzf` cheatsheet with a preview pane combining live-parsed Niri/Hyprland/Neovim/Yazi/Zsh configs and `config/cheatsheet/*.toml` (`Enter` copies the command/key; `Ctrl+Y` copies the runnable example).
-- **Regenerate Markdown docs (`keys --export-docs`):** Writes all 4 auto-generated reference tables below from `config/cheatsheet/*.toml` and the live config files (never hand-edit `docs/*.md`):
-  - [Keybindings Reference](docs/keybindings.md) — Niri, Hyprland, Neovim, Yazi, tmux, LazyGit, Sioyek, Satty, VisiData, and Zsh
-  - [CLI Commands Reference](docs/commands.md) — Nix, Git, Python, Data, Files, AI, Research, and System commands
-  - [Custom Scripts & Shell Helpers](docs/custom-tools.md) — `aipack`, `aisys`, `keys`, `cs`, `gcm`, `dl`, `gpatch`, `ns`, `tm`, `y`
-  - [Official Installed Tools](docs/official-tools.md) — Complete inventory of official GUI & CLI tools by aspect
 
 ---
 
 ## 5. Hardware, Apps & Development Workflows
 
 ### Hybrid GPU, Power & Home Directory Hygiene
-- **Default GPU mode:** Desktop apps render on the integrated AMD GPU to save battery (`cardwired` automatically switches GPU state on battery vs. AC and external displays; NVIDIA fine-grained power management is enabled in `aspects/nvidia-prime.nix`).
+- **Default GPU mode:** Desktop apps render on the integrated AMD GPU to save battery, while NVIDIA PRIME offload + `finegrained` RTD3 power management (`aspects/nvidia-prime.nix`) automatically puts the discrete GPU to sleep when idle.
 - **Run a heavy app on the NVIDIA GPU:**
   ```bash
   nvidia-offload <command>
@@ -209,6 +199,7 @@ gcm
    - Uses `mutableSettings = true` so your Google AI Pro OAuth session can persist inside `~/.gemini/antigravity-cli/settings.json` while keeping Global `GEMINI.md` (`config/gemini/GEMINI.md` -> `~/.gemini/GEMINI.md`) live-symlinked (paired with per-project `GEMINI.md` files like `./GEMINI.md`).
    - Enables desktop notifications, grouped conversation picker, `nvim` editor, terminal cursor, and custom `statusLine` + window `title` scripts, plus declarative lifecycle hooks (`~/.gemini/config/hooks.json` guarding sensitive files on `read/write/edit` and dangerous `run_command` subcommands on `PreToolUse`, and `cwd`-aware auto-formatting for `.nix`/`.py`/`.lua`/`.sh` on `PostToolUse`) and MCP servers (`nixos` via `uvx mcp-nixos`, `context7`).
    - Tool permissions (`allow`/`deny`/`ask`) and terminal sandboxing are managed declaratively in `aspects/antigravity.nix`: read-only Nix inspection (`nix eval`, `nix flake show`, `nix flake metadata`) and linters are allowed; system builds/switches/updates (`nh`, `nixos-rebuild`, `nix build`/`run`/`develop`/`shell`, `nix flake check`/`update`/`lock`) prompt via `ask`; imperative/global pollution (`nix-env`, `nix profile`, `nix-collect-garbage`, `uv tool install`, `uv pip`) and sensitive paths (using **absolute paths** like `/home/data` so the sandbox initializes cleanly) are denied.
+   - **`checkai` first-time setup (`Mod+Alt+1..4`):** Store your API keys in `~/.config/checkai/env` (`chmod 600`; guarded against `agy` reads), enable OpenRouter's free-endpoint privacy toggle in your OpenRouter account settings if using `checkai fast`, and run `agy models` to verify available Sonnet/Opus model IDs for `AGY_SONNET_MODEL` / `AGY_OPUS_MODEL`.
 4. **Input Methods (`fcitx5`):**
    - Configured in `aspects/locale.nix` with `fcitx5-bamboo` (Vietnamese) and `fcitx5-chinese-addons` (Traditional/Simplified Chinese), auto-started via systemd XDG autostart across both Niri and Hyprland. Run `fcitx5-configtool` in terminal if you want to adjust input-switching hotkeys.
 5. **Compositor Switching (`tuigreet` + `Mod+Alt+Space`) & Waydroid First-Time Init:**
