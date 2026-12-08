@@ -192,6 +192,14 @@ _: {
                         ask_reason = ask_reason or "Confirm gh release"
                     elif pos[:1] == ["api"]:
                         ask_reason = ask_reason or "Confirm gh api"
+                elif prog == "uv":
+                    if pos[:1] in (["sync"], ["add"], ["run"]):
+                        ask_reason = ask_reason or f"Confirm uv {pos[0]}"
+                elif prog == "nix":
+                    if pos[:1] == ["eval"] or pos[:2] in (["flake", "show"], ["flake", "metadata"]):
+                        if "--offline" not in rest or "--no-write-lock-file" not in rest:
+                            subcmd = " ".join(pos[:2]) if pos[:1] == ["flake"] else pos[0]
+                            ask_reason = ask_reason or f"Confirm nix {subcmd} without --offline and --no-write-lock-file"
 
             if ask_reason:
                 return "force_ask", ask_reason
@@ -203,7 +211,7 @@ _: {
                 raw = sys.stdin.read()
                 data = json.loads(raw) if raw.strip() else {}
             except Exception:
-                emit("allow")
+                emit("force_ask", "Hook failed to parse JSON payload")
                 return
 
             tool = data.get("toolCall") or {}
@@ -352,8 +360,6 @@ _: {
           fd
           python3
           wl-clipboard
-          curl
-          jq
           util-linux
           xdg-utils
           libnotify
@@ -369,8 +375,8 @@ _: {
           Unified AI workflow CLI.
 
           Subcommands:
-            check <fast|deep|opus|send|back> [target]
-                                     Cross-model clipboard verifier for AI drafts
+            check [fast|deep|opus|send|back] [target]
+                                     Cross-model clipboard verifier for AI drafts (default: deep)
             instructions [-p|--print] [global|project|dir|file]...
                                      Combine GEMINI.md / Markdown instructions and copy
             pack [-f|--file] [path...] [-- repomix-flags...]
@@ -383,14 +389,14 @@ _: {
 
           usage_check() {
             cat <<'EOF'
-          Usage: ai check <fast|deep|opus|send|back> [target]
+          Usage: ai check [fast|deep|opus|send|back] [target]
 
-          Cross-model clipboard verifier for AI drafts.
+          Cross-model clipboard verifier for AI drafts (defaults to Claude Opus medium with Claude Web fallback).
 
           Subcommands:
-            fast                     Audit clipboard via OpenRouter (with NVIDIA NIM / Claude Web fallback)
-            deep                     Audit clipboard via agy Sonnet (fallback: Claude Web)
-            opus                     Audit clipboard via agy Opus (fallback: Claude Web)
+            fast                     Copy audit prompt and open Claude Web immediately
+            deep                     Audit clipboard via agy Claude Opus medium (default; fallback: Claude Web)
+            opus                     Alias for deep (agy Claude Opus medium; fallback: Claude Web)
             send [claude|gpt|ds|pplx]
                                      Copy audit prompt and open target web chat (default: claude)
             back                     Wrap reviewer reply on clipboard in reconciliation prompt
@@ -430,12 +436,10 @@ _: {
           cmd_check() {
             umask 077
 
-            if [[ $# -eq 0 ]]; then
-              usage_check >&2
-              exit 1
-            fi
+            local ACTION="''${1:-deep}"
+            local TARGET="''${2:-}"
 
-            case "$1" in
+            case "$ACTION" in
               -h|--help)
                 usage_check
                 exit 0
@@ -443,14 +447,11 @@ _: {
               fast|deep|opus|send|back)
                 ;;
               *)
-                printf 'ai check: unknown subcommand: %s\n' "$1" >&2
+                printf 'ai check: unknown subcommand: %s\n' "$ACTION" >&2
                 usage_check >&2
                 exit 1
                 ;;
             esac
-
-            local ACTION="$1"
-            local TARGET="''${2:-}"
 
             local CONFIG_BASE="''${XDG_CONFIG_HOME:-$HOME/.config}"
             local CONFIG_FILE="$CONFIG_BASE/ai/env"
@@ -458,12 +459,8 @@ _: {
               CONFIG_FILE="$CONFIG_BASE/checkai/env"
             fi
 
-            OPENROUTER_API_KEY=""
-            NVIDIA_API_KEY=""
-            NVIDIA_MODEL=""
-            AGY_SONNET_MODEL="claude-sonnet-5-5-low"
-            AGY_OPUS_MODEL="claude-opus-5-5-low"
-            AGY_EFFORT="low"
+            AGY_OPUS_MODEL="claude-opus-5-5-medium"
+            AGY_EFFORT="medium"
             if [[ -f "$CONFIG_FILE" ]]; then
               # shellcheck source=/dev/null
               source "$CONFIG_FILE"
@@ -575,61 +572,12 @@ _: {
               printf '%s' "$draft"
             }
 
-            run_openrouter() {
-              local prompt="$1"
-              [[ -n "$OPENROUTER_API_KEY" ]] || return 1
-              local payload resp content
-              payload=$(jq -n --arg p "$prompt" '{
-                models: [
-                  "particle-ai/particle-1:free",
-                  "nvidia/nemotron-3-ultra-550b-a55b:free",
-                  "openrouter/free"
-                ],
-                messages: [{role: "user", content: $p}],
-                temperature: 0.2,
-                max_tokens: 4096,
-                reasoning: {effort: "low"}
-              }')
-              resp=$(curl -sS --fail-with-body --max-time 90 \
-                -H "Authorization: Bearer $OPENROUTER_API_KEY" \
-                -H "Content-Type: application/json" \
-                -H "HTTP-Referer: https://localhost/ai" \
-                -H "X-Title: ai-check" \
-                -d "$payload" \
-                "https://openrouter.ai/api/v1/chat/completions" 2>>"$LOG_DIR/last_error.log") || return 1
-              content=$(printf '%s' "$resp" | jq -r '.choices[0].message.content // .choices[0].message.reasoning // empty' 2>/dev/null || true)
-              [[ -n "$content" ]] || return 1
-              local model_used
-              model_used=$(printf '%s' "$resp" | jq -r '.model // "OpenRouter"' 2>/dev/null || printf 'OpenRouter')
-              handle_result "$model_used" "$content"
-            }
-
-            run_nvidia_nim() {
-              local prompt="$1"
-              [[ -n "$NVIDIA_API_KEY" && -n "$NVIDIA_MODEL" ]] || return 1
-              local payload resp content
-              payload=$(jq -n --arg m "$NVIDIA_MODEL" --arg p "$prompt" '{
-                model: $m,
-                messages: [{role: "user", content: $p}],
-                temperature: 0.2,
-                max_tokens: 2048
-              }')
-              resp=$(curl -sS --fail-with-body --max-time 60 \
-                -H "Authorization: Bearer $NVIDIA_API_KEY" \
-                -H "Content-Type: application/json" \
-                -d "$payload" \
-                "https://integrate.api.nvidia.com/v1/chat/completions" 2>>"$LOG_DIR/last_error.log") || return 1
-              content=$(printf '%s' "$resp" | jq -r '.choices[0].message.content // empty' 2>/dev/null || true)
-              [[ -n "$content" ]] || return 1
-              handle_result "NVIDIA NIM ($NVIDIA_MODEL)" "$content"
-            }
-
             run_agy() {
               local model="$1"
               local label="$2"
               local prompt="$3"
               local reply
-              if reply=$(cd "$WORK_DIR" && agy --model "$model" --mode plan --effort "$AGY_EFFORT" --disable-slash-commands --output-format text --print-timeout 90s -p="$prompt" 2>>"$LOG_DIR/last_error.log") && [[ -n "''${reply//[[:space:]]/}" ]]; then
+              if reply=$(cd "$WORK_DIR" && agy --read-only --model "$model" --effort "$AGY_EFFORT" --disable-slash-commands --output-format text --print-timeout 90s -p="$prompt" 2>>"$LOG_DIR/last_error.log") && [[ -n "''${reply//[[:space:]]/}" ]]; then
                 handle_result "$label" "$reply"
                 return 0
               fi
@@ -641,32 +589,18 @@ _: {
               fast)
                 draft=$(read_and_guard_draft)
                 prompt=$(build_audit_prompt "$draft")
-                notify "Auditing via OpenRouter..."
-                if run_openrouter "$prompt"; then
-                  exit 0
-                fi
-                if run_nvidia_nim "$prompt"; then
-                  exit 0
-                fi
-                fallback_claude_web "$prompt" "OpenRouter/NIM failed"
+                clip_set "$prompt"
+                nohup xdg-open "https://claude.ai/new" </dev/null >/dev/null 2>&1 &
+                notify "Audit prompt copied & opened Claude Web."
                 ;;
-              deep)
+              deep|opus)
                 draft=$(read_and_guard_draft)
                 prompt=$(build_audit_prompt "$draft")
-                notify "Auditing via agy ($AGY_SONNET_MODEL)..."
-                if run_agy "$AGY_SONNET_MODEL" "agy $AGY_SONNET_MODEL" "$prompt"; then
+                notify "Auditing via agy ($AGY_OPUS_MODEL, $AGY_EFFORT)..."
+                if run_agy "$AGY_OPUS_MODEL" "agy $AGY_OPUS_MODEL ($AGY_EFFORT)" "$prompt"; then
                   exit 0
                 fi
-                fallback_claude_web "$prompt" "agy ($AGY_SONNET_MODEL) failed"
-                ;;
-              opus)
-                draft=$(read_and_guard_draft)
-                prompt=$(build_audit_prompt "$draft")
-                notify "Auditing via agy ($AGY_OPUS_MODEL)..."
-                if run_agy "$AGY_OPUS_MODEL" "agy $AGY_OPUS_MODEL" "$prompt"; then
-                  exit 0
-                fi
-                fallback_claude_web "$prompt" "agy ($AGY_OPUS_MODEL) failed"
+                fallback_claude_web "$prompt" "agy ($AGY_OPUS_MODEL, $AGY_EFFORT) failed"
                 ;;
               send)
                 target="''${TARGET:-claude}"
@@ -902,33 +836,19 @@ _: {
             "read_file(/nix)"
             "read_file(/run)"
             "read_file(/etc)"
-            "read_file(${config.home.homeDirectory}/workspace)"
             "write_file(/tmp)"
             "command(nix eval)"
             "command(nix flake show)"
             "command(nix flake metadata)"
-            "command(git)"
-            "command(gh)"
-            "command(fd)"
-            "command(rg)"
             "command(nixfmt)"
             "command(statix)"
             "command(deadnix)"
             "command(shellcheck)"
             "command(shfmt)"
             "command(stylua)"
-            "command(trash-put)"
-            "command(python3)"
-            "command(pytest)"
             "command(ruff)"
             "command(basedpyright)"
-            "command(uv)"
-            "command(sqlite3)"
-            "command(duckdb)"
-            "command(repomix)"
-            "command(ai)"
             "command(tokei)"
-            "command(xh)"
           ];
 
           # Terminal sandbox requires absolute paths for global read_file/write_file deny rules
@@ -972,7 +892,7 @@ _: {
         };
 
         settings = {
-          agentMode = "auto";
+          agentMode = "accept-edits";
           enableTerminalSandbox = true;
           toolPermission = "proceed-in-sandbox";
           allowNonWorkspaceAccess = false;

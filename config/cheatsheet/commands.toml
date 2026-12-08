@@ -139,7 +139,7 @@ example = "cd ~/workspace/nixos && nix flake metadata"
 tip = "Read-only check to inspect pinned input versions in flake.lock."
 
 # ==============================================================================
-# Git & GitHub
+# Git (Custom Aliases)
 # ==============================================================================
 
 [[entry]]
@@ -158,45 +158,10 @@ tip = "Pass '-n 20' to cap output or '--all' to inspect every branch."
 
 [[entry]]
 cat = "Git"
-cmd = "git add -p"
-desc = "Interactively stage specific diff hunks instead of whole files"
-example = "git add -p aspects/zsh.nix"
-tip = "In prompt: y=stage, n=skip, s=split smaller, q=quit."
-
-[[entry]]
-cat = "Git"
 cmd = "git unstage <file>"
 desc = "Remove a file from the staging area without discarding edits"
 example = "git unstage README.md"
 tip = "Custom git alias for 'restore --staged'."
-
-[[entry]]
-cat = "Git"
-cmd = "git diff"
-desc = "View unstaged changes side-by-side via delta"
-example = "git diff --staged"
-tip = "Delta adds syntax highlighting, line numbers, and 'n'/'N' file navigation."
-
-[[entry]]
-cat = "Git"
-cmd = "git switch -c <branch>"
-desc = "Create and switch to a new Git branch"
-example = "git switch -c feat/cheatsheet-preview"
-tip = "Safer and clearer than 'git checkout -b'; omit '-c' to switch to an existing branch."
-
-[[entry]]
-cat = "Git"
-cmd = "git restore <file>"
-desc = "Discard unstaged working-tree edits in a tracked file"
-example = "git restore config/mango/config.conf"
-tip = "Destructive for unstaged edits — inspect 'git diff' first before restoring."
-
-[[entry]]
-cat = "Git"
-cmd = 'git stash push -m "..."'
-desc = "Temporarily shelve uncommitted changes with a descriptive label"
-example = 'git stash push -m "wip: test nixos config"'
-tip = "Add '-u' to include untracked files; restore later with 'git stash pop'."
 
 [[entry]]
 cat = "Git"
@@ -205,234 +170,9 @@ desc = "Open lazygit interactive terminal UI for Git"
 example = "lg"
 tip = "Zsh alias for lazygit; use Space to stage, c to commit, and P/p to push/pull."
 
-[[entry]]
-cat = "Git"
-cmd = "gh pr create"
-desc = "Create a GitHub Pull Request interactively from the current branch"
-example = "gh pr create --fill"
-tip = "Use '--web' to open in browser or '--draft' to mark as work-in-progress."
-
-[[entry]]
-cat = "Git"
-cmd = "gh pr checkout <id>"
-desc = "Check out a teammate's or upstream Pull Request locally"
-example = "gh pr checkout 42"
-tip = "Fetches and switches to the PR branch automatically without manual remote setup."
-
-[[entry]]
-cat = "Git"
-cmd = "gh repo clone <org/repo>"
-desc = "Clone a GitHub repository via GitHub CLI (uses SSH protocol)"
-example = "gh repo clone elionhutnguyen/nixos"
-tip = "Respects 'git_protocol = ssh' configured in aspects/vcs.nix."
-
-[[entry]]
-cat = "Git"
-cmd = "ssh-keygen -t ed25519"
-desc = "Generate an Ed25519 SSH keypair for GitHub auth and commit signing"
-example = 'ssh-keygen -t ed25519 -C "elio.nhutnguyen@gmail.com"'
-tip = "Git signs commits with ~/.ssh/id_ed25519.pub; add it on GitHub as both Auth and Signing key."
-
 # ==============================================================================
-# Python & uv
+# Files (rclone Sync)
 # ==============================================================================
-
-[[entry]]
-cat = "Python"
-cmd = "uv init"
-desc = "Initialize a new Python project with pyproject.toml"
-example = "uv init my-project && cd my-project"
-tip = "Add '--app' or '--lib' depending on whether you are building a script or package."
-
-[[entry]]
-cat = "Python"
-cmd = "uv add <pkg>"
-desc = "Add a dependency to pyproject.toml and update uv.lock + .venv"
-example = "uv add pandas polars duckdb"
-tip = "Use '--dev' for test/lint dependencies like pytest."
-
-[[entry]]
-cat = "Python"
-cmd = "uv sync"
-desc = "Create or update isolated .venv from pyproject.toml and uv.lock"
-example = "uv sync"
-tip = "UV_PYTHON_PREFERENCE=only-managed + nix-ld lets prebuilt wheels work cleanly on NixOS."
-
-[[entry]]
-cat = "Python"
-cmd = "uv run <cmd>"
-desc = "Run a Python script or tool inside the project's managed .venv"
-example = "uv run python main.py"
-tip = "Automatically syncs the environment first; no manual 'source .venv/bin/activate' needed."
-
-[[entry]]
-cat = "Python"
-cmd = "uv run pytest -v"
-desc = "Run pytest test suite inside the project virtual environment"
-example = "uv run pytest -v -k test_pipeline"
-tip = "Use '-x' to stop on first failure and '--tb=short' for compact tracebacks."
-
-[[entry]]
-cat = "Python"
-cmd = "uvx <tool>"
-desc = "Run a Python CLI tool in an isolated ephemeral environment"
-example = "uvx ruff check ."
-tip = "Great for trying PyPI tools once without adding them to a project or NixOS."
-
-[[entry]]
-cat = "Python"
-cmd = "ruff check --fix ."
-desc = "Lint Python code and auto-fix safe issues with Ruff"
-example = "ruff check --fix ."
-tip = "Use '--diff' instead of '--fix' to preview fixes before writing."
-
-[[entry]]
-cat = "Python"
-cmd = "ruff format ."
-desc = "Format Python files deterministically with Ruff"
-example = "ruff format --check ."
-tip = "Neovim also runs ruff_format automatically on save."
-
-[[entry]]
-cat = "Python"
-cmd = "basedpyright"
-desc = "Run static type checking across Python files"
-example = "basedpyright src/"
-tip = "Pair with pyproject.toml [tool.basedpyright] for strict type-safety checks."
-
-# ==============================================================================
-# Data & SQL
-# ==============================================================================
-
-[[entry]]
-cat = "Data"
-cmd = "vd <file>"
-desc = "Explore CSV, TSV, JSON, Parquet, or SQLite tables in VisiData"
-example = "vd dataset.csv"
-tip = "Inside VisiData: Shift+F frequency table, '['/']' sort, 'q' quit."
-
-[[entry]]
-cat = "Data"
-cmd = "duckdb"
-desc = "Launch interactive DuckDB SQL shell to query CSV/Parquet files directly"
-example = "duckdb -c \"SELECT * FROM 'data.parquet' LIMIT 10;\""
-tip = "Reads local .csv and .parquet files directly with zero import step."
-
-[[entry]]
-cat = "Data"
-cmd = "duckdb -c"
-desc = "Convert between CSV and Parquet or run one-shot SQL from the shell"
-example = "duckdb -c \"COPY (SELECT * FROM 'input.csv') TO 'output.parquet' (FORMAT PARQUET);\""
-tip = "Reverse the filenames and format to export Parquet back to CSV."
-
-[[entry]]
-cat = "Data"
-cmd = "sqlite3 <db>"
-desc = "Open an interactive SQLite CLI session on a database file"
-example = "sqlite3 -box app.db"
-tip = "Use '-box' or '.mode box' inside SQLite for readable table borders."
-
-[[entry]]
-cat = "Data"
-cmd = 'sqlite3 <db> ".tables"'
-desc = "List tables or inspect schemas inside a SQLite database"
-example = 'sqlite3 app.db ".tables" && sqlite3 app.db ".schema"'
-tip = 'Pass a table name to ".schema <table>" to inspect a single CREATE TABLE.'
-
-# ==============================================================================
-# Files, Search & Transfer
-# ==============================================================================
-
-[[entry]]
-cat = "Files"
-cmd = "z <dir>"
-desc = "Jump quickly to a frequently visited directory via zoxide"
-example = "z nixos"
-tip = "Run 'zi' for an interactive fzf jump list ranked by frecency."
-
-[[entry]]
-cat = "Files"
-cmd = "rg <pattern>"
-desc = "Fast recursive text search across files with ripgrep"
-example = 'rg -n "mkOutOfStoreSymlink" ~/workspace/nixos'
-tip = "Respects .gitignore automatically; add '-uu' to include hidden and ignored files."
-
-[[entry]]
-cat = "Files"
-cmd = "rg -t py <pattern>"
-desc = "Search text filtered strictly to a specific file type (e.g. py, nix, lua)"
-example = 'rg -t py "def main"'
-tip = "Run 'rg --type-list' to view all supported language filters."
-
-[[entry]]
-cat = "Files"
-cmd = "fd <name>"
-desc = "Fast recursive filename search respecting .gitignore"
-example = "fd antigravity"
-tip = "Add '-H' to include hidden files or '-t d' to match directories only."
-
-[[entry]]
-cat = "Files"
-cmd = "fd -e <ext>"
-desc = "Find files matching a specific extension"
-example = "fd -e nix -e kdl"
-tip = "Combine with '-x' or '-X' to run commands on matches safely."
-
-[[entry]]
-cat = "Files"
-cmd = "bat <file>"
-desc = "Inspect files with syntax highlighting, Git diff markers, and paging"
-example = "bat aspects/cli-tools.nix"
-tip = "Use '-p' (plain) when copying output so line numbers and borders are omitted."
-
-[[entry]]
-cat = "Files"
-cmd = "glow <file.md>"
-desc = "Render Markdown files cleanly in the terminal with paging"
-example = "glow -p README.md"
-tip = "Also wired as Yazi's Markdown opener (press 'O' on .md files to pick Glow)."
-
-[[entry]]
-cat = "Files"
-cmd = "trash-put <path>"
-desc = "Move files or folders safely to the desktop Trash instead of rm"
-example = "trash-put /tmp/old-notes.md"
-tip = "Prefer trash-put over rm — deleted items stay recoverable via trash-restore."
-
-[[entry]]
-cat = "Files"
-cmd = "trash-list"
-desc = "List files currently stored in Trash with deletion timestamps"
-example = "trash-list | tail -n 20"
-tip = "Inspect paths before running trash-restore or trash-empty."
-
-[[entry]]
-cat = "Files"
-cmd = "trash-restore"
-desc = "Interactively restore a deleted file from Trash to its original path"
-example = "trash-restore"
-tip = "Run inside the original directory to filter matching trashed files."
-
-[[entry]]
-cat = "Files"
-cmd = "xh"
-desc = "Friendly, colorized HTTP client for testing APIs and downloading JSON"
-example = "xh GET https://httpbin.org/json"
-tip = "Use 'xh POST url key=val' for JSON bodies or 'xh -d url' to download files."
-
-[[entry]]
-cat = "Files"
-cmd = "tokei"
-desc = "Count lines of code, comments, and blanks grouped by language"
-example = "tokei ~/workspace/nixos"
-tip = "Respects .gitignore automatically; add '-f' to break down counts per file."
-
-[[entry]]
-cat = "Files"
-cmd = "rsync -avh --progress <src>/ <dst>/"
-desc = "Mirror or copy directories cleanly with progress and permissions"
-example = "rsync -avh --progress --dry-run ~/documents/ /mnt/usb/documents/"
-tip = "Trailing slash on <src>/ copies its contents; omit trailing slash to copy the folder itself."
 
 [[entry]]
 cat = "Files"
@@ -460,7 +200,7 @@ cat = "Files"
 cmd = "rclone bisync ~/gdsync gehrman:sync -P"
 desc = "2-way folder sync between ~/gdsync and gehrman:sync (pass --resync on first run)"
 example = "rclone bisync ~/gdsync gehrman:sync --dry-run -P"
-tip = "Pass '--resync' once to baseline a new pair; pair with '--dry-run' or launch 'rclone-ui' for a visual workflow."
+tip = "Pass '--resync' once to baseline a new pair; pair with '--dry-run' before syncing."
 
 # ==============================================================================
 # AI (Antigravity CLI)
@@ -565,82 +305,8 @@ example = "/btw What does nixfmt --check exit with on diff?"
 tip = "Keeps the primary conversation trajectory focused."
 
 # ==============================================================================
-# Academic Research
+# System (Host-Specific)
 # ==============================================================================
-
-[[entry]]
-cat = "Research"
-cmd = "sioyek <file.pdf>"
-desc = "Open PDF in Sioyek keyboard-driven academic reader"
-example = "sioyek ~/documents/paper.pdf"
-tip = "Press F8 to toggle Catppuccin Mocha dark reading mode while keeping figures readable."
-
-[[entry]]
-cat = "Research"
-cmd = "typst watch <file.typ>"
-desc = "Live-recompile a Typst manuscript or CV to PDF on every save"
-example = "typst watch manuscript.typ"
-tip = "Open the generated PDF in Sioyek alongside Neovim — Sioyek reloads automatically."
-
-[[entry]]
-cat = "Research"
-cmd = "typst compile <file.typ>"
-desc = "Compile a Typst document once to PDF"
-example = "typst compile cv.typ output/cv.pdf"
-tip = "Pass '--font-path' if using project-local custom fonts."
-
-[[entry]]
-cat = "Research"
-cmd = "jabref"
-desc = "Launch JabRef BibTeX/BibLaTeX reference manager"
-example = "jabref ~/documents/library.bib"
-tip = "Also launchable via Mod+D; exports .bib files directly consumable by Typst."
-
-# ==============================================================================
-# System & Diagnostics
-# ==============================================================================
-
-[[entry]]
-cat = "System"
-cmd = "atuin"
-desc = "Search or inspect encrypted local shell history database"
-example = "atuin search nh os"
-tip = "Bound to Ctrl+R in Zsh; Up/Down arrows remain prefix-filtered Zsh history."
-
-[[entry]]
-cat = "System"
-cmd = "f"
-desc = "Suggest and re-run a fix for your last mistyped shell command (pay-respects)"
-example = "f"
-tip = "Also triggered by Ctrl+X Ctrl+X; configured with --nocnf so nix-index handles missing commands."
-
-[[entry]]
-cat = "System"
-cmd = "tldr <cmd>"
-desc = "Show concise, example-first command cheatsheets via tealdeer"
-example = "tldr rsync"
-tip = "Much faster than full man pages; cache auto-updates periodically."
-
-[[entry]]
-cat = "System"
-cmd = "btop"
-desc = "Interactive terminal monitor for CPU, RAM, disks, and processes"
-example = "btop"
-tip = "Press '/' to filter processes, 'k' to kill/signal, and 'q' to quit."
-
-[[entry]]
-cat = "System"
-cmd = "nvtop"
-desc = "Live terminal monitor for NVIDIA and AMD GPU utilization, VRAM, and clocks"
-example = "nvtop"
-tip = "Check whether an app is actually offloading onto the NVIDIA GPU."
-
-[[entry]]
-cat = "System"
-cmd = "wiremix"
-desc = "Terminal PipeWire audio mixer for output devices, volumes, and streams"
-example = "wiremix"
-tip = "Quick keyboard control of per-app volume and default sink without opening GUI settings."
 
 [[entry]]
 cat = "System"
@@ -648,48 +314,6 @@ cmd = "nvidia-offload <cmd>"
 desc = "Launch an application on the discrete NVIDIA GPU via PRIME offload"
 example = "nvidia-offload glxinfo -B"
 tip = "Desktop apps stay on the AMD iGPU by default to save battery."
-
-[[entry]]
-cat = "System"
-cmd = "systemctl --user status <svc>"
-desc = "Inspect status of a user systemd service (e.g. dms, dsearch, udiskie)"
-example = "systemctl --user status dms"
-tip = "List all user units with 'systemctl --user list-units --type=service'."
-
-[[entry]]
-cat = "System"
-cmd = "journalctl -xeu <svc>"
-desc = "Inspect recent system service logs with full error context"
-example = "journalctl -xeu NetworkManager -n 50"
-tip = "Add '-f' to follow live logs in real time."
-
-[[entry]]
-cat = "System"
-cmd = "journalctl --user -xeu <svc>"
-desc = "Inspect logs for a user-level systemd service"
-example = "journalctl --user -xeu dms -n 50"
-tip = "Use '--since \"10 min ago\"' to filter recent crashes."
-
-[[entry]]
-cat = "System"
-cmd = "powerprofilesctl"
-desc = "Check or switch laptop power profile (power-saver, balanced, performance)"
-example = "powerprofilesctl get && powerprofilesctl set balanced"
-tip = "Battery charging is also capped at 80% via udev in aspects/power-management.nix."
-
-[[entry]]
-cat = "System"
-cmd = "lspci"
-desc = "List PCI hardware devices (GPUs, Wi-Fi card, NVMe controllers)"
-example = "lspci -nnk | rg -A3 -i 'vga|3d|network'"
-tip = "Flags '-nnk' show PCI IDs and which kernel driver is currently bound."
-
-[[entry]]
-cat = "System"
-cmd = "lsusb"
-desc = "List connected USB devices, hubs, and vendor/product IDs"
-example = "lsusb -t"
-tip = "Use '-t' for tree view with link speeds."
 
 [[entry]]
 cat = "System"

@@ -10,7 +10,7 @@ If you are new to NixOS, you only need four concepts to navigate everything here
 
 1. **Declarative System (`flake.nix` + `flake.lock`):**
    - Instead of running `apt install` and losing track of tweaks, your entire OS, desktop, apps, and terminal settings are described in `.nix` text files.
-   - `flake.lock` pins exact versions of `nixpkgs` (`nixos-unstable`), `home-manager`, `nix-index-database`, `den`, `flake-parts`, and `import-tree` so rebuilds behave predictably.
+   - `flake.lock` pins exact versions of `nixpkgs` (`nixos-unstable`), `home-manager`, `nix-index-database`, `dux-plugin-registry`, `den`, `flake-parts`, and `import-tree` so rebuilds behave predictably.
 2. **Automatic File Loading (`import-tree`):**
    - `flake.nix` automatically imports every `.nix` file inside `aspects/`, `hosts/`, and `users/`.
    - Files starting with `_` (like `hosts/elio-laptop/_hardware-configuration.nix`) are skipped by `import-tree` and imported manually where needed.
@@ -27,7 +27,7 @@ If you are new to NixOS, you only need four concepts to navigate everything here
 
 ```text
 nixos/
-├── flake.nix                         # Entry point: 6 flake inputs + auto-import of aspects/, hosts/, users/
+├── flake.nix                         # Entry point: 7 flake inputs + auto-import of aspects/, hosts/, users/
 ├── flake.lock                        # Pinned commits for reproducible builds
 ├── README.md                         # This guide
 ├── GEMINI.md                         # Project-level AI rules for ~/workspace/nixos
@@ -39,9 +39,8 @@ nixos/
 │   └── elio.nix                      # User entity: Git identity (`elionhutnguyen`) + 8 user aspects
 ├── config/                           # Live-symlinked dotfiles (changes apply without NixOS rebuild)
 │   ├── cheatsheet/                   # Live-editable catalogs -> ~/.config/cheatsheet
-│   │   ├── commands.toml             # Standard CLI commands (Nix, Git, Python, Data, Files, AI, Research, System)
+│   │   ├── commands.toml             # Repo- & host-specific CLI workflows (Nix, Git, rclone, AI, System)
 │   │   ├── custom-tools.toml         # Custom scripts & Zsh helpers (`ai`, `gpu-status`, `keys`, `gcm`, etc.)
-│   │   ├── official-tools.toml       # Inventory of official GUI & CLI tools declared across aspects/*.nix
 │   │   └── tui-keys.toml             # TUI & shell keybindings (tmux, LazyGit, Yazi, Sioyek, Satty, VisiData, Zsh)
 │   ├── gemini/GEMINI.md              # Global AI system instructions -> ~/.gemini/GEMINI.md
 │   ├── mango/config.conf             # MangoWM compositor layout, window rules & keybinds -> ~/.config/mango/config.conf
@@ -54,9 +53,9 @@ nixos/
     ├── nix-daemon.nix                # Unfree packages, flakes, nixpkgs registry, nix-ld, nh helper, weekly GC & store optimization
     ├── nvidia-prime.nix              # NVIDIA open driver, PRIME offload, VA-API, RTD3 power management & `gpu-status`
     ├── power-management.nix          # Power profiles, UPower & 80% battery charge limit
-    ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), LocalSend LAN sharing, rclone & rclone-ui, and /home/data permissions
+    ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), LocalSend LAN sharing, rclone, and /home/data permissions
     ├── locale.nix                    # Asia/Taipei timezone, en_GB/ja_JP/zh_TW locales & fcitx5 (VN/CN)
-    ├── desktop.nix                   # MangoWM compositor, Dux Shell (dux-shell, dux-greeter, dux-search), dconf, keyring, Ghostty, mpvpaper & grim/slurp/satty
+    ├── desktop.nix                   # MangoWM compositor, Dux Shell (dux-shell + dux-plugin-registry plugins, dux-greeter, dux-search), writable DMS JSON settings/schedule merge, dconf, keyring, Ghostty, mpvpaper & grim/slurp/satty
     ├── waydroid.nix                  # Waydroid Android container (waydroid-nftables) for mobile apps such as LINE
     ├── theming.nix                   # Fonts (Inter, JetBrainsMono Nerd Font + Noto/CJK), adw-gtk3/MoreWaita GTK, Bibata-Modern-Classic cursor & translucent Ghostty
     ├── media.nix                     # PipeWire audio, rtkit, mpv (Wayland + uosc + sponsorblock), wiremix, playerctl/playerctld, ffmpeg & losslesscut-bin (tenacity via `, tenacity`)
@@ -67,10 +66,10 @@ nixos/
     ├── vcs.nix                       # Git (SSH commit signing, delta diffs, zdiff3), SSH agent, GitHub CLI (`gh`), `lazygit` (`delta` + `Ctrl+G` `gcm`) & standalone `gcm`
     ├── python.nix                    # Python 3, uv, ruff, basedpyright, sqlite, duckdb, visidata & `UV_PYTHON_PREFERENCE=only-managed`
     ├── research.nix                  # Sioyek PDF reader (`F8` toggles Catppuccin Mocha dark reading), JabRef reference manager, Obsidian notes & Typst typesetting
-    ├── antigravity.nix               # Google Antigravity CLI (`agy`) & unified `ai` CLI (`check`/`instructions`/`pack`), live `GEMINI.md`, hooks (`hooks.json`), MCP (`nixos`, `context7`), sandbox & permissions
-    ├── firefox.nix                   # Hardened secondary Firefox (Brave default search, DoH, HTTPS-Only, strict tracking protection, AI/telemetry disabled)
-    ├── gui-apps.nix                  # Anki, Brave Origin, Materialgram, Varia, OnlyOffice & VS Code
-    └── xdg.nix                       # Keeps `~` clean (lowercase `documents`/`downloads`/`pictures`/`videos`/`gdsync` + Brave Origin default browser & deterministic MIME defaults)
+    ├── antigravity.nix               # Google Antigravity CLI (`agy`, `agentMode = "accept-edits"`) & unified `ai` CLI (`check --read-only`/`instructions`/`pack`), live `GEMINI.md`, hooks (`hooks.json`), MCP (`nixos`, `context7`), sandbox & permissions
+    ├── firefox.nix                   # Hardened secondary Firefox (Brave default search, DoH, HTTPS-Only, strict tracking protection, AI/telemetry disabled, Vimium C & uBlock Origin)
+    ├── gui-apps.nix                  # Anki, Brave Origin, Materialgram, OnlyOffice & VS Code
+    └── xdg.nix                       # Keeps `~` clean (lowercase `documents`/`downloads`/`pictures`/`videos`/`gdsync` + Brave Origin & `nvim-ghostty` default openers)
 ```
 
 ---
@@ -164,11 +163,11 @@ gcm
 ### Browsers, Networking, Wi-Fi Hotspot & LAN File Sharing
 - **Browsers (`aspects/gui-apps.nix`, `aspects/xdg.nix`, `aspects/firefox.nix`):**
   - **Brave Origin** (`brave-origin.desktop`) is the default XDG web browser, configured with `--disable-accelerated-video-encode` for Wayland/hybrid-GPU stability.
-  - **Firefox** is kept as a hardened secondary browser with enterprise policies: Brave as default search engine, strict tracking protection, HTTPS-Only, DNS-over-HTTPS (Cloudflare), Post-Quantum key agreement, telemetry/AI disabled, and automatic cache + form-data cleanup on shutdown (history, cookies, and sessions are preserved).
+  - **Firefox** is kept as a hardened secondary browser with enterprise policies: Brave as default search engine, strict tracking protection, HTTPS-Only, DNS-over-HTTPS (Cloudflare), Post-Quantum key agreement, telemetry/AI disabled, force-installed **Vimium C** + **uBlock Origin**, and automatic cache + form-data cleanup on shutdown (history, cookies, and sessions are preserved).
 - **Wi-Fi Hotspot Ready (`aspects/system.nix`):** Firewall ports **53 (TCP/UDP)** and **67 (UDP)** are pre-opened so NetworkManager's built-in Wi-Fi hotspot (`dnsmasq` DNS + DHCP) works out of the box without clients hanging on "Obtaining IP address".
 - **Privacy-Respecting DNS (`aspects/system.nix`):** `systemd-resolved` uses **Cloudflare (`1.1.1.1`)** and **Quad9 (`9.9.9.9`)** as fallback resolvers with opportunistic DNS-over-TLS.
 - **LocalSend (`aspects/storage.nix`):** Installed system-wide with firewall port **53317** automatically opened (`openFirewall = true`) for fast, offline LAN file transfers with phones/tablets/other laptops.
-- **Downloads (`aspects/gui-apps.nix`, `aspects/cli-tools.nix`, `aspects/zsh.nix`):** **Varia** provides a desktop `aria2` download manager GUI, while `dl <url>` offers fast multi-connection CLI downloads via `aria2c`.
+- **Downloads (`aspects/cli-tools.nix`, `aspects/zsh.nix`):** `dl <url>` offers fast multi-connection CLI downloads via `aria2c`.
 - **Gaming (`aspects/gaming.nix`):** Includes `faugus-launcher`, `gamescope`, and `steam-run` (intentionally without `gamemode` so it never conflicts with `ananicy-cpp` or `power-profiles-daemon`).
 
 ### Adding or Removing Software
@@ -197,13 +196,13 @@ gcm
 3. **Antigravity (`agy`) Authentication, Rules, Hooks & MCP (`aspects/antigravity.nix`):**
    - Uses `mutableSettings = true` so your Google AI Pro OAuth session can persist inside `~/.gemini/antigravity-cli/settings.json` while keeping Global `GEMINI.md` (`config/gemini/GEMINI.md` -> `~/.gemini/GEMINI.md`) live-symlinked (paired with per-project `GEMINI.md` files like `./GEMINI.md`).
    - Enables desktop notifications, grouped conversation picker, `nvim` editor, terminal cursor, and custom `statusLine` + window `title` scripts, plus declarative lifecycle hooks (`~/.gemini/config/hooks.json` guarding sensitive files on `read/write/edit` and dangerous `run_command` subcommands on `PreToolUse`, and `cwd`-aware auto-formatting for `.nix`/`.py`/`.lua`/`.sh` on `PostToolUse`) and MCP servers (`nixos` via `uvx mcp-nixos`, `context7`).
-   - Tool permissions (`allow`/`deny`/`ask`) and terminal sandboxing are managed declaratively in `aspects/antigravity.nix`: read-only Nix inspection (`nix eval`, `nix flake show`, `nix flake metadata`) and linters are allowed; system builds/switches/updates (`nh`, `nixos-rebuild`, `nix build`/`run`/`develop`/`shell`, `nix flake check`/`update`/`lock`) prompt via `ask`; imperative/global pollution (`nix-env`, `nix profile`, `nix-collect-garbage`, `uv tool install`, `uv pip`) and sensitive paths (using **absolute paths** like `/home/data` so the sandbox initializes cleanly) are denied.
-   - **`ai check` first-time setup (`Mod+Alt+1..4`):** Store your API keys in `~/.config/ai/env` (or legacy `~/.config/checkai/env`, `chmod 600`; both guarded against `agy` reads), enable OpenRouter's free-endpoint privacy toggle in your OpenRouter account settings if using `ai check fast`, and run `agy models` to verify available Sonnet/Opus model IDs for `AGY_SONNET_MODEL` / `AGY_OPUS_MODEL`.
+   - Tool permissions (`allow`/`deny`/`ask`), `agentMode = "accept-edits"`, and terminal sandboxing are managed declaratively in `aspects/antigravity.nix`: strictly read-only system paths, `/tmp` writes, read-only Nix inspection (`nix eval`, `nix flake show`, `nix flake metadata`), and static linters/formatters are allowed; system builds/switches/updates (`nh`, `nixos-rebuild`, `nix build`/`run`/`develop`/`shell`, `nix flake check`/`update`/`lock`) and `PreToolUse` hooks (`uv sync`/`add`/`run`, `nix eval`/`flake show`/`flake metadata` without `--offline` + `--no-write-lock-file`) prompt via `ask`; imperative/global pollution (`nix-env`, `nix profile`, `nix-collect-garbage`, `uv tool install`, `uv pip`) and sensitive paths (using **absolute paths** like `/home/data` so the sandbox initializes cleanly) are denied.
+   - **`ai check` (`Mod+Alt+1..4`) & `gcm`:** `ai check fast` (`Mod+Alt+1`) opens Claude Web immediately; `ai check` / `ai check deep` (`Mod+Alt+2`) runs `agy --read-only` with `AGY_OPUS_MODEL` (`claude-opus-5-5-medium`) + `AGY_EFFORT="medium"` (optionally overridable in `~/.config/ai/env` or legacy `~/.config/checkai/env`, `chmod 600`; both guarded against `agy` reads), and `gcm` likewise runs `agy --read-only`. `agy models` lists available model IDs.
 4. **Input Methods (`fcitx5`):**
    - Configured in `aspects/locale.nix` with `fcitx5-bamboo` (Vietnamese) and `fcitx5-chinese-addons` (Traditional/Simplified Chinese), auto-started via systemd XDG autostart under MangoWM. Run `fcitx5-configtool` in terminal if you want to adjust input-switching hotkeys.
 5. **MangoWM Layouts (`Mod+Alt+Space`), DMS Setup & Waydroid First-Time Init:**
    - Inside MangoWM, press `Mod+Alt+Space` to cycle active layouts (`scroller`, `tile`, `dwindle`, `monocle`), and run `mango -c ~/.config/mango/config.conf -p` to syntax-check `config.conf`.
-   - Configure DMS Night Light (Taipei 25.03 / 121.56, 07:00–19:00, 6500K→4000K), `Inter` font, Catppuccin theme, and `dms-mpvpaper` live wallpaper (`auto-pause` + `hwdec=auto-safe`) once in the DMS GUI; `dux-greeter` automatically syncs them via `configHome = "/home/elio"`.
+   - DMS fonts (`Inter` / `JetBrainsMono Nerd Font`), DankBar + `mangoWmLayoutManager` / `intervalCommand` (`iGPU` + `dGPU`) plugins, and the `07:00`/`20:00` auto light/dark + night mode schedule are declaratively merged into writable DMS JSON configs on `nh os switch`; `dux-greeter` automatically syncs them via `configHome = "/home/elio"`.
    - After your first `nh os switch` with `aspects/waydroid.nix`, run `sudo waydroid init` once before launching `waydroid show-full-ui`.
 6. **Home Manager `.backup` File Collisions (`aspects/defaults.nix`):**
    - `home-manager.backupFileExtension = "backup"` safely renames existing unmanaged dotfiles to `<file>.backup` instead of aborting on first switch.

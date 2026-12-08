@@ -70,6 +70,7 @@ _: {
           printf '%s\n' "Generating commit message with agy ($model)..." >&2
           msg=$(
             cd /var/empty && agy \
+              --read-only \
               --model "$model" \
               --disable-slash-commands \
               --output-format text \

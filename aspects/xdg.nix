@@ -12,12 +12,25 @@ _: {
         xdg = {
           enable = true;
           configFile."mimeapps.list".force = true;
-          desktopEntries.yazi-ghostty = {
-            name = "Yazi (Ghostty)";
-            exec = "ghostty -e yazi %f";
-            terminal = false;
-            noDisplay = true;
-            mimeType = [ "inode/directory" ];
+          desktopEntries = {
+            yazi-ghostty = {
+              name = "Yazi (Ghostty)";
+              exec = "ghostty -e yazi %f";
+              terminal = false;
+              noDisplay = true;
+              mimeType = [ "inode/directory" ];
+            };
+            nvim-ghostty = {
+              name = "Neovim (Ghostty)";
+              exec = "ghostty -e nvim %f";
+              terminal = false;
+              noDisplay = true;
+              mimeType = [
+                "text/plain"
+                "text/markdown"
+                "application/json"
+              ];
+            };
           };
           mimeApps = {
             enable = true;
@@ -72,7 +85,7 @@ _: {
                 "text/rtf"
                 "text/csv"
               ]
-              // mkAssoc "code.desktop" [
+              // mkAssoc "nvim-ghostty.desktop" [
                 "text/plain"
                 "text/markdown"
                 "application/json"
@@ -93,6 +106,9 @@ _: {
                 "application/rtf"
                 "text/rtf"
                 "text/csv"
+                "text/plain"
+                "text/markdown"
+                "application/json"
               ];
           };
           userDirs = {
@@ -142,6 +158,8 @@ _: {
           "d %h/gdsync 0755 - - - -"
           "d %h/.local/share/xdg-unused 0700 - - - -"
           "d %h/.cache/nv 0755 - - - -"
+          "d %h/.config/mango/dms 0755 - - - -"
+          "f %h/.config/mango/dms/colors.conf 0644 - - - -"
         ];
       };
   };

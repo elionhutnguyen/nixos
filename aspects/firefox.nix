@@ -10,6 +10,17 @@ _: {
         DisableSystemAddonUpdate = true;
         DisableProfileRefresh = true;
 
+        ExtensionSettings = {
+          "vimium-c@gdh1995.cn" = {
+            install_url = "https://addons.mozilla.org/firefox/downloads/latest/vimium-c/latest.xpi";
+            installation_mode = "force_installed";
+          };
+          "uBlock0@raymondhill.net" = {
+            install_url = "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi";
+            installation_mode = "force_installed";
+          };
+        };
+
         DisableTelemetry = true;
         DisableFirefoxStudies = true;
         DisablePocket = true;

@@ -10,7 +10,6 @@ _: {
           commandLineArgs = "--disable-accelerated-video-encode";
         })
         pkgs.materialgram
-        pkgs.varia
       ];
 
       programs = {

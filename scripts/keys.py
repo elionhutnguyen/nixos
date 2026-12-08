@@ -10,7 +10,6 @@ CHEATSHEET_DIRS = [
 TOML_ORDER = [
     "commands.toml",
     "custom-tools.toml",
-    "official-tools.toml",
     "tui-keys.toml",
 ]
 
@@ -88,6 +87,11 @@ def _format_mango_key(mods, key):
         "bracketleft": "[",
         "bracketright": "]",
         "Return": "Enter",
+        "comma": ",",
+        "period": ".",
+        "BackSpace": "Backspace",
+        "Escape": "Esc",
+        "Print": "Print",
     }
     parts = [
         mod_map.get(m.strip().upper(), m.strip())
