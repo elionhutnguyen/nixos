@@ -64,6 +64,16 @@ _: {
             "git": {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"},
             "uv": {"--directory", "--project", "--config-file", "--cache-dir", "--python"},
             "gh": {"-R", "--repo", "--hostname"},
+            "nix": {"--arg", "--argstr", "--override-input", "-I", "--inputs-from", "--eval-store", "--store"},
+        }
+        TWO_VALUE_FLAGS = {
+            "nix": {"--option"},
+        }
+        REQUIRED_NIX_FLAGS = {
+            "--offline",
+            "--no-write-lock-file",
+            "--no-update-lock-file",
+            "--no-allow-import-from-derivation",
         }
 
 
@@ -121,6 +131,7 @@ _: {
 
         def positional_args(prog, rest):
             vflags = VALUE_FLAGS.get(prog, set())
+            two_vflags = TWO_VALUE_FLAGS.get(prog, set())
             pos = []
             i = 0
             after_dd = False
@@ -130,6 +141,9 @@ _: {
                     if tok == "--":
                         after_dd = True
                         i += 1
+                        continue
+                    if tok in two_vflags:
+                        i += 3
                         continue
                     if tok in vflags:
                         i += 2
@@ -171,6 +185,10 @@ _: {
                 rest = seg[idx + 1 :]
                 pos = positional_args(prog, rest)
 
+                if prog in {"rm", "sudo", "nix-env", "nix-collect-garbage"}:
+                    return "deny", f"Blocked dangerous/imperative command: {prog}"
+                if prog == "nix" and pos[:1] == ["profile"]:
+                    return "deny", "Blocked imperative nix profile command"
                 if prog == "uv" and (pos[:1] == ["pip"] or pos[:2] == ["tool", "install"]):
                     return "deny", f"Blocked global/imperative uv command: uv {' '.join(pos[:2])}"
                 if prog == "gh" and pos[:2] == ["auth", "token"]:
@@ -197,9 +215,10 @@ _: {
                         ask_reason = ask_reason or f"Confirm uv {pos[0]}"
                 elif prog == "nix":
                     if pos[:1] == ["eval"] or pos[:2] in (["flake", "show"], ["flake", "metadata"]):
-                        if "--offline" not in rest or "--no-write-lock-file" not in rest:
+                        missing = sorted(REQUIRED_NIX_FLAGS - set(rest))
+                        if missing:
                             subcmd = " ".join(pos[:2]) if pos[:1] == ["flake"] else pos[0]
-                            ask_reason = ask_reason or f"Confirm nix {subcmd} without --offline and --no-write-lock-file"
+                            ask_reason = ask_reason or f"Confirm nix {subcmd} missing required flags: {' '.join(missing)}"
 
             if ask_reason:
                 return "force_ask", ask_reason
@@ -358,6 +377,7 @@ _: {
         runtimeInputs = with pkgs; [
           repomix
           fd
+          fzf
           python3
           wl-clipboard
           util-linux
@@ -375,8 +395,8 @@ _: {
           Unified AI workflow CLI.
 
           Subcommands:
-            check [fast|deep|opus|send|back] [target]
-                                     Cross-model clipboard verifier for AI drafts (default: deep)
+            check [add|clear|edit|fast|deep|opus|send|back] [args...]
+                                     Multi-source compose/edit & cross-model verifier (default: deep)
             instructions [-p|--print] [global|project|dir|file]...
                                      Combine GEMINI.md / Markdown instructions and copy
             pack [-f|--file] [path...] [-- repomix-flags...]
@@ -389,19 +409,24 @@ _: {
 
           usage_check() {
             cat <<'EOF'
-          Usage: ai check [fast|deep|opus|send|back] [target]
+          Usage: ai check <subcommand> [options] [path...]
 
-          Cross-model clipboard verifier for AI drafts (defaults to Claude Opus medium with Claude Web fallback).
+          Multi-source compose/edit & cross-model verifier (defaults to deep: agy Claude Opus medium).
 
           Subcommands:
-            fast                     Copy audit prompt and open Claude Web immediately
-            deep                     Audit clipboard via agy Claude Opus medium (default; fallback: Claude Web)
-            opus                     Alias for deep (agy Claude Opus medium; fallback: Claude Web)
-            send [claude|gpt|ds|pplx]
+            add [path...]            Stage clipboard (0 args), stdin ('-'), files, or packed dirs to stage.md
+            clear                    Clear the staged sources buffer (stage.md)
+            edit [target]            Edit staged/clipboard draft in $EDITOR, then pick or run target
+            fast [-e] [-c] [path...] Copy audit prompt and open Claude Web
+            deep [-e] [-c] [path...] Audit via agy Claude Opus medium (default; fallback: Claude Web)
+            opus [-e] [-c] [path...] Alias for deep
+            send [claude|gpt|ds|pplx] [-e] [-c] [path...]
                                      Copy audit prompt and open target web chat (default: claude)
-            back                     Wrap reviewer reply on clipboard in reconciliation prompt
+            back [-e]                Wrap reviewer reply on clipboard in reconciliation prompt
 
           Options:
+            -e, --edit               Open combined draft in ''${EDITOR:-nvim} before sending
+            -c, --clip               Include current clipboard alongside staged/path sources
             -h, --help               Show this help message
           EOF
           }
@@ -436,22 +461,33 @@ _: {
           cmd_check() {
             umask 077
 
-            local ACTION="''${1:-deep}"
-            local TARGET="''${2:-}"
-
-            case "$ACTION" in
-              -h|--help)
-                usage_check
-                exit 0
-                ;;
-              fast|deep|opus|send|back)
-                ;;
-              *)
-                printf 'ai check: unknown subcommand: %s\n' "$ACTION" >&2
-                usage_check >&2
-                exit 1
-                ;;
-            esac
+            local ACTION="deep"
+            local TARGET=""
+            if [[ $# -gt 0 ]]; then
+              case "$1" in
+                -h|--help)
+                  usage_check
+                  exit 0
+                  ;;
+                add|clear|edit|fast|deep|opus|send|back)
+                  ACTION="$1"
+                  shift
+                  ;;
+                -e|--edit|-c|--clip)
+                  ACTION="deep"
+                  ;;
+                -*)
+                  printf 'ai check: unknown option: %s\n' "$1" >&2
+                  usage_check >&2
+                  exit 1
+                  ;;
+                *)
+                  printf 'ai check: unknown subcommand: %s\n' "$1" >&2
+                  usage_check >&2
+                  exit 1
+                  ;;
+              esac
+            fi
 
             local CONFIG_BASE="''${XDG_CONFIG_HOME:-$HOME/.config}"
             local CONFIG_FILE="$CONFIG_BASE/ai/env"
@@ -468,6 +504,7 @@ _: {
 
             local LOG_DIR="''${XDG_RUNTIME_DIR:-/tmp}/ai-''${UID}"
             local WORK_DIR="$LOG_DIR/agy_sandbox"
+            local STAGE_FILE="$LOG_DIR/stage.md"
             mkdir -p "$LOG_DIR" "$WORK_DIR"
             chmod 700 "$LOG_DIR" "$WORK_DIR"
 
@@ -476,11 +513,22 @@ _: {
               printf '[ai check] %s\n' "$1" >&2
             }
 
-            exec 9>"$LOG_DIR/check.lock"
-            if ! flock -n 9; then
-              notify "Already running — ignoring duplicate trigger."
-              exit 0
-            fi
+            acquire_stage_lock() {
+              exec 8>"$LOG_DIR/stage.lock"
+              flock -w 5 8
+            }
+
+            release_stage_lock() {
+              exec 8>&- || true
+            }
+
+            acquire_check_lock() {
+              exec 9>"$LOG_DIR/check.lock"
+              if ! flock -n 9; then
+                notify "Already running — ignoring duplicate trigger."
+                exit 0
+              fi
+            }
 
             clip_get() {
               wl-paste -n --type text 2>/dev/null || true
@@ -557,19 +605,60 @@ _: {
               notify "''${reason} — audit prompt copied & opened Claude Web."
             }
 
-            read_and_guard_draft() {
-              local draft
-              draft=$(clip_get)
-              if [[ -z "''${draft//[[:space:]]/}" ]]; then
-                notify "Clipboard is empty — copy a draft first."
+            format_source_block() {
+              local idx="$1"
+              local label="$2"
+              local content="$3"
+              printf '## Source %d: %s\n\n%s\n' "$idx" "$label" "$content"
+            }
+
+            read_source_arg() {
+              local src="$1"
+              local tmp
+              if [[ "$src" == "-" ]]; then
+                cat
+              elif [[ -f "$src" ]]; then
+                cat -- "$src"
+              elif [[ -d "$src" ]]; then
+                tmp=$(mktemp "$LOG_DIR/repomix.XXXXXX.md")
+                fd --hidden --exclude .git --type f --absolute-path . "$src" | sort -u | repomix --stdin --output "$tmp" >/dev/null
+                cat -- "$tmp"
+                rm -f -- "$tmp"
+              else
+                printf 'ai check: path not found: %s\n' "$src" >&2
                 exit 1
               fi
-              if contains_secrets "$draft"; then
-                notify "ABORTED: Possible secret/API key/private key detected in clipboard."
-                exit 1
+            }
+
+            edit_in_nvim() {
+              local initial="$1"
+              local hint="$2"
+              local edit_file="$LOG_DIR/edit_draft.md"
+              {
+                printf '<!-- %s -->\n' "$hint"
+                printf '<!-- :wq to continue | :cq or empty buffer to abort -->\n'
+                printf '<!-- -->\n'
+                printf '%s\n' "$initial"
+              } > "$edit_file"
+
+              if ! "''${EDITOR:-nvim}" "$edit_file"; then
+                notify "Edit aborted (:cq) — staged sources preserved."
+                exit 0
               fi
-              printf '%s\n' "$draft" > "$LOG_DIR/01_draft.md"
-              printf '%s' "$draft"
+
+              local cleaned
+              cleaned=$(sed -e '/^<!--.*-->$/d' "$edit_file")
+              if [[ -z "''${cleaned//[[:space:]]/}" ]]; then
+                notify "Empty buffer — aborted (staged sources preserved)."
+                exit 0
+              fi
+              printf '%s' "$cleaned"
+            }
+
+            clear_stage_file() {
+              acquire_stage_lock
+              : > "$STAGE_FILE"
+              release_stage_lock
             }
 
             run_agy() {
@@ -577,54 +666,259 @@ _: {
               local label="$2"
               local prompt="$3"
               local reply
-              if reply=$(cd "$WORK_DIR" && agy     --sandbox --settings '{"allowNonWorkspaceAccess":false,"permissions":{"deny":["read_file(*)","write_file(*)","command(*)","read_url(*)","execute_url(*)","download_url(*)"]}}' --model "$model" --effort "$AGY_EFFORT" --disable-slash-commands --output-format text --print-timeout 90s -p="$prompt" 2>>"$LOG_DIR/last_error.log") && [[ -n "''${reply//[[:space:]]/}" ]]; then
+              if reply=$(cd "$WORK_DIR" && agy --sandbox --settings '{"allowNonWorkspaceAccess":false,"permissions":{"deny":["read_file(*)","write_file(*)","command(*)","read_url(*)","execute_url(*)","download_url(*)"]}}' --model "$model" --effort "$AGY_EFFORT" --disable-slash-commands --output-format text --print-timeout 90s -p="$prompt" 2>>"$LOG_DIR/last_error.log") && [[ -n "''${reply//[[:space:]]/}" ]]; then
                 handle_result "$label" "$reply"
                 return 0
               fi
               return 1
             }
 
-            local draft prompt target url audit reconciled
-            case "$ACTION" in
-              fast)
-                draft=$(read_and_guard_draft)
-                prompt=$(build_audit_prompt "$draft")
-                clip_set "$prompt"
-                nohup xdg-open "https://claude.ai/new" </dev/null >/dev/null 2>&1 &
-                notify "Audit prompt copied & opened Claude Web."
-                ;;
-              deep|opus)
-                draft=$(read_and_guard_draft)
-                prompt=$(build_audit_prompt "$draft")
-                notify "Auditing via agy ($AGY_OPUS_MODEL, $AGY_EFFORT)..."
-                if run_agy "$AGY_OPUS_MODEL" "agy $AGY_OPUS_MODEL ($AGY_EFFORT)" "$prompt"; then
-                  exit 0
+            send_draft() {
+              local mode="$1"
+              local target="$2"
+              local draft="$3"
+              local used_stage="$4"
+
+              if [[ -z "''${draft//[[:space:]]/}" ]]; then
+                notify "Draft is empty — copy text, stage with 'ai check add', or pass a path."
+                exit 1
+              fi
+
+              acquire_check_lock
+              if contains_secrets "$draft"; then
+                notify "ABORTED: Possible secret/API key/private key detected."
+                exit 1
+              fi
+              printf '%s\n' "$draft" > "$LOG_DIR/01_draft.md"
+
+              local prompt url
+              prompt=$(build_audit_prompt "$draft")
+              case "$mode" in
+                fast)
+                  clip_set "$prompt"
+                  nohup xdg-open "https://claude.ai/new" </dev/null >/dev/null 2>&1 &
+                  notify "Audit prompt copied & opened Claude Web."
+                  ;;
+                deep|opus)
+                  notify "Auditing via agy ($AGY_OPUS_MODEL, $AGY_EFFORT)..."
+                  if ! run_agy "$AGY_OPUS_MODEL" "agy $AGY_OPUS_MODEL ($AGY_EFFORT)" "$prompt"; then
+                    fallback_claude_web "$prompt" "agy ($AGY_OPUS_MODEL, $AGY_EFFORT) failed"
+                  fi
+                  ;;
+                send)
+                  target="''${target:-claude}"
+                  case "$target" in
+                    claude) url="https://claude.ai/new" ;;
+                    gpt|chatgpt) url="https://chatgpt.com/?temporary-chat=true" ;;
+                    ds|deepseek) url="https://chat.deepseek.com/" ;;
+                    pplx|perplexity) url="https://www.perplexity.ai/" ;;
+                    *)
+                      printf 'ai check send: unknown target: %s (expected claude|gpt|ds|pplx)\n' "$target" >&2
+                      exit 1
+                      ;;
+                  esac
+                  clip_set "$prompt"
+                  nohup xdg-open "$url" </dev/null >/dev/null 2>&1 &
+                  notify "Audit prompt copied & opened $target."
+                  ;;
+              esac
+
+              if [[ "$used_stage" -eq 1 ]]; then
+                clear_stage_file
+              fi
+            }
+
+            compose_draft() {
+              local edit_flag="$1"
+              local clip_flag="$2"
+              shift 2
+              local paths=("$@")
+
+              local used_stage=0
+              local parts=()
+              local src_idx=1
+              local staged=""
+
+              if [[ -s "$STAGE_FILE" ]]; then
+                acquire_stage_lock
+                staged=$(cat -- "$STAGE_FILE")
+                release_stage_lock
+                if [[ -n "''${staged//[[:space:]]/}" ]]; then
+                  used_stage=1
+                  parts+=("$staged")
+                  src_idx=$(( $(grep -c '^## Source ' <<< "$staged" || true) + 1 ))
                 fi
-                fallback_claude_web "$prompt" "agy ($AGY_OPUS_MODEL, $AGY_EFFORT) failed"
-                ;;
-              send)
-                target="''${TARGET:-claude}"
-                case "$target" in
-                  claude) url="https://claude.ai/new" ;;
-                  gpt|chatgpt) url="https://chatgpt.com/?temporary-chat=true" ;;
-                  ds|deepseek) url="https://chat.deepseek.com/" ;;
-                  pplx|perplexity) url="https://www.perplexity.ai/" ;;
-                  *)
-                    printf 'ai check send: unknown target: %s (expected claude|gpt|ds|pplx)\n' "$target" >&2
+              fi
+
+              local p content label
+              for p in "''${paths[@]}"; do
+                content=$(read_source_arg "$p")
+                label=$([[ "$p" == "-" ]] && printf 'stdin' || printf '%s' "$p")
+                parts+=("$(format_source_block "$src_idx" "$label" "$content")")
+                src_idx=$((src_idx + 1))
+              done
+
+              if [[ "$clip_flag" -eq 1 || ( "$used_stage" -eq 0 && ''${#paths[@]} -eq 0 ) ]]; then
+                local clip
+                clip=$(clip_get)
+                if [[ -n "''${clip//[[:space:]]/}" ]]; then
+                  if [[ "$used_stage" -eq 0 && ''${#paths[@]} -eq 0 ]]; then
+                    parts+=("$clip")
+                  else
+                    parts+=("$(format_source_block "$src_idx" "clipboard" "$clip")")
+                  fi
+                fi
+              fi
+
+              local draft=""
+              if [[ ''${#parts[@]} -gt 0 ]]; then
+                draft=$(printf '%s\n' "''${parts[@]}")
+              fi
+
+              if [[ -z "''${draft//[[:space:]]/}" ]]; then
+                notify "Clipboard & stage buffer are empty — copy a draft, run 'ai check add', or pass paths."
+                exit 1
+              fi
+
+              if [[ "$edit_flag" -eq 1 ]]; then
+                draft=$(edit_in_nvim "$draft" "ai check: edit/combine sources below")
+              fi
+
+              COMPOSE_USED_STAGE="$used_stage"
+              COMPOSE_DRAFT="$draft"
+            }
+
+            case "$ACTION" in
+              add)
+                local add_paths=("$@")
+                local count_before=0
+                local new_blocks=()
+                acquire_stage_lock
+                if [[ -s "$STAGE_FILE" ]]; then
+                  count_before=$(grep -c '^## Source ' "$STAGE_FILE" || true)
+                fi
+                local idx=$((count_before + 1))
+                if [[ ''${#add_paths[@]} -eq 0 ]]; then
+                  local clip
+                  clip=$(clip_get)
+                  if [[ -z "''${clip//[[:space:]]/}" ]]; then
+                    release_stage_lock
+                    notify "Clipboard is empty — nothing staged."
                     exit 1
-                    ;;
-                esac
-                draft=$(read_and_guard_draft)
-                prompt=$(build_audit_prompt "$draft")
-                clip_set "$prompt"
-                nohup xdg-open "$url" </dev/null >/dev/null 2>&1 &
-                notify "Audit prompt copied & opened $target."
+                  fi
+                  new_blocks+=("$(format_source_block "$idx" "clipboard" "$clip")")
+                else
+                  local p content label
+                  for p in "''${add_paths[@]}"; do
+                    content=$(read_source_arg "$p")
+                    label=$([[ "$p" == "-" ]] && printf 'stdin' || printf '%s' "$p")
+                    new_blocks+=("$(format_source_block "$idx" "$label" "$content")")
+                    idx=$((idx + 1))
+                  done
+                fi
+                printf '%s\n' "''${new_blocks[@]}" >> "$STAGE_FILE"
+                local total_count size_kb
+                total_count=$(grep -c '^## Source ' "$STAGE_FILE" || true)
+                size_kb=$(awk -v b="$(wc -c < "$STAGE_FILE")" 'BEGIN { printf "%.1f", b/1024 }')
+                release_stage_lock
+                notify "Staged ''${total_count} source(s) (''${size_kb} KB) in stage.md"
+                ;;
+              clear)
+                clear_stage_file
+                notify "Cleared staged sources (stage.md)."
+                ;;
+              edit)
+                local edit_mode=""
+                local edit_target=""
+                if [[ $# -gt 0 ]]; then
+                  case "$1" in
+                    fast|deep|opus)
+                      edit_mode="$1"
+                      shift
+                      ;;
+                    send)
+                      edit_mode="send"
+                      shift
+                      if [[ $# -gt 0 && "$1" != -* ]]; then
+                        edit_target="$1"
+                        shift
+                      fi
+                      ;;
+                  esac
+                fi
+                local clip_flag=0
+                local paths=()
+                while [[ $# -gt 0 ]]; do
+                  case "$1" in
+                    -h|--help) usage_check; exit 0 ;;
+                    -c|--clip) clip_flag=1; shift ;;
+                    --) shift; paths+=("$@"); break ;;
+                    -*) printf 'ai check edit: unknown option: %s\n' "$1" >&2; exit 1 ;;
+                    *) paths+=("$1"); shift ;;
+                  esac
+                done
+                local COMPOSE_USED_STAGE=0
+                local COMPOSE_DRAFT=""
+                compose_draft 1 "$clip_flag" "''${paths[@]}"
+                if [[ -z "$edit_mode" ]]; then
+                  local pick
+                  pick=$(printf '%s\n' \
+                    $'fast\tClaude Web (fast)' \
+                    $'deep\tagy Claude Opus medium (deep)' \
+                    $'pplx\tPerplexity (pplx)' \
+                    $'gpt\tChatGPT temporary (gpt)' \
+                    $'ds\tDeepSeek (ds)' \
+                    $'cancel\tCancel (keep stage)' |
+                    fzf --delimiter=$'\t' --with-nth=2 --layout=reverse --border=rounded --height=40% --prompt="Send Target > " |
+                    cut -f1 || true)
+                  case "$pick" in
+                    fast|deep) edit_mode="$pick" ;;
+                    pplx|gpt|ds) edit_mode="send"; edit_target="$pick" ;;
+                    *) notify "Cancelled — staged sources preserved."; exit 0 ;;
+                  esac
+                fi
+                send_draft "$edit_mode" "$edit_target" "$COMPOSE_DRAFT" "$COMPOSE_USED_STAGE"
+                ;;
+              fast|deep|opus|send)
+                if [[ "$ACTION" == "send" && $# -gt 0 && "$1" != -* && ! -e "$1" ]]; then
+                  TARGET="$1"
+                  shift
+                fi
+                local edit_flag=0
+                local clip_flag=0
+                local paths=()
+                while [[ $# -gt 0 ]]; do
+                  case "$1" in
+                    -h|--help) usage_check; exit 0 ;;
+                    -e|--edit) edit_flag=1; shift ;;
+                    -c|--clip) clip_flag=1; shift ;;
+                    --) shift; paths+=("$@"); break ;;
+                    -*) printf 'ai check %s: unknown option: %s\n' "$ACTION" "$1" >&2; exit 1 ;;
+                    *) paths+=("$1"); shift ;;
+                  esac
+                done
+                local COMPOSE_USED_STAGE=0
+                local COMPOSE_DRAFT=""
+                compose_draft "$edit_flag" "$clip_flag" "''${paths[@]}"
+                send_draft "$ACTION" "$TARGET" "$COMPOSE_DRAFT" "$COMPOSE_USED_STAGE"
                 ;;
               back)
+                local back_edit=0
+                while [[ $# -gt 0 ]]; do
+                  case "$1" in
+                    -h|--help) usage_check; exit 0 ;;
+                    -e|--edit) back_edit=1; shift ;;
+                    *) printf 'ai check back: unknown option: %s\n' "$1" >&2; exit 1 ;;
+                  esac
+                done
+                local audit reconciled
                 audit=$(clip_get)
                 if [[ -z "''${audit//[[:space:]]/}" ]]; then
                   notify "Clipboard is empty — copy the reviewer reply first."
                   exit 1
+                fi
+                if [[ "$back_edit" -eq 1 ]]; then
+                  audit=$(edit_in_nvim "$audit" "ai check back: edit reviewer reply below")
                 fi
                 reconciled=$(build_reconcile_prompt "External Web Reviewer" "$audit")
                 clip_set "$reconciled"

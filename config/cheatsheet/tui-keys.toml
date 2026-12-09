@@ -144,14 +144,14 @@ cat = "Yazi"
 cmd = "Enter / o / O"
 desc = "Open selected file with default opener (Enter/o) or pick an opener interactively (O)"
 example = "Enter  |  O (Open With picker)"
-tip = "Openers (Brave Origin, Firefox, Glow, Neovim, VisiData, Sioyek, Satty, Swayimg) are configured in aspects/cli-tools.nix."
+tip = "Openers (Brave Origin, Firefox, Glow, Neovim, VisiData, Sioyek, Noctalia Annotate, Swayimg) are configured in aspects/cli-tools.nix."
 
 [[entry]]
 cat = "Yazi"
 cmd = "Space / v"
 desc = "Toggle selection on current file or enter visual multi-select mode"
 example = "Space (or v, move, Esc)"
-tip = "Combine with 'c a' / 'c A' (ai pack) or 'y' (copy URI) to act on multiple files at once."
+tip = "Combine with 'c a' / 'c A' (ai pack), 'c c' (ai check add), or 'y' (copy URI) to act on multiple files at once."
 
 [[entry]]
 cat = "Yazi"
@@ -228,36 +228,36 @@ example = "q"
 tip = "Sioyek persists last page and zoom per PDF file."
 
 # ==============================================================================
-# Satty
+# Noctalia (Screenshot & Annotator)
 # ==============================================================================
 
 [[entry]]
-cat = "Satty"
-cmd = "c"
-desc = "Activate crop tool in Satty screenshot annotator"
-example = "Mod+Shift+S -> c (drag box) -> Enter"
-tip = "Press 'a' for arrow, 'r' for rectangle, or 't' for text."
+cat = "Noctalia"
+cmd = "c / u / a / s / o / t"
+desc = "Noctalia annotator tools: crop (c), blur (u), arrow (a), rect (s), circle (o), text (t)"
+example = "Mod+Shift+S -> u (drag over keys) -> Ctrl+C"
+tip = "Also: b (brush), h (highlighter), l (line), n (numbering), e (eraser), m (move), f (fill), 1..8 (color), [/] (size)."
 
 [[entry]]
-cat = "Satty"
-cmd = "u"
-desc = "Activate blur/redact tool for hiding sensitive info in screenshots"
-example = "u (drag over emails/keys)"
-tip = "Essential before sharing screenshots containing tokens, paths, or clinical data."
+cat = "Noctalia"
+cmd = "Ctrl+Z / Ctrl+Shift+Z"
+desc = "Undo (Ctrl+Z) or redo (Ctrl+Shift+Z / Ctrl+Y) in Noctalia annotator"
+example = "Ctrl+Z"
+tip = "Press 'z' to toggle live screen freeze or 'p' to toggle captured cursor."
 
 [[entry]]
-cat = "Satty"
-cmd = "Ctrl+C"
-desc = "Copy annotated screenshot to Wayland clipboard and exit (--early-exit)"
-example = "Ctrl+C (inside Satty)"
-tip = "Press Ctrl+S instead to save the image to a file."
+cat = "Noctalia"
+cmd = "Ctrl+R / Ctrl+W"
+desc = "Recapture a new region (Ctrl+R) or the previously focused window (Ctrl+W)"
+example = "Ctrl+R"
+tip = "Discards the current annotation edit and starts a fresh capture."
 
 [[entry]]
-cat = "Satty"
-cmd = "Esc"
-desc = "Cancel screenshot annotation and close Satty without copying"
-example = "Esc"
-tip = "Discards the capture cleanly."
+cat = "Noctalia"
+cmd = "Ctrl+C / Ctrl+S"
+desc = "Copy annotated screenshot to clipboard (Ctrl+C) or save to file (Ctrl+S) and close"
+example = "Ctrl+C (inside Noctalia annotator)"
+tip = "Press Esc to cancel and discard without copying or saving."
 
 # ==============================================================================
 # VisiData

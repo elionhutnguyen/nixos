@@ -1,0 +1,66 @@
+# Noctalia v5 Live Configuration (~/.config/noctalia/config.toml)
+
+[shell]
+font_family = "Inter"
+clipboard_enabled = true
+
+[theme]
+mode = "auto"
+shell_mode = "follow"
+source = "builtin"
+builtin = "Catppuccin"
+sync_color_scheme = true
+
+[theme.templates]
+enable_builtin_templates = true
+builtin_ids = ["umbriel"]
+
+[location]
+custom_schedule = true
+sunrise = "07:00"
+sunset = "20:00"
+
+[nightlight]
+enabled = true
+
+[wallpaper]
+enabled = false
+
+[lockscreen]
+enabled = true
+wallpaper = "~/pictures/wallpaper-still.png"
+
+[plugins]
+enabled = ["elio/gpu-status"]
+
+[bar]
+order = ["default"]
+
+[bar.default]
+position = "top"
+thickness = 34
+widget_capsule_default = true
+widget_spacing = 6
+start = ["launcher", "workspaces", "active_window"]
+center = ["media", "clock", "weather"]
+end = [
+  "tray",
+  "clipboard",
+  "sysmon-cpu",
+  "sysmon-ram",
+  "elio/gpu-status:igpu",
+  "elio/gpu-status:dgpu",
+  "notifications",
+  "battery",
+  "control-center",
+]
+
+[widget.sysmon-cpu]
+type = "sysmon"
+stat = "cpu_usage"
+show_value = true
+
+[widget.sysmon-ram]
+type = "sysmon"
+stat = "memory_usage"
+show_value = true

@@ -1,6 +1,6 @@
 # Elio's NixOS Configuration (`~/workspace/nixos`)
 
-A declarative, reproducible NixOS configuration built on **Nix Flakes**, **Den** (aspect-oriented composition), **`import-tree`** (automatic file discovery), and **Home Manager**, tailored for an ASUS AMD + NVIDIA hybrid laptop (`elio-laptop`) running **MangoWM** + **Dux Shell (DMS)**.
+A declarative, reproducible NixOS configuration built on **Nix Flakes**, **Den** (aspect-oriented composition), **`import-tree`** (automatic file discovery), and **Home Manager**, tailored for an ASUS AMD + NVIDIA hybrid laptop (`elio-laptop`) running **Umbriel** + **Noctalia v5**.
 
 ---
 
@@ -10,7 +10,7 @@ If you are new to NixOS, you only need four concepts to navigate everything here
 
 1. **Declarative System (`flake.nix` + `flake.lock`):**
    - Instead of running `apt install` and losing track of tweaks, your entire OS, desktop, apps, and terminal settings are described in `.nix` text files.
-   - `flake.lock` pins exact versions of `nixpkgs` (`nixos-unstable`), `home-manager`, `nix-index-database`, `dux-plugin-registry`, `den`, `flake-parts`, and `import-tree` so rebuilds behave predictably.
+   - `flake.lock` pins exact versions of `nixpkgs` (`nixos-unstable`), `home-manager`, `nix-index-database`, `den`, `flake-parts`, and `import-tree` so rebuilds behave predictably.
 2. **Automatic File Loading (`import-tree`):**
    - `flake.nix` automatically imports every `.nix` file inside `aspects/`, `hosts/`, and `users/`.
    - Files starting with `_` (like `hosts/elio-laptop/_hardware-configuration.nix`) are skipped by `import-tree` and imported manually where needed.
@@ -18,7 +18,7 @@ If you are new to NixOS, you only need four concepts to navigate everything here
    - Each file in `aspects/` groups **one topic** (for example `desktop.nix`, `media.nix`, `zsh.nix`) in a single place—combining system-level NixOS rules (`nixos = ...`), user account rules (`user = ...`), and personal app configs (`homeManager = ...`).
    - `hosts/elio-laptop/default.nix` selects machine-wide aspects (13 host aspects); `users/elio.nix` selects personal workspace aspects (8 user aspects).
 4. **Live-Reloaded Configs (`mkOutOfStoreSymlink`) vs. Rebuilt Configs:**
-   - **No rebuild needed (instant/app-reload):** `config/mango/config.conf`, `config/nvim/init.lua`, `config/cheatsheet/*.toml`, and `config/gemini/GEMINI.md` are symlinked straight into `~/.config/` and `~/.gemini/`. Edit and save them directly.
+   - **No rebuild needed (instant/app-reload):** `config/umbriel/config.toml`, `config/noctalia/config.toml`, `config/noctalia/plugins/gpu-status`, `config/nvim/init.lua`, `config/cheatsheet/*.toml`, and `config/gemini/GEMINI.md` are symlinked straight into `~/.config/`, `~/.local/share/noctalia/plugins/`, and `~/.gemini/`. Edit and save them directly.
    - **Rebuild needed (`nh os switch`):** Any change inside `flake.nix`, `aspects/`, `hosts/`, `users/`, or `scripts/`.
 
 ---
@@ -27,7 +27,7 @@ If you are new to NixOS, you only need four concepts to navigate everything here
 
 ```text
 nixos/
-├── flake.nix                         # Entry point: 7 flake inputs + auto-import of aspects/, hosts/, users/
+├── flake.nix                         # Entry point: 6 flake inputs + auto-import of aspects/, hosts/, users/
 ├── flake.lock                        # Pinned commits for reproducible builds
 ├── README.md                         # This guide
 ├── GEMINI.md                         # Project-level AI rules for ~/workspace/nixos
@@ -41,9 +41,12 @@ nixos/
 │   ├── cheatsheet/                   # Live-editable catalogs -> ~/.config/cheatsheet
 │   │   ├── commands.toml             # Repo- & host-specific CLI workflows (Nix, Git, rclone, AI, System)
 │   │   ├── custom-tools.toml         # Custom scripts & Zsh helpers (`ai`, `gpu-status`, `keys`, `gcm`, etc.)
-│   │   └── tui-keys.toml             # TUI & shell keybindings (tmux, LazyGit, Yazi, Sioyek, Satty, VisiData, Zsh)
+│   │   └── tui-keys.toml             # TUI & shell keybindings (tmux, LazyGit, Yazi, Sioyek, Noctalia, VisiData, Zsh)
 │   ├── gemini/GEMINI.md              # Global AI system instructions -> ~/.gemini/GEMINI.md
-│   ├── mango/config.conf             # MangoWM compositor layout, window rules & keybinds -> ~/.config/mango/config.conf
+│   ├── noctalia/                     # Noctalia v5 shell config & local Luau plugins
+│   │   ├── config.toml               # Noctalia shell, Catppuccin auto theme, bar, lockscreen -> ~/.config/noctalia/config.toml
+│   │   └── plugins/gpu-status/       # Local Luau plugin (`elio/gpu-status`) -> ~/.local/share/noctalia/plugins/gpu-status
+│   ├── umbriel/config.toml           # Umbriel compositor layout, rules & keybinds -> ~/.config/umbriel/config.toml
 │   └── nvim/init.lua                 # Neovim plugins, LSPs, Telescope & formatters -> ~/.config/nvim
 ├── scripts/
 │   └── keys.py                       # Cheatsheet aggregator for `keys` / `cs` (`fzf` TSV emitter)
@@ -55,18 +58,18 @@ nixos/
     ├── power-management.nix          # Power profiles, UPower & 80% battery charge limit
     ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), LocalSend LAN sharing, rclone, and /home/data permissions
     ├── locale.nix                    # Asia/Taipei timezone, en_GB/ja_JP/zh_TW locales & fcitx5 (VN/CN)
-    ├── desktop.nix                   # MangoWM compositor, Dux Shell (dux-shell + dux-plugin-registry plugins, dux-greeter, dux-search), writable DMS JSON settings/schedule merge, dconf, keyring, Ghostty, mpvpaper & grim/slurp/satty
+    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell + Luau GPU plugin, Noctalia Greeter, dconf, keyring, Ghostty & mpvpaper
     ├── waydroid.nix                  # Waydroid Android container (waydroid-nftables) for mobile apps such as LINE
     ├── theming.nix                   # Fonts (Inter, JetBrainsMono Nerd Font + Noto/CJK), adw-gtk3/MoreWaita GTK, Bibata-Modern-Classic cursor & translucent Ghostty
     ├── media.nix                     # PipeWire audio, rtkit, mpv (Wayland + uosc + sponsorblock), wiremix, playerctl/playerctld, ffmpeg & losslesscut-bin (tenacity via `, tenacity`)
     ├── gaming.nix                    # faugus-launcher, gamescope & steam-run
     ├── zsh.nix                       # Zsh, tmux (`extrakto` + Ghostty passthrough), atuin (`Ctrl+R`), fzf-tab, carapace, nix-index/comma, tealdeer, pay-respects, zoxide, starship, `tm`/`ns`/`lg`/`cs`/`dl`/`gpatch`
-    ├── cli-tools.nix                 # ripgrep, fd, btop, glow, yazi (media previews + `c a`/`c A` `ai pack` + jumps), `keys`, `repomix`, `xh`, `tokei`, rsync, aria2, trash-cli, nix-search-tv, formatters/linters & HW diagnostics
+    ├── cli-tools.nix                 # ripgrep, fd, btop, glow, yazi (media previews + `c a`/`c A` `ai pack` + `c c` `ai check add` + Noctalia annotate), `keys`, `repomix`, `xh`, `tokei`, rsync, aria2, trash-cli, nix-search-tv, formatters/linters & HW diagnostics
     ├── neovim.nix                    # Neovim (`vi`/`vim`/`vimdiff` aliases), 21 Treesitter grammars, render-markdown.nvim & Nix/Lua/Bash/Markdown/TOML/YAML/JSON LSPs
     ├── vcs.nix                       # Git (SSH commit signing, delta diffs, zdiff3), SSH agent, GitHub CLI (`gh`), `lazygit` (`delta` + `Ctrl+G` `gcm`) & standalone `gcm`
     ├── python.nix                    # Python 3, uv, ruff, basedpyright, sqlite, duckdb, visidata & `UV_PYTHON_PREFERENCE=only-managed`
     ├── research.nix                  # Sioyek PDF reader (`F8` toggles Catppuccin Mocha dark reading), JabRef reference manager, Obsidian notes & Typst typesetting
-    ├── antigravity.nix               # Google Antigravity CLI (`agy`, `agentMode = "accept-edits"`) & unified `ai` CLI (`check --read-only`/`instructions`/`pack`), live `GEMINI.md`, hooks (`hooks.json`), MCP (`nixos`, `context7`), sandbox & permissions
+    ├── antigravity.nix               # Google Antigravity CLI (`agy`, `agentMode = "accept-edits"`) & unified `ai` CLI (`check` multi-source compose/edit/`--sandbox`, `instructions`, `pack`), live `GEMINI.md`, hooks (`hooks.json`), MCP (`nixos`, `context7`), sandbox & permissions
     ├── firefox.nix                   # Hardened secondary Firefox (Brave default search, DoH, HTTPS-Only, strict tracking protection, AI/telemetry disabled, Vimium C & uBlock Origin)
     ├── gui-apps.nix                  # Anki, Brave Origin, Materialgram, OnlyOffice & VS Code
     └── xdg.nix                       # Keeps `~` clean (lowercase `documents`/`downloads`/`pictures`/`videos`/`gdsync` + Brave Origin & `nvim-ghostty` default openers)
@@ -126,7 +129,7 @@ gcm
 
 ## 4. Cheatsheet
 
-- **Live interactive search (`Mod + /`, `keys`, or `cs`):** Opens a floating `fzf` cheatsheet with a preview pane combining live-parsed MangoWM/Neovim/Yazi/Zsh configs and `config/cheatsheet/*.toml` (`Enter` copies the command/key; `Ctrl+Y` copies the runnable example).
+- **Live interactive search (`Mod + /`, `keys`, or `cs`):** Opens a floating `fzf` cheatsheet with a preview pane combining live-parsed Umbriel/Neovim/Yazi/Zsh configs and `config/cheatsheet/*.toml` (`Enter` copies the command/key; `Ctrl+Y` copies the runnable example).
 
 ---
 
@@ -197,12 +200,16 @@ gcm
    - Uses `mutableSettings = true` so your Google AI Pro OAuth session can persist inside `~/.gemini/antigravity-cli/settings.json` while keeping Global `GEMINI.md` (`config/gemini/GEMINI.md` -> `~/.gemini/GEMINI.md`) live-symlinked (paired with per-project `GEMINI.md` files like `./GEMINI.md`).
    - Enables desktop notifications, grouped conversation picker, `nvim` editor, terminal cursor, and custom `statusLine` + window `title` scripts, plus declarative lifecycle hooks (`~/.gemini/config/hooks.json` guarding sensitive files on `read/write/edit` and dangerous `run_command` subcommands on `PreToolUse`, and `cwd`-aware auto-formatting for `.nix`/`.py`/`.lua`/`.sh` on `PostToolUse`) and MCP servers (`nixos` via `uvx mcp-nixos`, `context7`).
    - Tool permissions (`allow`/`deny`/`ask`), `agentMode = "accept-edits"`, and terminal sandboxing are managed declaratively in `aspects/antigravity.nix`: strictly read-only system paths, `/tmp` writes, read-only Nix inspection (`nix eval`, `nix flake show`, `nix flake metadata`), and static linters/formatters are allowed; system builds/switches/updates (`nh`, `nixos-rebuild`, `nix build`/`run`/`develop`/`shell`, `nix flake check`/`update`/`lock`) and `PreToolUse` hooks (`uv sync`/`add`/`run`, `nix eval`/`flake show`/`flake metadata` without `--offline` + `--no-write-lock-file`) prompt via `ask`; imperative/global pollution (`nix-env`, `nix profile`, `nix-collect-garbage`, `uv tool install`, `uv pip`) and sensitive paths (using **absolute paths** like `/home/data` so the sandbox initializes cleanly) are denied.
-   - **`ai check` (`Mod+Alt+1..4`) & `gcm`:** `ai check fast` (`Mod+Alt+1`) opens Claude Web immediately; `ai check` / `ai check deep` (`Mod+Alt+2`) runs `agy --read-only` with `AGY_OPUS_MODEL` (`claude-opus-5-5-medium`) + `AGY_EFFORT="medium"` (optionally overridable in `~/.config/ai/env` or legacy `~/.config/checkai/env`, `chmod 600`; both guarded against `agy` reads), and `gcm` likewise runs `agy --read-only`. `agy models` lists available model IDs.
+   - **`ai check` (`Mod+Alt+1..4`, `A`, `E`) & `gcm`:** Supports multi-source staging (`ai check add` / `Mod+Alt+A` / `c c` in Yazi) and always-edit-first composition (`-e` on `Mod+Alt+1..3`, `ai check edit` on `Mod+Alt+E`). `ai check deep` runs `agy --sandbox` with `AGY_OPUS_MODEL` (`claude-opus-5-5-medium`) + `AGY_EFFORT="medium"` (optionally overridable in `~/.config/ai/env` or legacy `~/.config/checkai/env`, `chmod 600`; both guarded against `agy` reads), and `gcm` likewise runs `agy --sandbox`. `agy models` lists available model IDs.
 4. **Input Methods (`fcitx5`):**
-   - Configured in `aspects/locale.nix` with `fcitx5-bamboo` (Vietnamese) and `fcitx5-chinese-addons` (Traditional/Simplified Chinese), auto-started via systemd XDG autostart under MangoWM. Run `fcitx5-configtool` in terminal if you want to adjust input-switching hotkeys.
-5. **MangoWM Layouts (`Mod+Alt+Space`), DMS Setup & Waydroid First-Time Init:**
-   - Inside MangoWM, press `Mod+Alt+Space` to cycle active layouts (`scroller`, `tile`, `dwindle`, `monocle`), and run `mango -c ~/.config/mango/config.conf -p` to syntax-check `config.conf`.
-   - DMS fonts (`Inter` / `JetBrainsMono Nerd Font`), DankBar + `mangoWmLayoutManager` / `intervalCommand` (`iGPU` + `dGPU`) plugins, and the `07:00`/`20:00` auto light/dark + night mode schedule are declaratively merged into writable DMS JSON configs on `nh os switch`; `dux-greeter` automatically syncs them via `configHome = "/home/elio"`.
+   - Configured in `aspects/locale.nix` with `fcitx5-bamboo` (Vietnamese) and `fcitx5-chinese-addons` (Traditional/Simplified Chinese), auto-started via systemd XDG autostart under Umbriel. Run `fcitx5-configtool` in terminal if you want to adjust input-switching hotkeys.
+5. **Umbriel Layouts (`Mod+Alt+Space`), Noctalia Greeter Wallpaper & Waydroid First-Time Init:**
+   - Inside Umbriel, press `Mod+Alt+Space` to cycle active layouts (`scrolling`, `dwindle`, `master`, `stacking`), and run `umbriel config validate` to syntax-check `config.toml`.
+   - Noctalia v5 (`config/noctalia/config.toml`) enables the Catppuccin auto light/dark + nightlight schedule (`07:00`/`20:00`), the built-in `umbriel` color template, and the local `elio/gpu-status` Luau plugin while disabling Noctalia wallpaper so `mpvpaper` renders `~/pictures/wallpaper.mp4`.
+   - Extract a still frame for Noctalia Lock Screen & Greeter once:
+     ```bash
+     ffmpeg -y -i ~/pictures/wallpaper.mp4 -vframes 1 ~/pictures/wallpaper-still.png && sudo install -D -m 644 ~/pictures/wallpaper-still.png /var/lib/noctalia-greeter/wallpaper.png
+     ```
    - After your first `nh os switch` with `aspects/waydroid.nix`, run `sudo waydroid init` once before launching `waydroid show-full-ui`.
 6. **Home Manager `.backup` File Collisions (`aspects/defaults.nix`):**
    - `home-manager.backupFileExtension = "backup"` safely renames existing unmanaged dotfiles to `<file>.backup` instead of aborting on first switch.

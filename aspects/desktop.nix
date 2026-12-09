@@ -1,29 +1,22 @@
 # aspects/desktop.nix
-# Aspect: MangoWM + Dux Shell (DMS, dux-greeter, dux-search) + Ghostty + mpvpaper + grim/slurp/satty
-{ inputs, ... }:
-{
+# Aspect: Umbriel + Noctalia v5 + Noctalia Greeter + Ghostty + mpvpaper
+_: {
   den.aspects.desktop = {
     nixos =
-      { lib, pkgs, ... }:
+      {
+        config,
+        lib,
+        pkgs,
+        ...
+      }:
       {
         programs = {
           dconf.enable = true;
-          mango.enable = true;
-          dux-shell = {
+          umbriel.enable = true;
+          noctalia = {
             enable = true;
             systemd.enable = true;
-            plugins = {
-              mangoWmLayoutManager = {
-                enable = true;
-                src = inputs.dux-plugin-registry.packages.${pkgs.stdenv.hostPlatform.system}.mangoWmLayoutManager;
-              };
-              intervalCommand = {
-                enable = true;
-                src = inputs.dux-plugin-registry.packages.${pkgs.stdenv.hostPlatform.system}.intervalCommand;
-              };
-            };
           };
-          dux-search.enable = true;
         };
 
         environment = {
@@ -46,132 +39,49 @@
             gcr-ssh-agent.enable = false;
           };
 
-          displayManager.dux-greeter = {
+          displayManager.noctalia-greeter = {
             enable = true;
-            compositor = {
-              name = "mangowc";
-              customConfig = ''
-                mouse_accel_profile=1
-                mouse_accel_speed=0.0
-                trackpad_natural_scrolling=1
-                tap_to_click=1
-              '';
+            cursorTheme = {
+              package = pkgs.bibata-cursors;
+              name = "Bibata-Modern-Classic";
             };
-            configHome = "/home/elio";
+            settings = {
+              session.default = "umbriel";
+              user.default = "elio";
+              appearance = {
+                scheme = "Catppuccin";
+                theme_mode = "dark";
+                font_family = "Inter";
+                wallpaper = {
+                  path = "/var/lib/noctalia-greeter/wallpaper.png";
+                  fill_mode = "crop";
+                };
+              };
+              cursor.size = 24;
+              keyboard.layout = "us";
+              pointer = {
+                accel_profile = "flat";
+                accel_speed = 0.0;
+              };
+            };
           };
-        };
 
-        xdg.portal.wlr.settings.screencast = {
-          chooser_type = "simple";
-          chooser_cmd = "${lib.getExe pkgs.slurp} -f %o -or";
+          # Workaround for NixOS/nixpkgs#582861: export session desktops XDG_DATA_DIRS to greetd
+          greetd.settings.default_session.command = lib.mkForce (
+            "env XDG_DATA_DIRS=${config.services.displayManager.sessionData.desktops}/share "
+            + "${lib.getExe' config.services.displayManager.noctalia-greeter.package "noctalia-greeter-session"} "
+            + "${lib.escapeShellArgs config.services.displayManager.noctalia-greeter.extraArgs}"
+          );
         };
       };
 
     homeManager =
       {
         config,
-        lib,
         pkgs,
         ...
       }:
       let
-        dmsSettingsOverlay = pkgs.writeText "dms-settings-overlay.json" (
-          builtins.toJSON {
-            fontFamily = "Inter";
-            monoFontFamily = "JetBrainsMono Nerd Font";
-            density = "comfortable";
-            frameEnabled = false;
-          }
-        );
-
-        dmsBarOverlay = pkgs.writeText "dms-bar-overlay.json" (
-          builtins.toJSON {
-            id = "default";
-            name = "Main Bar";
-            enabled = true;
-            position = 0;
-            leftWidgets = [
-              {
-                id = "mangoWmLayoutManager";
-                enabled = true;
-              }
-              "launcherButton"
-              "workspaceSwitcher"
-              "focusedWindow"
-            ];
-            centerWidgets = [
-              "music"
-              "clock"
-              "weather"
-            ];
-            rightWidgets = [
-              "systemTray"
-              "clipboard"
-              "cpuUsage"
-              "memUsage"
-              {
-                id = "intervalCommand:igpu";
-                enabled = true;
-              }
-              {
-                id = "intervalCommand:dgpu";
-                enabled = true;
-              }
-              "notificationButton"
-              "battery"
-              "controlCenterButton"
-            ];
-            widgetStyle = "pills";
-            island = true;
-            spacing = 4;
-            innerPadding = 2;
-            widgetPadding = 8;
-          }
-        );
-
-        dmsPluginSettingsOverlay = pkgs.writeText "dms-plugin-settings-overlay.json" (
-          builtins.toJSON {
-            mangoWmLayoutManager = {
-              enabled = true;
-            };
-            intervalCommand = {
-              enabled = true;
-              variants = [
-                {
-                  id = "igpu";
-                  name = "iGPU";
-                  command = "gpu-status igpu";
-                  refreshInterval = 3;
-                  icon = "memory_alt";
-                  clickCommand = "ghostty -e nvtop";
-                  useAccentColor = true;
-                }
-                {
-                  id = "dgpu";
-                  name = "dGPU";
-                  command = "gpu-status dgpu";
-                  refreshInterval = 5;
-                  icon = "bolt";
-                  useAccentColor = true;
-                  clickCommand = "ghostty -e nvtop";
-                }
-              ];
-            };
-          }
-        );
-
-        dmsSessionOverlay = pkgs.writeText "dms-session-overlay.json" (
-          builtins.toJSON {
-            nightModeEnabled = true;
-            nightModeAutoEnabled = true;
-            nightModeStartHour = 20;
-            nightModeEndHour = 7;
-            themeModeAutoEnabled = true;
-            themeModeStartHour = 20;
-            themeModeEndHour = 7;
-          }
-        );
-
         displayMode = pkgs.writeShellApplication {
           name = "display-mode";
           runtimeInputs = with pkgs; [
@@ -261,7 +171,7 @@
                     --border=rounded \
                     --height=100% \
                     --prompt="Display Mode > " \
-                    --header="Compositor: MangoWM | Internal: $int_display | External: $ext_display" |
+                    --header="Compositor: Umbriel | Internal: $int_display | External: $ext_display" |
                   cut -f1 || true
               )"
               if [[ -z "$choice" ]]; then
@@ -274,7 +184,7 @@
 
             case "$mode" in
               status)
-                printf 'Compositor: MangoWM\nInternal:   %s\nExternal:   %s\n' "$int_display" "$ext_display"
+                printf 'Compositor: Umbriel\nInternal:   %s\nExternal:   %s\n' "$int_display" "$ext_display"
                 ;;
               extend)
                 kill_mirror
@@ -339,69 +249,19 @@
         };
       in
       {
-        home.packages =
-          with pkgs;
-          [
-            grim
-            slurp
-            satty
-            mpvpaper
-          ]
-          ++ [ displayMode ];
+        home.packages = [
+          pkgs.mpvpaper
+          displayMode
+        ];
 
-        xdg.configFile."mango/config.conf".source =
-          config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/mango/config.conf";
-
-        home.activation.dmsSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          merge_json() {
-            local target="$1"
-            local overlay="$2"
-            local bar_overlay="''${3:-}"
-            local dir tmp
-
-            if [ -n "''${DRY_RUN:-}" ]; then
-              return 0
-            fi
-
-            dir="$(dirname "$target")"
-            mkdir -p "$dir"
-            if [ ! -s "$target" ]; then
-              printf '{}\n' > "$target"
-            elif ! "${lib.getExe pkgs.jq}" -e . "$target" >/dev/null 2>&1; then
-              mv -f "$target" "$target.corrupt.$(date +%Y%m%d-%H%M%S)"
-              printf '{}\n' > "$target"
-            fi
-
-            tmp="$(mktemp "$dir/.dms-merge.XXXXXX")"
-            if [ -n "$bar_overlay" ]; then
-              if ! "${lib.getExe pkgs.jq}" -s '
-                .[2] as $bar
-                | (.[0] * .[1])
-                | .barConfigs = (
-                    if (.barConfigs | type) == "array" and (.barConfigs | length) > 0 then
-                      [ ((.barConfigs[0] | if type == "object" then . else {} end) * $bar) ] + .barConfigs[1:]
-                    else
-                      [ $bar ]
-                    end
-                  )
-              ' "$target" "$overlay" "$bar_overlay" > "$tmp"; then
-                rm -f "$tmp"
-                return 1
-              fi
-            else
-              if ! "${lib.getExe pkgs.jq}" -s '.[0] * .[1]' "$target" "$overlay" > "$tmp"; then
-                rm -f "$tmp"
-                return 1
-              fi
-            fi
-            chmod 644 "$tmp"
-            mv -f "$tmp" "$target"
-          }
-
-          merge_json "${config.xdg.configHome}/dms/settings.json" "${dmsSettingsOverlay}" "${dmsBarOverlay}"
-          merge_json "${config.xdg.configHome}/dms/plugin_settings.json" "${dmsPluginSettingsOverlay}"
-          merge_json "${config.xdg.stateHome}/dms/session.json" "${dmsSessionOverlay}"
-        '';
+        xdg.configFile = {
+          "umbriel/config.toml".source =
+            config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/umbriel/config.toml";
+          "noctalia/config.toml".source =
+            config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/noctalia/config.toml";
+        };
+        xdg.dataFile."noctalia/plugins/gpu-status".source =
+          config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/noctalia/plugins/gpu-status";
 
         programs.ghostty = {
           enable = true;

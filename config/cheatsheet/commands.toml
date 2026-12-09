@@ -121,7 +121,7 @@ tip = "Use 'shfmt -w' to format shell scripts in place."
 cat = "Nix"
 cmd = "nix eval"
 desc = "Evaluate a Nix flake attribute read-only without building"
-example = "nix eval --no-write-lock-file --no-allow-import-from-derivation --raw .#nixosConfigurations.elio-laptop.pkgs.mango.version"
+example = "nix eval --offline --no-write-lock-file --no-update-lock-file --no-allow-import-from-derivation --raw .#nixosConfigurations.elio-laptop.pkgs.umbriel.version"
 tip = "Fast zero-mutation check for verifying NixOS or Home Manager options."
 
 [[entry]]
@@ -307,6 +307,20 @@ tip = "Keeps the primary conversation trajectory focused."
 # ==============================================================================
 # System (Host-Specific)
 # ==============================================================================
+
+[[entry]]
+cat = "System"
+cmd = "umbriel config validate"
+desc = "Validate ~/.config/umbriel/config.toml syntax and action names"
+example = "umbriel config validate"
+tip = "Run after editing config/umbriel/config.toml before reloading with Mod+Shift+C."
+
+[[entry]]
+cat = "System"
+cmd = "noctalia msg --help"
+desc = "List all available Noctalia v5 IPC subcommands"
+example = "noctalia msg --help"
+tip = "Use 'noctalia msg <cmd> --help' to inspect per-call flags (e.g. screenshot-region)."
 
 [[entry]]
 cat = "System"

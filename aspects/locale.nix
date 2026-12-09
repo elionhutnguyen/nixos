@@ -75,6 +75,7 @@ in
             InputMethod="Telex 2"
             SpellCheck=False
             DisplayUnderline=False
+            AutoNonVnRestore=False
           '';
         };
 
@@ -111,7 +112,7 @@ in
           force = true;
           text = ''
             PageSize=9
-            CloudPinyinEnabled=True
+            CloudPinyinEnabled=False
             PreeditMode="Commit preview"
             PinyinInPreedit=True
             Prediction=True

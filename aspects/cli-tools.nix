@@ -58,7 +58,7 @@ _: {
               --border=rounded \
               --height=100% \
               --prompt="Cheatsheet > " \
-              --header="Search commands & keybinds (e.g. [Nix] [Git] [Python] [Data] [Files] [Custom] [Tools] [Mango])  |  Enter: copy cmd  |  Ctrl+Y: copy example  |  Esc: close" \
+              --header="Search commands & keybinds (e.g. [Nix] [Git] [Python] [Data] [Files] [Custom] [Tools] [Umbriel])  |  Enter: copy cmd  |  Ctrl+Y: copy example  |  Esc: close" \
               --preview-window='down,30%,wrap,border-top' \
               --preview='printf "\033[1;36m[%s]\033[0m  \033[1m%s\033[0m\n\n\033[1;33mWhat:\033[0m    %s\n\033[1;32mExample:\033[0m %s\n\033[1;35mTip:\033[0m     %s\n" {5} {2} {6} {3} {4}' \
               --expect=ctrl-y
@@ -200,9 +200,9 @@ _: {
               ];
               annotate = [
                 {
-                  run = "satty -f %s1 --copy-command wl-copy";
+                  run = "noctalia msg annotate %s1";
                   orphan = true;
-                  desc = "Satty (Annotate)";
+                  desc = "Noctalia (Annotate)";
                   for = "unix";
                 }
               ];
@@ -350,6 +350,14 @@ _: {
               ];
               run = "shell -- ai pack -f %s";
               desc = "Pack selected file(s)/folder to .md & copy file URI for AI";
+            }
+            {
+              on = [
+                "c"
+                "c"
+              ];
+              run = "shell -- ai check add %s";
+              desc = "Stage selected file(s)/folder for ai check";
             }
             {
               on = [

@@ -158,8 +158,6 @@ _: {
           "d %h/gdsync 0755 - - - -"
           "d %h/.local/share/xdg-unused 0700 - - - -"
           "d %h/.cache/nv 0755 - - - -"
-          "d %h/.config/mango/dms 0755 - - - -"
-          "f %h/.config/mango/dms/colors.conf 0644 - - - -"
         ];
       };
   };

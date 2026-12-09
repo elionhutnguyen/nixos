@@ -24,14 +24,14 @@ COLORS = {
     "System": "\033[1;37m",
     "Custom": "\033[1;95m",
     "Tools": "\033[1;96m",
-    "Mango": "\033[1;34m",
+    "Umbriel": "\033[1;34m",
     "Neovim": "\033[1;32m",
     "Yazi": "\033[1;33m",
     "Zsh": "\033[1;35m",
     "tmux": "\033[1;36m",
     "LazyGit": "\033[1;32m",
     "Sioyek": "\033[1;34m",
-    "Satty": "\033[1;33m",
+    "Noctalia": "\033[1;33m",
     "VisiData": "\033[1;36m",
 }
 RESET = "\033[0m"
@@ -76,81 +76,89 @@ def load_toml_entries():
     return rows, toml_cmds
 
 
-def _format_mango_key(mods, key):
-    mod_map = {"SUPER": "Mod", "CTRL": "Ctrl", "ALT": "Alt", "SHIFT": "Shift"}
+def _format_umbriel_key(chord):
     key_map = {
-        "slash": "/",
-        "space": "Space",
-        "grave": "`",
-        "minus": "-",
-        "equal": "=",
-        "bracketleft": "[",
-        "bracketright": "]",
+        "Slash": "/",
+        "Space": "Space",
+        "Grave": "`",
+        "Minus": "-",
+        "Equal": "=",
+        "BracketLeft": "[",
+        "BracketRight": "]",
         "Return": "Enter",
-        "comma": ",",
-        "period": ".",
+        "Comma": ",",
+        "Period": ".",
         "BackSpace": "Backspace",
         "Escape": "Esc",
         "Print": "Print",
     }
-    parts = [
-        mod_map.get(m.strip().upper(), m.strip())
-        for m in mods.split("+")
-        if m.strip() and m.strip().upper() != "NONE"
-    ]
-    key_clean = key.strip()
-    key_clean = key_map.get(key_clean, key_clean)
-    parts.append(key_clean)
+    parts = [p.strip() for p in chord.split("+") if p.strip()]
+    if parts:
+        parts[-1] = key_map.get(parts[-1], parts[-1])
     return "+".join(parts)
 
 
-def parse_mango():
-    path = REPO / "config" / "mango" / "config.conf"
+def _extract_umbriel_comments(raw_text):
+    comments = {}
+    in_keybinds = False
+    for line in raw_text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("["):
+            in_keybinds = stripped == "[keybinds]"
+            continue
+        if not in_keybinds or not stripped or stripped.startswith("#"):
+            continue
+        m = re.match(r'^"([^"]+)"\s*=\s*"[^"]*"\s*#\s*(.+)$', stripped)
+        if m:
+            comments[m.group(1)] = m.group(2).strip()
+    return comments
+
+
+def parse_umbriel():
+    path = REPO / "config" / "umbriel" / "config.toml"
     if not path.is_file():
         return []
+    raw_text = path.read_text(encoding="utf-8")
+    data = tomllib.loads(raw_text)
+    keybinds = data.get("keybinds", {})
+    comments = _extract_umbriel_comments(raw_text)
+
     rows = []
-    seen_tag_groups = set()
-    source = "~/workspace/nixos/config/mango/config.conf"
-    for raw in path.read_text(encoding="utf-8").splitlines():
-        stripped = raw.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        m = re.match(r"^(bind|mousebind)\s*=\s*(.+)$", stripped)
-        if not m:
-            continue
-        body = m.group(2)
-        comment = ""
-        if " # " in body:
-            body, comment = body.split(" # ", 1)
-            comment = comment.strip()
-        parts = [p.strip() for p in body.split(",", 3)]
-        if len(parts) < 3:
-            continue
-        mods, key, action = parts[0], parts[1], parts[2]
-        param = parts[3] if len(parts) > 3 else ""
+    seen_ws_groups = set()
+    source = "~/workspace/nixos/config/umbriel/config.toml"
 
-        if action in {"view", "tag", "toggleview"} and key in set("123456789"):
-            group_key = (mods, action)
-            if group_key in seen_tag_groups:
-                continue
-            seen_tag_groups.add(group_key)
-            combo = _format_mango_key(mods, "1..9")
-            desc_map = {
-                "view": "View tag 1..9",
-                "tag": "Move window to tag 1..9",
-                "toggleview": "Toggle tag 1..9 in current view",
-            }
-            rows.append(("Mango", combo, desc_map[action], f"{action},1..9", source))
-            continue
-
-        combo = _format_mango_key(mods, key)
-        example = (
-            param
-            if action == "spawn" and param
-            else (f"{action},{param}" if param else action)
+    for chord, action_val in keybinds.items():
+        action = (
+            action_val
+            if isinstance(action_val, str)
+            else str(action_val.get("action", ""))
         )
-        desc = comment or example
-        rows.append(("Mango", combo, desc, example or combo, source))
+        if not action:
+            continue
+        parts = action.split(None, 1)
+        verb = parts[0]
+        arg = parts[1] if len(parts) > 1 else ""
+
+        if verb in {"workspace-switch", "window-move-to-workspace"} and arg in set(
+            "123456789"
+        ):
+            mods = "+".join(chord.split("+")[:-1])
+            group_key = (mods, verb)
+            if group_key in seen_ws_groups:
+                continue
+            seen_ws_groups.add(group_key)
+            combo = _format_umbriel_key(f"{mods}+1..9" if mods else "1..9")
+            desc_map = {
+                "workspace-switch": "Switch to workspace 1..9",
+                "window-move-to-workspace": "Move window to workspace 1..9",
+            }
+            rows.append(("Umbriel", combo, desc_map[verb], f"{verb} 1..9", source))
+            continue
+
+        combo = _format_umbriel_key(chord)
+        example = arg if verb == "spawn" and arg else action
+        desc = comments.get(chord, example)
+        rows.append(("Umbriel", combo, desc, example or combo, source))
     return rows
 
 
@@ -324,7 +332,7 @@ def collect_rows():
 
     toml_rows, toml_cmds = load_toml_entries()
     add_rows(toml_rows)
-    add_rows(parse_mango())
+    add_rows(parse_umbriel())
     add_rows(parse_nvim())
     add_rows(parse_yazi())
     add_rows(parse_zsh_aliases(toml_cmds))

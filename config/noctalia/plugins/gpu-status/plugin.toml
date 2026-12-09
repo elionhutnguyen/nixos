@@ -1,0 +1,14 @@
+id = "elio/gpu-status"
+name = "GPU Status"
+version = "1.0.0"
+plugin_api = 24
+author = "elio"
+description = "RTD3-safe iGPU and dGPU status bar widgets backed by gpu-status"
+
+[[widget]]
+id = "igpu"
+entry = "igpu.luau"
+
+[[widget]]
+id = "dgpu"
+entry = "dgpu.luau"
