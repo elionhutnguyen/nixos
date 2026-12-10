@@ -1186,6 +1186,7 @@ _: {
         };
 
         settings = {
+          # TODO(agy >= 1.5.23): add colorScheme = "adaptive"; and drop Ghostty minimum-contrast
           agentMode = "accept-edits";
           enableTerminalSandbox = true;
           toolPermission = "proceed-in-sandbox";

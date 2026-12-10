@@ -76,14 +76,6 @@ _: {
                   printf 'zzz\n'
                   ;;
                 active)
-                  if command -v nvidia-smi >/dev/null 2>&1; then
-                    pct=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null | head -n 1 || true)
-                    pct=$(trim "$pct")
-                    if [[ "$pct" =~ ^[0-9]+$ ]]; then
-                      printf '%s%%\n' "$pct"
-                      exit 0
-                    fi
-                  fi
                   printf 'ON\n'
                   ;;
                 "")

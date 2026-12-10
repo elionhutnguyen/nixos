@@ -58,11 +58,11 @@ nixos/
     ├── power-management.nix          # Power profiles, UPower & 80% battery charge limit
     ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), LocalSend LAN sharing, rclone, and /home/data permissions
     ├── locale.nix                    # Asia/Taipei timezone, en_GB/ja_JP/zh_TW locales & fcitx5 (VN/CN)
-    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell + Luau GPU plugin, Noctalia Greeter, dconf, keyring, Ghostty & mpvpaper
+    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell (static wallpaper + Luau GPU plugin), Noctalia Greeter, dconf, keyring & Ghostty
     ├── waydroid.nix                  # Waydroid Android container (waydroid-nftables) for mobile apps such as LINE
     ├── theming.nix                   # Fonts (Inter, JetBrainsMono Nerd Font + Noto/CJK), adw-gtk3/MoreWaita GTK, Bibata-Modern-Classic cursor & translucent Ghostty
     ├── media.nix                     # PipeWire audio, rtkit, mpv (Wayland + uosc + sponsorblock), wiremix, playerctl/playerctld, ffmpeg & losslesscut-bin (tenacity via `, tenacity`)
-    ├── gaming.nix                    # faugus-launcher, gamescope & steam-run
+    ├── gaming.nix                    # faugus-launcher, gamescope, steam-run & mangohud (Shift_R+F12)
     ├── zsh.nix                       # Zsh, tmux (`extrakto` + Ghostty passthrough), atuin (`Ctrl+R`), fzf-tab, carapace, nix-index/comma, tealdeer, pay-respects, zoxide, starship, `tm`/`ns`/`lg`/`cs`/`dl`/`gpatch`
     ├── cli-tools.nix                 # ripgrep, fd, btop, glow, yazi (media previews + `c a`/`c A` `ai pack` + `c c` `ai check add` + Noctalia annotate), `keys`, `repomix`, `xh`, `tokei`, rsync, aria2, trash-cli, nix-search-tv, formatters/linters & HW diagnostics
     ├── neovim.nix                    # Neovim (`vi`/`vim`/`vimdiff` aliases), 21 Treesitter grammars, render-markdown.nvim & Nix/Lua/Bash/Markdown/TOML/YAML/JSON LSPs
@@ -171,7 +171,7 @@ gcm
 - **Privacy-Respecting DNS (`aspects/system.nix`):** `systemd-resolved` uses **Cloudflare (`1.1.1.1`)** and **Quad9 (`9.9.9.9`)** as fallback resolvers with opportunistic DNS-over-TLS.
 - **LocalSend (`aspects/storage.nix`):** Installed system-wide with firewall port **53317** automatically opened (`openFirewall = true`) for fast, offline LAN file transfers with phones/tablets/other laptops.
 - **Downloads (`aspects/cli-tools.nix`, `aspects/zsh.nix`):** `dl <url>` offers fast multi-connection CLI downloads via `aria2c`.
-- **Gaming (`aspects/gaming.nix`):** Includes `faugus-launcher`, `gamescope`, and `steam-run` (intentionally without `gamemode` so it never conflicts with `ananicy-cpp` or `power-profiles-daemon`).
+- **Gaming (`aspects/gaming.nix`):** Includes `faugus-launcher`, `gamescope`, `steam-run`, and `mangohud` (`Shift_R+F12` toggle, intentionally without `gamemode` so it never conflicts with `ananicy-cpp` or `power-profiles-daemon`).
 
 ### Adding or Removing Software
 - **Run a CLI tool once (zero config change):**
@@ -205,8 +205,8 @@ gcm
    - Configured in `aspects/locale.nix` with `fcitx5-bamboo` (Vietnamese) and `fcitx5-chinese-addons` (Traditional/Simplified Chinese), auto-started via systemd XDG autostart under Umbriel. Run `fcitx5-configtool` in terminal if you want to adjust input-switching hotkeys.
 5. **Umbriel Layouts (`Mod+Alt+Space`), Noctalia Greeter Wallpaper & Waydroid First-Time Init:**
    - Inside Umbriel, press `Mod+Alt+Space` to cycle active layouts (`scrolling`, `dwindle`, `master`, `stacking`), and run `umbriel config validate` to syntax-check `config.toml`.
-   - Noctalia v5 (`config/noctalia/config.toml`) enables the Catppuccin auto light/dark + nightlight schedule (`07:00`/`20:00`), the built-in `umbriel` color template, and the local `elio/gpu-status` Luau plugin while disabling Noctalia wallpaper so `mpvpaper` renders `~/pictures/wallpaper.mp4`.
-   - Extract a still frame for Noctalia Lock Screen & Greeter once:
+   - Noctalia v5 (`config/noctalia/config.toml`) enables the Catppuccin auto light/dark + nightlight schedule (`07:00`/`20:00`) with `shell_mode = "dark"`, the built-in `umbriel` color template, the local `elio/gpu-status` Luau plugin, and Noctalia static wallpaper using `~/pictures/wallpaper-still.png` (no `mpvpaper`).
+   - Extract a still frame for Noctalia Desktop, Lock Screen & Greeter once:
      ```bash
      ffmpeg -y -i ~/pictures/wallpaper.mp4 -vframes 1 ~/pictures/wallpaper-still.png && sudo install -D -m 644 ~/pictures/wallpaper-still.png /var/lib/noctalia-greeter/wallpaper.png
      ```

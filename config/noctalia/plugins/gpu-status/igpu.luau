@@ -5,7 +5,13 @@ end
 local function refresh()
   noctalia.runAsync({ "gpu-status", "igpu" }, function(res)
     local out = trim(res and res.stdout or "")
-    barWidget.setText(out ~= "" and out or "n/a")
+    local val = out ~= "" and out or "n/a"
+    barWidget.setText(val)
+    barWidget.setTooltip({
+      { "Device", "AMD iGPU" },
+      { "Busy", val },
+      { "Click", "Open nvtop" },
+    })
   end)
 end
 

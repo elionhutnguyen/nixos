@@ -25,9 +25,9 @@ tip = "Defined in aspects/antigravity.nix. 0 args = global only; pass 'global', 
 [[entry]]
 cat = "Custom"
 cmd = "gpu-status [igpu|dgpu]"
-desc = "Read iGPU busy % or dGPU sleep/utilization via sysfs without waking NVIDIA RTD3 D3cold"
+desc = "Read iGPU busy % or dGPU sleep/active state via pure sysfs without waking NVIDIA RTD3 D3cold"
 example = "gpu-status dgpu"
-tip = "Defined in aspects/nvidia-prime.nix. Powers the local Noctalia Luau plugin ('elio/gpu-status'); prints 'zzz' when dGPU is suspended and only calls nvidia-smi when active."
+tip = "Defined in aspects/nvidia-prime.nix. Powers the local Noctalia Luau plugin ('elio/gpu-status'); prints 'zzz' when suspended and 'ON' when active via pure sysfs (never calls nvidia-smi)."
 
 [[entry]]
 cat = "Custom"

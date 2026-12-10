@@ -6,14 +6,14 @@ clipboard_enabled = true
 
 [theme]
 mode = "auto"
-shell_mode = "follow"
+shell_mode = "dark"
 source = "builtin"
 builtin = "Catppuccin"
 sync_color_scheme = true
 
 [theme.templates]
 enable_builtin_templates = true
-builtin_ids = ["umbriel"]
+builtin_ids = ["umbriel", "gtk3", "gtk4", "qt"]
 
 [location]
 custom_schedule = true
@@ -24,7 +24,10 @@ sunset = "20:00"
 enabled = true
 
 [wallpaper]
-enabled = false
+enabled = true
+
+[wallpaper.default]
+path = "~/pictures/wallpaper-still.png"
 
 [lockscreen]
 enabled = true
@@ -39,7 +42,7 @@ order = ["default"]
 [bar.default]
 position = "top"
 thickness = 34
-widget_capsule_default = true
+capsule = true
 widget_spacing = 6
 start = ["launcher", "workspaces", "active_window"]
 center = ["media", "clock", "weather"]
@@ -62,5 +65,5 @@ show_value = true
 
 [widget.sysmon-ram]
 type = "sysmon"
-stat = "memory_usage"
+stat = "ram_pct"
 show_value = true

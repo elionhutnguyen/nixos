@@ -1,5 +1,5 @@
 # aspects/desktop.nix
-# Aspect: Umbriel + Noctalia v5 + Noctalia Greeter + Ghostty + mpvpaper
+# Aspect: Umbriel + Noctalia v5 + Noctalia Greeter + Ghostty
 _: {
   den.aspects.desktop = {
     nixos =
@@ -9,6 +9,61 @@ _: {
         pkgs,
         ...
       }:
+      let
+        dailyWallpaper = pkgs.writeShellApplication {
+          name = "daily-wallpaper";
+          runtimeInputs = with pkgs; [
+            coreutils
+            fd
+            imagemagick
+            util-linux
+          ];
+          text = ''
+            wallpaper_dir="/home/elio/pictures/wallpapers"
+            user_dst="/home/elio/pictures/wallpaper-still.png"
+            greeter_dst="/var/lib/noctalia-greeter/wallpaper.png"
+
+            if [[ ! -d "$wallpaper_dir" ]]; then
+              exit 0
+            fi
+
+            picked="$(
+              fd --type f --ignore-case \
+                --extension png --extension jpg --extension jpeg --extension webp --extension jxl \
+                . "$wallpaper_dir" | shuf -n 1 || true
+            )"
+
+            if [[ -z "$picked" ]]; then
+              exit 0
+            fi
+
+            tmp_png="$(mktemp --suffix=.png)"
+            cleanup() {
+              rm -f "$tmp_png"
+            }
+            trap cleanup EXIT
+
+            case "''${picked,,}" in
+              *.png)
+                cp -- "$picked" "$tmp_png"
+                ;;
+              *)
+                magick "$picked" "$tmp_png"
+                ;;
+            esac
+
+            install -D -m 644 -o elio -g users "$tmp_png" "$user_dst"
+            install -D -m 644 -o root -g root "$tmp_png" "$greeter_dst"
+
+            elio_uid="$(id -u elio)"
+            runtime_dir="/run/user/$elio_uid"
+            if [[ -d "$runtime_dir" ]]; then
+              runuser -u elio -- env XDG_RUNTIME_DIR="$runtime_dir" \
+                ${lib.getExe config.programs.noctalia.package} msg wallpaper-set "$user_dst" >/dev/null 2>&1 || true
+            fi
+          '';
+        };
+      in
       {
         programs = {
           dconf.enable = true;
@@ -48,6 +103,7 @@ _: {
             settings = {
               session.default = "umbriel";
               user.default = "elio";
+              output.scales = "eDP-1:1";
               appearance = {
                 scheme = "Catppuccin";
                 theme_mode = "dark";
@@ -72,6 +128,25 @@ _: {
             + "${lib.getExe' config.services.displayManager.noctalia-greeter.package "noctalia-greeter-session"} "
             + "${lib.escapeShellArgs config.services.displayManager.noctalia-greeter.extraArgs}"
           );
+        };
+
+        systemd = {
+          services.daily-wallpaper = {
+            description = "Rotate daily wallpaper for desktop, lock screen, and greeter";
+            serviceConfig = {
+              Type = "oneshot";
+              ExecStart = lib.getExe dailyWallpaper;
+            };
+          };
+
+          timers.daily-wallpaper = {
+            description = "Daily random wallpaper rotation";
+            wantedBy = [ "timers.target" ];
+            timerConfig = {
+              OnCalendar = "daily";
+              Persistent = true;
+            };
+          };
         };
       };
 
@@ -250,7 +325,6 @@ _: {
       in
       {
         home.packages = [
-          pkgs.mpvpaper
           displayMode
         ];
 

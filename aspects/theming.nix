@@ -48,8 +48,9 @@ in
             font-size = fontSize;
             theme = "light:Catppuccin Latte,dark:Catppuccin Mocha";
             background-opacity = 0.90;
-            window-padding-x = 4;
-            window-padding-y = 2;
+            minimum-contrast = 2.5;
+            window-padding-x = 10;
+            window-padding-y = 8;
             window-padding-balance = true;
             window-padding-color = "extend";
             adjust-cell-height = "0%";
@@ -59,7 +60,6 @@ in
 
           bat.config.theme = "ansi";
 
-          antigravity-cli.settings.colorScheme = "terminal";
         };
 
         gtk = {

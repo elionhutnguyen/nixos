@@ -154,6 +154,7 @@ _: {
           "d %h/documents 0755 - - - -"
           "d %h/downloads 0755 - - - -"
           "d %h/pictures 0755 - - - -"
+          "d %h/pictures/wallpapers 0755 - - - -"
           "d %h/videos 0755 - - - -"
           "d %h/gdsync 0755 - - - -"
           "d %h/.local/share/xdg-unused 0700 - - - -"
