@@ -652,7 +652,7 @@ _: {
                 notify "Empty buffer — aborted (staged sources preserved)."
                 exit 0
               fi
-              printf '%s' "$cleaned"
+              EDIT_RESULT="$cleaned"
             }
 
             clear_stage_file() {
@@ -781,7 +781,9 @@ _: {
               fi
 
               if [[ "$edit_flag" -eq 1 ]]; then
-                draft=$(edit_in_nvim "$draft" "ai check: edit/combine sources below")
+                local EDIT_RESULT=""
+                edit_in_nvim "$draft" "ai check: edit/combine sources below"
+                draft="$EDIT_RESULT"
               fi
 
               COMPOSE_USED_STAGE="$used_stage"
@@ -918,7 +920,9 @@ _: {
                   exit 1
                 fi
                 if [[ "$back_edit" -eq 1 ]]; then
-                  audit=$(edit_in_nvim "$audit" "ai check back: edit reviewer reply below")
+                  local EDIT_RESULT=""
+                  edit_in_nvim "$audit" "ai check back: edit reviewer reply below"
+                  audit="$EDIT_RESULT"
                 fi
                 reconciled=$(build_reconcile_prompt "External Web Reviewer" "$audit")
                 clip_set "$reconciled"

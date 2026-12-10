@@ -22,6 +22,8 @@ _: {
             wallpaper_dir="/home/elio/pictures/wallpapers"
             user_dst="/home/elio/pictures/wallpaper-still.png"
             greeter_dst="/var/lib/noctalia-greeter/wallpaper.png"
+            W=1920
+            H=1080
 
             if [[ ! -d "$wallpaper_dir" ]]; then
               exit 0
@@ -43,14 +45,11 @@ _: {
             }
             trap cleanup EXIT
 
-            case "''${picked,,}" in
-              *.png)
-                cp -- "$picked" "$tmp_png"
-                ;;
-              *)
-                magick "$picked" "$tmp_png"
-                ;;
-            esac
+            magick "$picked" \
+              \( +clone -resize "''${W}x''${H}^" -gravity center -extent "''${W}x''${H}" -blur 0x24 -fill "#1e1e2e" -colorize 35% \) \
+              \( -clone 0 -resize "''${W}x''${H}>" \) \
+              -delete 0 -gravity center -composite \
+              "$tmp_png"
 
             install -D -m 644 -o elio -g users "$tmp_png" "$user_dst"
             install -D -m 644 -o root -g root "$tmp_png" "$greeter_dst"

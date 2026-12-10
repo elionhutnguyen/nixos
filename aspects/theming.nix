@@ -47,8 +47,9 @@ in
             font-family = monoFont;
             font-size = fontSize;
             theme = "light:Catppuccin Latte,dark:Catppuccin Mocha";
-            background-opacity = 0.90;
-            minimum-contrast = 2.5;
+            background-opacity = 0.80;
+            minimum-contrast = 2.2;
+            faint-opacity = 0.72;
             window-padding-x = 10;
             window-padding-y = 8;
             window-padding-balance = true;

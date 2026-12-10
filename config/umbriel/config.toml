@@ -40,7 +40,7 @@ sensitivity = 0.0
 # ==============================================================================
 [layout]
 mode = "scrolling"
-gap = 6
+gap = 8
 extent_presets = [0.5, 0.8, 1.0]
 
 [appearance]
@@ -54,11 +54,17 @@ opaque_fullscreen = true
 enabled = true
 optimized = true
 passes = 3
-radius = 5
+radius = 6
 
 # Keep layer animations disabled per Noctalia docs
 [animation.layers]
 enabled = false
+
+# ==============================================================================
+# Outputs
+# ==============================================================================
+[output.eDP-1]
+cyclic_workspaces = true
 
 # ==============================================================================
 # Window Rules
@@ -186,10 +192,10 @@ blur_optimized = true
 "Mod+Equal" = "window-modify-primary-extent +0.05"                                # Grow column/master width
 
 # Focus
-"Mod+H" = "window-focus-left"             # Focus window left
-"Mod+Left" = "window-focus-left"          # Focus window left
-"Mod+L" = "window-focus-right"            # Focus window right
-"Mod+Right" = "window-focus-right"        # Focus window right
+"Mod+H" = "window-focus-previous"         # Cycle focus backward (loop)
+"Mod+Left" = "window-focus-previous"      # Cycle focus backward (loop)
+"Mod+L" = "window-focus-next"             # Cycle focus forward (loop)
+"Mod+Right" = "window-focus-next"         # Cycle focus forward (loop)
 "Mod+J" = "window-focus-down"             # Focus window down
 "Mod+Down" = "window-focus-down"          # Focus window down
 "Mod+K" = "window-focus-up"               # Focus window up
