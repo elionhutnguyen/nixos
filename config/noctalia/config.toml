@@ -4,6 +4,9 @@
 font_family = "Inter"
 clipboard_enabled = true
 
+[shell.greeter_sync]
+auto_sync = true
+
 [theme]
 mode = "auto"
 shell_mode = "dark"
@@ -25,16 +28,23 @@ enabled = true
 
 [wallpaper]
 enabled = true
-
-[wallpaper.default]
-path = "~/pictures/wallpaper-still.png"
+directory = "~/pictures/wallpapers"
+fill_mode = "fit"
+fill_color = "#1e1e2e"
 
 [lockscreen]
 enabled = true
-wallpaper = "~/pictures/wallpaper-still.png"
+blur_intensity = 0.0
+tint_intensity = 0.3
 
 [plugins]
-enabled = ["elio/gpu-status"]
+enabled = ["elio/gpu-status", "elio/sys-stats", "elio/umbriel-layout"]
+
+[[plugins.source]]
+name = "elio-local"
+kind = "path"
+location = "~/workspace/nixos/config/noctalia/plugins"
+enabled = true
 
 [bar]
 order = ["default"]
@@ -42,28 +52,75 @@ order = ["default"]
 [bar.default]
 position = "top"
 thickness = 34
+margin_ends = 8
+padding = 8
+widget_spacing = 4
 capsule = true
-widget_spacing = 6
-start = ["launcher", "workspaces", "active_window"]
+capsule_padding = 5
+start = [
+  "launcher",
+  "elio/umbriel-layout:layout",
+  "workspaces",
+  "active_window",
+]
 center = ["media", "clock", "weather"]
-end = [
-  "tray",
-  "clipboard",
-  "sysmon-cpu",
-  "sysmon-ram",
+end = ["privacy", "tray", "group:hw", "group:quick", "group:system"]
+
+[[bar.default.capsule_group]]
+id = "hw"
+members = [
+  "elio/sys-stats:cpu",
+  "elio/sys-stats:ram",
   "elio/gpu-status:igpu",
   "elio/gpu-status:dgpu",
-  "notifications",
-  "battery",
-  "control-center",
 ]
+padding = 6
+widget_spacing = 8
+accordion = false
 
-[widget.sysmon-cpu]
-type = "sysmon"
-stat = "cpu_usage"
-show_value = true
+[[bar.default.capsule_group]]
+id = "quick"
+members = ["network", "bluetooth", "volume"]
+padding = 6
+widget_spacing = 8
 
-[widget.sysmon-ram]
-type = "sysmon"
-stat = "ram_pct"
-show_value = true
+[[bar.default.capsule_group]]
+id = "system"
+members = ["notifications", "battery", "control-center"]
+padding = 6
+widget_spacing = 8
+
+[widget.clock]
+anchor = true
+
+[widget.active_window]
+max_length = 180
+title_scroll = "on_hover"
+
+[widget.media]
+max_length = 160
+hide_when_no_media = true
+hide_when_idle = true
+
+[widget.privacy]
+hide_inactive = true
+
+[widget.volume]
+peek = true
+
+[widget.network]
+peek = true
+
+[idle]
+behavior_order = ["lock", "screen-off"]
+pre_action_fade_seconds = 2.0
+
+[idle.behavior.lock]
+enabled = true
+action = "lock"
+timeout = 180.0
+
+[idle.behavior.screen-off]
+enabled = true
+action = "screen_off"
+timeout = 600.0

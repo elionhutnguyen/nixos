@@ -173,6 +173,7 @@
                 }
 
                 gpatch() {
+                  local dry_run=0
                   local -a rsync_opts=(
                     -av
                     --checksum
@@ -188,6 +189,7 @@
                   )
 
                   if [[ "''${1:-}" == "--dry" || "''${1:-}" == "-n" ]]; then
+                    dry_run=1
                     rsync_opts+=(--dry-run)
                     shift
                   fi
@@ -216,7 +218,9 @@
                     return 1
                   fi
 
-                  git -C "$repo_root" pull --ff-only || return 1
+                  if (( ! dry_run )); then
+                    git -C "$repo_root" pull --ff-only || return 1
+                  fi
 
                   rsync "''${rsync_opts[@]}" "''${patch_dir%/}/" "''${game_dir%/}/"
                 }

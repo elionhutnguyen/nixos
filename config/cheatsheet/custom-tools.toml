@@ -6,21 +6,21 @@ cat = "Custom"
 cmd = "ai pack [path...] [-- flags]"
 desc = "Pack 1+ folders or files via repomix --stdin into /tmp/ai-pack-*.md & copy raw Markdown text"
 example = "ai pack ~/workspace/nixos ~/workspace/career -- --compress"
-tip = "Defined in aspects/antigravity.nix. Unified repomix --stdin pipeline supports 1 folder, multiple folders, files, or mixed paths; excludes **/GEMINI.md via repomix.config.json (use 'ai instructions'). Copies raw Markdown text by default; in Yazi press 'c a'."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix). Unified repomix --stdin pipeline supports 1 folder, multiple folders, files, or mixed paths; excludes **/GEMINI.md via repomix.config.json (use 'ai instructions'). Copies raw Markdown text by default; in Yazi press 'c a'."
 
 [[entry]]
 cat = "Custom"
 cmd = "ai pack -f [path...] [-- flags]"
 desc = "Pack 1+ folders or files via repomix --stdin & copy file:// URI (text/uri-list) for attachment paste"
 example = "ai pack -f aspects/xdg.nix aspects/storage.nix"
-tip = "Defined in aspects/antigravity.nix. Same unified repomix --stdin pipeline as 'ai pack', but copies a file:// URI for file-upload attachment paste; in Yazi press 'c A'."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix). Same unified repomix --stdin pipeline as 'ai pack', but copies a file:// URI for file-upload attachment paste; in Yazi press 'c A'."
 
 [[entry]]
 cat = "Custom"
 cmd = "ai instructions [-p] [global|project|dir|file]..."
 desc = "Combine selected GEMINI.md / Markdown files (default: global) & copy to clipboard"
 example = "ai instructions global nixos"
-tip = "Defined in aspects/antigravity.nix. 0 args = global only; pass 'global', project names (nixos, career), dirs (reads <dir>/GEMINI.md), or files in order. '-p' prints to stdout; override global via AISYS_GLOBAL."
+tip = "Defined in scripts/ai.sh + scripts/aisys.py (wrapped in aspects/antigravity.nix). 0 args = global only; pass 'global', project names (nixos, career), dirs (reads <dir>/GEMINI.md), or files in order. '-p' prints to stdout; override global via AISYS_GLOBAL."
 
 [[entry]]
 cat = "Custom"
@@ -48,49 +48,49 @@ cat = "Custom"
 cmd = "ai check add [path...]"
 desc = "Stage clipboard (0 args), stdin ('-'), files, or packed dirs into private stage.md for ai check"
 example = "ai check add aspects/desktop.nix"
-tip = "Defined in aspects/antigravity.nix (also bound to Mod+Alt+A for clipboard and 'c c' in Yazi)."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix; also bound to Mod+Alt+A for clipboard and 'c c' in Yazi)."
 
 [[entry]]
 cat = "Custom"
 cmd = "ai check edit [target]"
 desc = "Edit staged/clipboard draft in Neovim, then pick target (fast/deep/pplx/gpt/ds) via fzf"
 example = "ai check edit"
-tip = "Defined in aspects/antigravity.nix (also bound to Mod+Alt+E). Saving (:wq) sends and clears stage.md; :cq or empty buffer aborts safely."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix; also bound to Mod+Alt+E). Saving (:wq) sends and clears stage.md; :cq or empty buffer aborts safely."
 
 [[entry]]
 cat = "Custom"
 cmd = "ai check clear"
 desc = "Clear the staged multi-source buffer (stage.md)"
 example = "ai check clear"
-tip = "Defined in aspects/antigravity.nix."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix)."
 
 [[entry]]
 cat = "Custom"
 cmd = "ai check fast [-e] [-c] [path...]"
 desc = "Copy strict peer-reviewer audit prompt and open Claude Web"
 example = "ai check fast -e"
-tip = "Defined in aspects/antigravity.nix (Mod+Alt+1 runs with -e). Checks final draft for secrets before copying and opening https://claude.ai/new."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix; Mod+Alt+1 runs with -e). Checks final draft for secrets before copying and opening https://claude.ai/new."
 
 [[entry]]
 cat = "Custom"
 cmd = "ai check deep [-e] [-c] [path...]"
 desc = "Audit draft via sandboxed agy Claude Opus (medium) in an isolated dir (fallback: Claude Web)"
 example = "ai check deep -e"
-tip = "Defined in aspects/antigravity.nix (Mod+Alt+2 runs with -e). Runs agy --sandbox; bare 'ai check' and 'ai check opus' use the same default."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix; Mod+Alt+2 runs with -e). Runs agy --sandbox; bare 'ai check' uses the same default."
 
 [[entry]]
 cat = "Custom"
 cmd = "ai check send [claude|gpt|ds|pplx] [-e] [-c] [path...]"
 desc = "Copy strict peer-reviewer audit prompt and open target web chat (default: claude)"
 example = "ai check send pplx -e"
-tip = "Defined in aspects/antigravity.nix (Mod+Alt+3 runs pplx -e). Supports claude (default), gpt/chatgpt, ds/deepseek, pplx/perplexity."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix; Mod+Alt+3 runs pplx -e). Supports claude (default), gpt/chatgpt, ds/deepseek, pplx/perplexity."
 
 [[entry]]
 cat = "Custom"
 cmd = "ai check back [-e]"
 desc = "Wrap external web reviewer reply from clipboard into a reconciliation prompt"
 example = "ai check back"
-tip = "Defined in aspects/antigravity.nix (also bound to Mod+Alt+4). Pass '-e' to edit reply before wrapping."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix; also bound to Mod+Alt+4). Pass '-e' to edit reply before wrapping."
 
 [[entry]]
 cat = "Custom"
@@ -118,7 +118,7 @@ cat = "Custom"
 cmd = "gpatch [-n] <src> <dst>"
 desc = "Pull a patch Git repo (--ff-only) and rsync changed files into a target dir"
 example = "gpatch -n ~/patches/mod ~/games/mygame"
-tip = "Defined in aspects/zsh.nix. Pass '-n' for dry-run; preserves saves/ folders and never deletes extra target files."
+tip = "Defined in aspects/zsh.nix. Pass '-n' for dry-run (skips git pull and runs rsync --dry-run); preserves saves/ folders and never deletes extra target files."
 
 [[entry]]
 cat = "Custom"

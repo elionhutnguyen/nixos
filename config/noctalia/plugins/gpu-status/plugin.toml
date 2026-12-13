@@ -1,9 +1,17 @@
 id = "elio/gpu-status"
-name = "GPU Status"
-version = "1.0.0"
-plugin_api = 24
+name = "System & Umbriel Status"
+version = "1.1.0"
+plugin_api = 54
 author = "elio"
-description = "RTD3-safe iGPU and dGPU status bar widgets backed by gpu-status"
+description = "Focused CPU, RAM, RTD3-safe GPU, and Umbriel layout bar widgets"
+
+[[widget]]
+id = "cpu"
+entry = "cpu.luau"
+
+[[widget]]
+id = "ram"
+entry = "ram.luau"
 
 [[widget]]
 id = "igpu"
@@ -12,3 +20,7 @@ entry = "igpu.luau"
 [[widget]]
 id = "dgpu"
 entry = "dgpu.luau"
+
+[[widget]]
+id = "layout"
+entry = "layout.luau"

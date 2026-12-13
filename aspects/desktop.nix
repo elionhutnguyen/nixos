@@ -9,60 +9,6 @@ _: {
         pkgs,
         ...
       }:
-      let
-        dailyWallpaper = pkgs.writeShellApplication {
-          name = "daily-wallpaper";
-          runtimeInputs = with pkgs; [
-            coreutils
-            fd
-            imagemagick
-            util-linux
-          ];
-          text = ''
-            wallpaper_dir="/home/elio/pictures/wallpapers"
-            user_dst="/home/elio/pictures/wallpaper-still.png"
-            greeter_dst="/var/lib/noctalia-greeter/wallpaper.png"
-            W=1920
-            H=1080
-
-            if [[ ! -d "$wallpaper_dir" ]]; then
-              exit 0
-            fi
-
-            picked="$(
-              fd --type f --ignore-case \
-                --extension png --extension jpg --extension jpeg --extension webp --extension jxl \
-                . "$wallpaper_dir" | shuf -n 1 || true
-            )"
-
-            if [[ -z "$picked" ]]; then
-              exit 0
-            fi
-
-            tmp_png="$(mktemp --suffix=.png)"
-            cleanup() {
-              rm -f "$tmp_png"
-            }
-            trap cleanup EXIT
-
-            magick "$picked" \
-              \( +clone -resize "''${W}x''${H}^" -gravity center -extent "''${W}x''${H}" -blur 0x24 -fill "#1e1e2e" -colorize 35% \) \
-              \( -clone 0 -resize "''${W}x''${H}>" \) \
-              -delete 0 -gravity center -composite \
-              "$tmp_png"
-
-            install -D -m 644 -o elio -g users "$tmp_png" "$user_dst"
-            install -D -m 644 -o root -g root "$tmp_png" "$greeter_dst"
-
-            elio_uid="$(id -u elio)"
-            runtime_dir="/run/user/$elio_uid"
-            if [[ -d "$runtime_dir" ]]; then
-              runuser -u elio -- env XDG_RUNTIME_DIR="$runtime_dir" \
-                ${lib.getExe config.programs.noctalia.package} msg wallpaper-set "$user_dst" >/dev/null 2>&1 || true
-            fi
-          '';
-        };
-      in
       {
         programs = {
           dconf.enable = true;
@@ -74,11 +20,11 @@ _: {
         };
 
         environment = {
-          systemPackages = with pkgs; [
-            wl-clipboard
-            wl-mirror
-            wlr-randr
-            jq
+          systemPackages = [
+            pkgs.wl-clipboard
+            pkgs.wlr-randr
+            pkgs.jq
+            config.services.displayManager.noctalia-greeter.package
           ];
           sessionVariables = {
             NIXOS_OZONE_WL = "1";
@@ -95,6 +41,7 @@ _: {
 
           displayManager.noctalia-greeter = {
             enable = true;
+            passwordlessSyncUsers = [ "elio" ];
             cursorTheme = {
               package = pkgs.bibata-cursors;
               name = "Bibata-Modern-Classic";
@@ -107,10 +54,6 @@ _: {
                 scheme = "Catppuccin";
                 theme_mode = "dark";
                 font_family = "Inter";
-                wallpaper = {
-                  path = "/var/lib/noctalia-greeter/wallpaper.png";
-                  fill_mode = "crop";
-                };
               };
               cursor.size = 24;
               keyboard.layout = "us";
@@ -128,34 +71,32 @@ _: {
             + "${lib.escapeShellArgs config.services.displayManager.noctalia-greeter.extraArgs}"
           );
         };
-
-        systemd = {
-          services.daily-wallpaper = {
-            description = "Rotate daily wallpaper for desktop, lock screen, and greeter";
-            serviceConfig = {
-              Type = "oneshot";
-              ExecStart = lib.getExe dailyWallpaper;
-            };
-          };
-
-          timers.daily-wallpaper = {
-            description = "Daily random wallpaper rotation";
-            wantedBy = [ "timers.target" ];
-            timerConfig = {
-              OnCalendar = "daily";
-              Persistent = true;
-            };
-          };
-        };
       };
 
     homeManager =
       {
         config,
+        lib,
         pkgs,
         ...
       }:
       let
+        dailyWallpaperUser = pkgs.writeShellApplication {
+          name = "daily-wallpaper";
+          runtimeInputs = [
+            pkgs.coreutils
+            pkgs.noctalia
+          ];
+          text = ''
+            for ((i = 0; i < 15; i++)); do
+              if noctalia msg wallpaper-get >/dev/null 2>&1; then
+                exec noctalia msg wallpaper-random
+              fi
+              sleep 1
+            done
+          '';
+        };
+
         displayMode = pkgs.writeShellApplication {
           name = "display-mode";
           runtimeInputs = with pkgs; [
@@ -326,6 +267,33 @@ _: {
         home.packages = [
           displayMode
         ];
+
+        systemd.user = {
+          services.daily-wallpaper = {
+            Unit = {
+              Description = "Rotate daily wallpaper via Noctalia";
+              After = [ "noctalia.service" ];
+              PartOf = [ "graphical-session.target" ];
+            };
+            Service = {
+              Type = "oneshot";
+              ExecStart = lib.getExe dailyWallpaperUser;
+            };
+          };
+
+          timers.daily-wallpaper = {
+            Unit = {
+              Description = "Daily random wallpaper rotation";
+            };
+            Timer = {
+              OnCalendar = "daily";
+              Persistent = true;
+            };
+            Install = {
+              WantedBy = [ "timers.target" ];
+            };
+          };
+        };
 
         xdg.configFile = {
           "umbriel/config.toml".source =

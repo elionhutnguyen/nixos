@@ -49,6 +49,9 @@ nixos/
 │   ├── umbriel/config.toml           # Umbriel compositor layout, rules & keybinds -> ~/.config/umbriel/config.toml
 │   └── nvim/init.lua                 # Neovim plugins, LSPs, Telescope & formatters -> ~/.config/nvim
 ├── scripts/
+│   ├── agy-pre-guard.py              # PreToolUse guardrail hook for `agy` (sensitive paths, wrappers, nix/uv/git rules)
+│   ├── ai.sh                         # Unified `ai` CLI (`check`, `instructions`, `pack`) wrapped in `aspects/antigravity.nix`
+│   ├── aisys.py                      # Instruction compiler for `ai instructions`
 │   └── keys.py                       # Cheatsheet aggregator for `keys` / `cs` (`fzf` TSV emitter)
 └── aspects/                          # 22 modular building blocks (auto-discovered by import-tree)
     ├── defaults.nix                  # Baseline stateVersion ("26.05"), Home Manager integration & Den batteries
@@ -58,7 +61,7 @@ nixos/
     ├── power-management.nix          # Power profiles, UPower & 80% battery charge limit
     ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), LocalSend LAN sharing, rclone, and /home/data permissions
     ├── locale.nix                    # Asia/Taipei timezone, en_GB/ja_JP/zh_TW locales & fcitx5 (VN/CN)
-    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell (static wallpaper + Luau GPU plugin), Noctalia Greeter, dconf, keyring & Ghostty
+    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell (native wallpaper directory + Luau GPU plugin + user daily-wallpaper timer), Noctalia Greeter (`passwordlessSyncUsers`), dconf, keyring & Ghostty
     ├── waydroid.nix                  # Waydroid Android container (waydroid-nftables) for mobile apps such as LINE
     ├── theming.nix                   # Fonts (Inter, JetBrainsMono Nerd Font + Noto/CJK), adw-gtk3/MoreWaita GTK, Bibata-Modern-Classic cursor & translucent Ghostty
     ├── media.nix                     # PipeWire audio, rtkit, mpv (Wayland + uosc + sponsorblock), wiremix, playerctl/playerctld, ffmpeg & losslesscut-bin (tenacity via `, tenacity`)
@@ -69,7 +72,7 @@ nixos/
     ├── vcs.nix                       # Git (SSH commit signing, delta diffs, zdiff3), SSH agent, GitHub CLI (`gh`), `lazygit` (`delta` + `Ctrl+G` `gcm`) & standalone `gcm`
     ├── python.nix                    # Python 3, uv, ruff, basedpyright, sqlite, duckdb, visidata & `UV_PYTHON_PREFERENCE=only-managed`
     ├── research.nix                  # Sioyek PDF reader (`F8` toggles Catppuccin Mocha dark reading), JabRef reference manager, Obsidian notes & Typst typesetting
-    ├── antigravity.nix               # Google Antigravity CLI (`agy`, `agentMode = "accept-edits"`) & unified `ai` CLI (`check` multi-source compose/edit/`--sandbox`, `instructions`, `pack`), live `GEMINI.md`, hooks (`hooks.json`), MCP (`nixos`, `context7`), sandbox & permissions
+    ├── antigravity.nix               # Google Antigravity CLI (`agy`, `agentMode = "accept-edits"`), `ai` CLI wrapper (`scripts/ai.sh` + `scripts/aisys.py`), live `GEMINI.md`, hooks (`hooks.json` -> `scripts/agy-pre-guard.py`), MCP (`nixos`, `context7`), sandbox & permissions
     ├── firefox.nix                   # Hardened secondary Firefox (Brave default search, DoH, HTTPS-Only, strict tracking protection, AI/telemetry disabled, Vimium C & uBlock Origin)
     ├── gui-apps.nix                  # Anki, Brave Origin, Materialgram, OnlyOffice & VS Code
     └── xdg.nix                       # Keeps `~` clean (lowercase `documents`/`downloads`/`pictures`/`videos`/`gdsync` + Brave Origin & `nvim-ghostty` default openers)
@@ -200,16 +203,12 @@ gcm
    - Uses `mutableSettings = true` so your Google AI Pro OAuth session can persist inside `~/.gemini/antigravity-cli/settings.json` while keeping Global `GEMINI.md` (`config/gemini/GEMINI.md` -> `~/.gemini/GEMINI.md`) live-symlinked (paired with per-project `GEMINI.md` files like `./GEMINI.md`).
    - Enables desktop notifications, grouped conversation picker, `nvim` editor, terminal cursor, and custom `statusLine` + window `title` scripts, plus declarative lifecycle hooks (`~/.gemini/config/hooks.json` guarding sensitive files on `read/write/edit` and dangerous `run_command` subcommands on `PreToolUse`, and `cwd`-aware auto-formatting for `.nix`/`.py`/`.lua`/`.sh` on `PostToolUse`) and MCP servers (`nixos` via `uvx mcp-nixos`, `context7`).
    - Tool permissions (`allow`/`deny`/`ask`), `agentMode = "accept-edits"`, and terminal sandboxing are managed declaratively in `aspects/antigravity.nix`: strictly read-only system paths, `/tmp` writes, read-only Nix inspection (`nix eval`, `nix flake show`, `nix flake metadata`), and static linters/formatters are allowed; system builds/switches/updates (`nh`, `nixos-rebuild`, `nix build`/`run`/`develop`/`shell`, `nix flake check`/`update`/`lock`) and `PreToolUse` hooks (`uv sync`/`add`/`run`, `nix eval`/`flake show`/`flake metadata` without `--offline` + `--no-write-lock-file`) prompt via `ask`; imperative/global pollution (`nix-env`, `nix profile`, `nix-collect-garbage`, `uv tool install`, `uv pip`) and sensitive paths (using **absolute paths** like `/home/data` so the sandbox initializes cleanly) are denied.
-   - **`ai check` (`Mod+Alt+1..4`, `A`, `E`) & `gcm`:** Supports multi-source staging (`ai check add` / `Mod+Alt+A` / `c c` in Yazi) and always-edit-first composition (`-e` on `Mod+Alt+1..3`, `ai check edit` on `Mod+Alt+E`). `ai check deep` runs `agy --sandbox` with `AGY_OPUS_MODEL` (`claude-opus-5-5-medium`) + `AGY_EFFORT="medium"` (optionally overridable in `~/.config/ai/env` or legacy `~/.config/checkai/env`, `chmod 600`; both guarded against `agy` reads), and `gcm` likewise runs `agy --sandbox`. `agy models` lists available model IDs.
+   - **`ai check` (`Mod+Alt+1..4`, `A`, `E`) & `gcm`:** Supports multi-source staging (`ai check add` / `Mod+Alt+A` / `c c` in Yazi) and always-edit-first composition (`-e` on `Mod+Alt+1..3`, `ai check edit` on `Mod+Alt+E`). `ai check deep` runs `agy --sandbox` with `AGY_OPUS_MODEL` (`claude-opus-5-5-medium`) + `AGY_EFFORT="medium"` (optionally overridable in `~/.config/ai/env`, `chmod 600`, guarded against `agy` reads), and `gcm` likewise runs `agy --sandbox`. `agy models` lists available model IDs.
 4. **Input Methods (`fcitx5`):**
    - Configured in `aspects/locale.nix` with `fcitx5-bamboo` (Vietnamese) and `fcitx5-chinese-addons` (Traditional/Simplified Chinese), auto-started via systemd XDG autostart under Umbriel. Run `fcitx5-configtool` in terminal if you want to adjust input-switching hotkeys.
 5. **Umbriel Layouts (`Mod+Alt+Space`), Noctalia Greeter Wallpaper & Waydroid First-Time Init:**
    - Inside Umbriel, press `Mod+Alt+Space` to cycle active layouts (`scrolling`, `dwindle`, `master`, `stacking`), and run `umbriel config validate` to syntax-check `config.toml`.
-   - Noctalia v5 (`config/noctalia/config.toml`) enables the Catppuccin auto light/dark + nightlight schedule (`07:00`/`20:00`) with `shell_mode = "dark"`, the built-in `umbriel` color template, the local `elio/gpu-status` Luau plugin, and Noctalia static wallpaper using `~/pictures/wallpaper-still.png` (no `mpvpaper`).
-   - Extract a still frame for Noctalia Desktop, Lock Screen & Greeter once:
-     ```bash
-     ffmpeg -y -i ~/pictures/wallpaper.mp4 -vframes 1 ~/pictures/wallpaper-still.png && sudo install -D -m 644 ~/pictures/wallpaper-still.png /var/lib/noctalia-greeter/wallpaper.png
-     ```
+   - Noctalia v5 (`config/noctalia/config.toml`) enables the Catppuccin auto light/dark + nightlight schedule (`07:00`/`20:00`) with `shell_mode = "dark"`, the built-in `umbriel` color template, the local `elio/gpu-status` Luau plugin, native wallpaper rotation from `~/pictures/wallpapers` (triggered daily via Home Manager `systemd.user.timers.daily-wallpaper`), and `[shell.greeter_sync] auto_sync = true` paired with `services.displayManager.noctalia-greeter.passwordlessSyncUsers = [ "elio" ]` in `aspects/desktop.nix` so desktop theme & wallpaper changes sync automatically to the greeter.
    - After your first `nh os switch` with `aspects/waydroid.nix`, run `sudo waydroid init` once before launching `waydroid show-full-ui`.
 6. **Home Manager `.backup` File Collisions (`aspects/defaults.nix`):**
    - `home-manager.backupFileExtension = "backup"` safely renames existing unmanaged dotfiles to `<file>.backup` instead of aborting on first switch.

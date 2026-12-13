@@ -1,0 +1,281 @@
+import fnmatch
+import json
+import os
+import re
+import shlex
+import sys
+
+SENSITIVE_PATTERNS = (
+    ".env",
+    ".env.*",
+    "*.key",
+    "*.pem",
+    "id_ed25519*",
+    "id_rsa*",
+    "rclone.conf",
+    "hosts.yml",
+)
+SEPARATORS = {";", "&&", "||", "|", "&", "\n"}
+VAR_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+VALUE_FLAGS = {
+    "git": {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"},
+    "uv": {"--directory", "--project", "--config-file", "--cache-dir", "--python"},
+    "gh": {"-R", "--repo", "--hostname"},
+    "nix": {
+        "--arg",
+        "--argstr",
+        "--override-input",
+        "-I",
+        "--inputs-from",
+        "--eval-store",
+        "--store",
+    },
+}
+TWO_VALUE_FLAGS = {
+    "nix": {"--option"},
+}
+REQUIRED_NIX_FLAGS = {
+    "--offline",
+    "--no-write-lock-file",
+    "--no-update-lock-file",
+    "--no-allow-import-from-derivation",
+}
+
+
+def emit(decision, reason=None):
+    payload = {"decision": decision}
+    if reason:
+        payload["reason"] = reason
+    sys.stdout.write(json.dumps(payload) + "\n")
+
+
+def is_sensitive_path(path):
+    """Return the matched sensitive path/basename if path is guarded, else None."""
+    if not path:
+        return None
+    norm = os.path.normpath(path)
+    base = os.path.basename(norm)
+    if norm.endswith("/ai/env") or norm == "ai/env":
+        return norm
+    if base and any(fnmatch.fnmatch(base, pat) for pat in SENSITIVE_PATTERNS):
+        return base
+    return None
+
+
+def strip_wrappers(seg):
+    idx = 0
+    n = len(seg)
+    while idx < n:
+        tok = seg[idx]
+        if VAR_ASSIGN_RE.match(tok):
+            idx += 1
+            continue
+        base = os.path.basename(tok)
+        if base == "command":
+            idx += 1
+            while idx < n and seg[idx] in {"-p", "-v", "-V", "--"}:
+                end = seg[idx] == "--"
+                idx += 1
+                if end:
+                    break
+            continue
+        if base == "builtin":
+            idx += 1
+            continue
+        if base == "env":
+            idx += 1
+            while idx < n:
+                t = seg[idx]
+                if t in {"-S", "--split-string"} or t.startswith("--split-string="):
+                    return None, "Confirm env -S / --split-string command"
+                if VAR_ASSIGN_RE.match(t) or t in {
+                    "-i",
+                    "-0",
+                    "--ignore-environment",
+                    "--null",
+                }:
+                    idx += 1
+                elif t in {"-u", "--unset", "-C", "--chdir"}:
+                    idx += 2
+                elif t.startswith(("--unset=", "--chdir=")):
+                    idx += 1
+                elif t == "--":
+                    idx += 1
+                    break
+                else:
+                    break
+            continue
+        break
+    return idx, None
+
+
+def positional_args(prog, rest):
+    vflags = VALUE_FLAGS.get(prog, set())
+    two_vflags = TWO_VALUE_FLAGS.get(prog, set())
+    pos = []
+    i = 0
+    after_dd = False
+    while i < len(rest):
+        tok = rest[i]
+        if not after_dd:
+            if tok == "--":
+                after_dd = True
+                i += 1
+                continue
+            if tok in two_vflags:
+                i += 3
+                continue
+            if tok in vflags:
+                i += 2
+                continue
+            if tok.startswith("-") and tok != "-":
+                i += 1
+                continue
+        pos.append(tok)
+        i += 1
+    return pos
+
+
+def check_command(cmdline):
+    try:
+        lexer = shlex.shlex(cmdline, posix=True, punctuation_chars=";&|\n")
+        lexer.whitespace_split = True
+        tokens = list(lexer)
+    except ValueError:
+        return "force_ask", "Could not safely parse shell command"
+
+    segments = []
+    cur = []
+    for tok in tokens:
+        if tok in SEPARATORS:
+            if cur:
+                segments.append(cur)
+                cur = []
+        else:
+            cur.append(tok)
+    if cur:
+        segments.append(cur)
+
+    ask_reason = None
+    if "$(" in cmdline or "`" in cmdline:
+        ask_reason = "Confirm nested shell command substitution"
+
+    for seg in segments:
+        for tok in seg:
+            candidates = [tok, tok.lstrip("<>")]
+            if "=" in tok:
+                candidates.append(tok.split("=", 1)[1])
+            for candidate in candidates:
+                matched = is_sensitive_path(candidate)
+                if matched:
+                    return (
+                        "deny",
+                        f"Blocked run_command accessing sensitive file: {matched}",
+                    )
+
+        idx, wrapper_ask = strip_wrappers(seg)
+        if wrapper_ask:
+            ask_reason = ask_reason or wrapper_ask
+            continue
+        if idx is None or idx >= len(seg):
+            continue
+        prog = os.path.basename(seg[idx])
+        rest = seg[idx + 1 :]
+        pos = positional_args(prog, rest)
+
+        if prog in {"rm", "sudo", "nix-env", "nix-collect-garbage"}:
+            return "deny", f"Blocked dangerous/imperative command: {prog}"
+        if prog == "nix" and "--impure" in rest:
+            return "deny", "Blocked --impure flag in nix command"
+        if prog == "nix" and pos[:1] == ["profile"]:
+            return "deny", "Blocked imperative nix profile command"
+        if prog == "uv" and (pos[:1] == ["pip"] or pos[:2] == ["tool", "install"]):
+            return (
+                "deny",
+                f"Blocked global/imperative uv command: uv {' '.join(pos[:2])}",
+            )
+        if prog == "gh" and pos[:2] == ["auth", "token"]:
+            return "deny", "Blocked gh auth token exposure"
+
+        if prog in {"sh", "bash", "zsh"} and (
+            "-c" in rest
+            or any(
+                t.startswith("-") and not t.startswith("--") and "c" in t[1:]
+                for t in rest
+            )
+        ):
+            ask_reason = ask_reason or f"Confirm nested shell execution: {prog} -c"
+        elif prog in {"eval", "xargs"}:
+            ask_reason = ask_reason or f"Confirm indirect shell execution: {prog}"
+        elif prog == "git":
+            if pos[:1] == ["push"]:
+                ask_reason = ask_reason or "Confirm git push"
+            elif pos[:1] == ["clean"]:
+                ask_reason = ask_reason or "Confirm git clean"
+            elif pos[:1] == ["reset"] and "--hard" in rest:
+                ask_reason = ask_reason or "Confirm destructive git reset --hard"
+        elif prog == "gh":
+            if pos[:2] == ["repo", "delete"]:
+                ask_reason = ask_reason or "Confirm gh repo delete"
+            elif pos[:2] == ["pr", "merge"]:
+                ask_reason = ask_reason or "Confirm gh pr merge"
+            elif pos[:1] == ["release"]:
+                ask_reason = ask_reason or "Confirm gh release"
+            elif pos[:1] == ["api"]:
+                ask_reason = ask_reason or "Confirm gh api"
+        elif prog == "uv":
+            if pos[:1] in (["sync"], ["add"], ["run"]):
+                ask_reason = ask_reason or f"Confirm uv {pos[0]}"
+        elif prog == "nix" and (
+            pos[:1] == ["eval"]
+            or pos[:2]
+            in (
+                ["flake", "show"],
+                ["flake", "metadata"],
+            )
+        ):
+            missing = sorted(REQUIRED_NIX_FLAGS - set(rest))
+            if missing:
+                subcmd = " ".join(pos[:2]) if pos[:1] == ["flake"] else pos[0]
+                ask_reason = (
+                    ask_reason
+                    or f"Confirm nix {subcmd} missing required flags: {' '.join(missing)}"
+                )
+
+    if ask_reason:
+        return "force_ask", ask_reason
+    return "allow", None
+
+
+def main():
+    try:
+        raw = sys.stdin.read()
+        data = json.loads(raw) if raw.strip() else {}
+    except (json.JSONDecodeError, ValueError):
+        emit("force_ask", "Hook failed to parse JSON payload")
+        return
+
+    tool = data.get("toolCall") or {}
+    name = tool.get("name") or ""
+    args = tool.get("args") or {}
+
+    if name in {"read_file", "write_file", "edit_file"}:
+        path = str(args.get("Path") or args.get("path") or "")
+        matched = is_sensitive_path(path)
+        if matched:
+            emit("deny", f"Blocked {name} on sensitive file: {matched}")
+            return
+        emit("allow")
+        return
+
+    if name == "run_command":
+        cmdline = str(args.get("CommandLine") or args.get("commandLine") or "")
+        decision, reason = check_command(cmdline)
+        emit(decision, reason)
+        return
+
+    emit("allow")
+
+
+if __name__ == "__main__":
+    main()
