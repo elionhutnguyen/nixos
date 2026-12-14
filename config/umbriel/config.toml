@@ -3,7 +3,12 @@
 
 # Includes
 [include.optional]
-files = ["noctalia.toml"]
+files = [
+  "/home/elio/.config/umbriel/noctalia.toml",
+  "/run/current-system/sw/share/umbriel/effects/animation/reveal/effect.toml",
+  "/run/current-system/sw/share/umbriel/effects/animation/workspace_wipe/effect.toml",
+  "/run/current-system/sw/share/umbriel/effects/border/pulse/effect.toml",
+]
 
 # General
 [general]
@@ -12,15 +17,14 @@ xwayland = true
 nvidia_sync_workaround = true
 autostart = []
 
+# Workspaces
+[workspaces]
+back_and_forth = true
+
 # Lid events
 [events]
 lid_close = "sh -c 'noctalia msg session lock; umbriel msg dpms-off eDP-1'"
 lid_open = "umbriel msg dpms-on eDP-1"
-
-# Overview
-[animation.dim_unfocused]
-enabled = true
-dim = 0.1
 
 # Inputs
 [input.keyboard]
@@ -44,31 +48,158 @@ sensitivity = 0.0
 # Layout & Appearance
 [layout]
 mode = "scrolling"
-gap = 8
-extent_presets = [0.25, 0.5, 0.75, 1.0]
+gap = 4
+extent_presets = [0.333, 0.5, 0.667]
+
+[layout.tabs]
+default_display = "normal"
+new_tab_position = "after_active"
+wrap_focus = true
+scroll_switches_tabs = true
+middle_click_closes = true
 
 [appearance]
 prefer_no_csd = true
-border_width = 3
+border_width = 2
 outer_border_width = 0
 corner_radius = 10
 opaque_fullscreen = true
+drag_opacity = 0.85
 
 [appearance.blur]
 enabled = true
 optimized = true
-passes = 3
-radius = 6
+passes = 2
+radius = 5
+noise = 0.02
+brightness = 0.9
+contrast = 0.9
+saturation = 1.1
+
+[appearance.shadow]
+enabled = true
+softness = 14
+offset_x = 0
+offset_y = 4
+
+[appearance.tab_bar]
+style = "titles"
+position = "top"
+height = 24
+font = "Inter Medium 10"
+padding = 10
+tab_gap = 3
+title_format = "{index}: {title}"
+title_align = "center"
+hide_when_single = true
+
+# Animations & Effects
+[animation.windows_in]
+curve = "spring:1,850"
+
+[animation.windows_out]
+curve = "spring:1,850"
+
+[animation.windows_move]
+curve = "spring:1,850"
+
+[animation.windows_resize]
+curve = "spring:1,850"
+
+[animation.windows_opacity]
+curve = "spring:1,850"
+
+[animation.windows_drag]
+physics = true
+
+[animation.workspaces]
+style = "reveal"
+effect = "workspace_wipe"
+duration_ms = 260
+curve = "easeout"
+
+[animation.dim_unfocused]
+enabled = true
+dim = 0.15
+
+[animation.dialogs]
+enabled = true
+dim = 0.35
+
+[animation.scratchpad]
+enabled = true
+curve = "spring:1,850"
+dim = 0.45
+blur = true
 
 # Keep layer animations disabled per Noctalia docs
 [animation.layers]
 enabled = false
 
+[effects]
+border = "pulse"
+border_unfocused = false
+max_fps = 60
+
 # Outputs
 [output.eDP-1]
 cyclic_workspaces = true
 
+# Named Scratchpads
+[[scratchpad]]
+name = "term"
+spawn_when_empty = "wezterm start --always-new-process --class dev.elio.scratch-term"
+hide_when_empty = true
+proportional_size = true
+
+[[scratchpad]]
+name = "notes"
+spawn_when_empty = "obsidian"
+hide_when_empty = true
+proportional_size = true
+
+[[scratchpad]]
+name = "stash"
+proportional_size = true
+
 # Window Rules
+[[window_rule]]
+match.is_only_window = true
+border_width = 0
+
+[[window_rule]]
+match.is_alone = true
+default_maximize = true
+
+[[window_rule]]
+match.is_scratchpad = true
+border_color_focused = "#f9e2af"
+border_color_unfocused = "#fab387"
+
+[[window_rule]]
+match.is_cast_target = true
+border_width = 4
+border_color_focused = "#a6e3a1"
+border_color_unfocused = "#a6e3a1"
+
+[[window_rule]]
+match.app_id = '^org\.wezfurlong\.wezterm$'
+blur = true
+default_scrolling_extent = 0.5
+
+[[window_rule]]
+match.app_id = '^org\.wezfurlong\.wezterm$'
+match.is_focused = false
+opacity = 0.92
+
+[[window_rule]]
+match.app_id = '^dev\.elio\..*$'
+blur = true
+
+[[window_rule]]
+match.app_id = '^dev\.elio\.(cheatsheet|display-mode|ai-check|scrollback)$'
+dim_behind = 0.35
+
 [[window_rule]]
 match.app_id = '^dev\.elio\.cheatsheet$'
 default_floating = true
@@ -85,15 +216,33 @@ default_floating = true
 default_floating_size_px = { width = 1100, height = 760 }
 
 [[window_rule]]
+match.app_id = '^dev\.elio\.scrollback$'
+default_floating = true
+default_floating_size = { width = 0.85, height = 0.85 }
+
+[[window_rule]]
+match.app_id = '^dev\.elio\.scratch-term$'
+default_floating = true
+default_floating_size = { width = 0.82, height = 0.78 }
+
+[[window_rule]]
+match.app_id = '^obsidian$'
+default_floating_size = { width = 0.80, height = 0.82 }
+
+[[window_rule]]
+match.app_id = '^(brave-browser|brave-origin|firefox|code|DesktopEditors)$'
+default_scrolling_extent = 0.667
+
+[[window_rule]]
+match.app_id = '^(mpv|sioyek)$'
+border_effect = "off"
+
+[[window_rule]]
+match.app_id = '^(io\.github\.kukuruza\.materialgram|org\.telegram\.desktop)$'
+block_capture = true
+
+[[window_rule]]
 match.app_id = '^(it\.catboy\.ripdrag|ripdrag)$'
-default_floating = true
-
-[[window_rule]]
-match.app_id = '^org\.gnome\.Polkit.*$'
-default_floating = true
-
-[[window_rule]]
-match.app_id = '^polkit-gnome-authentication-agent-1$'
 default_floating = true
 
 [[window_rule]]
@@ -107,6 +256,7 @@ default_floating = true
 [[window_rule]]
 match.app_id = '^dev\.noctalia\.Noctalia$'
 default_floating = true
+default_floating_size = { width = 0.65, height = 0.80 }
 
 [[window_rule]]
 match.app_id = '^org\.fcitx\..*$'
@@ -117,34 +267,40 @@ match.app_id = '^fcitx5-config-qt$'
 default_floating = true
 
 [[window_rule]]
-match.title = '^(Picture-in-Picture|Open File.*|Save File.*)$'
+match.title = '^(Open File.*|Save File.*)$'
 default_floating = true
+
+[[window_rule]]
+match.title = '^Picture-in-Picture$'
+default_floating = true
+default_pinned = true
+default_floating_size = { width = 0.28, height = 0.28 }
+default_position = { anchor = "bottom_right", x = 16, y = 16 }
 
 # Layer Rules (Noctalia Blur)
 [[layer_rule]]
 match.namespace = '^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd)$'
 blur = true
 blur_ignore_alpha = 0.6
-blur_optimized = true
+blur_optimized = false
 
 # Keybindings
 # Note: Mod+Left-drag (move) and Mod+Right-drag (resize) are built-in.
 [keybinds]
 # Core Apps & Custom Tools
-"Mod+Slash" = "spawn ghostty --class=dev.elio.cheatsheet -e keys"       # Keybindings CheatSheet
-"Mod+Return" = "spawn ghostty"                                          # Open a Terminal
-"Mod+T" = "spawn ghostty"                                               # Open a Terminal
-"Mod+W" = "spawn brave-origin"                                          # Open Browser (Brave Origin)
-"Mod+E" = "spawn ghostty -e yazi"                                       # File Manager (Yazi)
-"Mod+P" = "spawn ghostty --class=dev.elio.display-mode -e display-mode" # Display Mode (Extend/Mirror/Only)
+"Mod+Slash" = "spawn wezterm start --always-new-process --class dev.elio.cheatsheet -- keys"       # Keybindings CheatSheet
+"Mod+Return" = "spawn wezterm start --always-new-process"                                          # Open a Terminal
+"Mod+W" = "spawn brave-origin"                                                                     # Open Browser (Brave Origin)
+"Mod+E" = "spawn wezterm start --always-new-process -- yazi"                                       # File Manager (Yazi)
+"Mod+P" = "spawn wezterm start --always-new-process --class dev.elio.display-mode -- display-mode" # Display Mode (Extend/Mirror/Only)
 
 # AI Check (C2 — Always Edit First)
-"Mod+Alt+1" = "spawn ghostty --class=dev.elio.ai-check -e ai check fast -e"      # AI Check Fast (Edit -> Claude Web)
-"Mod+Alt+2" = "spawn ghostty --class=dev.elio.ai-check -e ai check deep -e"      # AI Check Deep (Edit -> agy Opus)
-"Mod+Alt+3" = "spawn ghostty --class=dev.elio.ai-check -e ai check send pplx -e" # AI Check Send (Edit -> Perplexity)
-"Mod+Alt+4" = "spawn ai check back"                                              # AI Check Reconcile (Back)
-"Mod+Alt+A" = "spawn ai check add"                                               # Stage clipboard for ai check
-"Mod+Alt+E" = "spawn ghostty --class=dev.elio.ai-check -e ai check edit"         # Edit ai check staging buffer & pick target
+"Mod+Alt+1" = "spawn wezterm start --always-new-process --class dev.elio.ai-check -- ai check fast -e"      # AI Check Fast (Edit -> Claude Web)
+"Mod+Alt+2" = "spawn wezterm start --always-new-process --class dev.elio.ai-check -- ai check deep -e"      # AI Check Deep (Edit -> agy Opus)
+"Mod+Alt+3" = "spawn wezterm start --always-new-process --class dev.elio.ai-check -- ai check send pplx -e" # AI Check Send (Edit -> Perplexity)
+"Mod+Alt+4" = "spawn ai check back"                                                                         # AI Check Reconcile (Back)
+"Mod+Alt+A" = "spawn ai check add"                                                                          # Stage clipboard for ai check
+"Mod+Alt+E" = "spawn wezterm start --always-new-process --class dev.elio.ai-check -- ai check edit"         # Edit ai check staging buffer & pick target
 
 # Noctalia Native Screenshots
 "Mod+Shift+S" = "spawn noctalia msg screenshot-region --annotate"                                    # Screenshot & Annotate (Noctalia)
@@ -172,33 +328,42 @@ blur_optimized = true
 "XF86AudioPrev" = "spawn playerctl previous"                     # Previous track
 "XF86AudioNext" = "spawn playerctl next"                         # Next track
 
-# Window & Layout Management
+# Window, Tab & Scratchpad Management
 "Mod+Q" = "window-close"                                                          # Close focused window
 "Mod+V" = "window-toggle-floating"                                                # Toggle window floating
+"Mod+Shift+P" = "window-toggle-pinned"                                            # Pin/unpin floating window
 "Mod+F" = "window-toggle-maximize"                                                # Maximize window / column
 "Mod+Shift+F" = "window-toggle-fullscreen"                                        # Fullscreen window
 "Mod+O" = "overview-toggle"                                                       # Toggle workspace overview
 "Mod+Alt+Space" = "workspace-set-layout toggle scrolling dwindle master stacking" # Cycle layout (scrolling/dwindle/master/stacking)
-"Mod+R" = "window-cycle-primary-extent"                                           # Cycle column width preset (0.25/0.5/0.75/1.0)
+"Mod+R" = "window-cycle-primary-extent"                                           # Cycle column width preset (0.333/0.5/0.667)
 "Mod+BracketLeft" = "window-consume-or-expel-left"                                # Stack/expel window left
 "Mod+BracketRight" = "window-consume-or-expel-right"                              # Stack/expel window right
+"Mod+T" = "column-toggle-tabbed"                                                  # Toggle column tabbed mode
+"Mod+Ctrl+T" = "column-toggle-tab-bar"                                            # Toggle column tab bar
+"Mod+Alt+BracketLeft" = "column-focus-tab-previous"                               # Focus previous tab in group
+"Mod+Alt+BracketRight" = "column-focus-tab-next"                                  # Focus next tab in group
+"Mod+Space" = "scratchpad-toggle term"                                            # Toggle terminal scratchpad
+"Mod+M" = "scratchpad-toggle notes"                                               # Toggle Obsidian notes scratchpad
+"Mod+Shift+Space" = "window-toggle-scratchpad stash"                              # Move window to/from stash scratchpad
+"Mod+Ctrl+Space" = "scratchpad-toggle stash"                                      # Toggle stash scratchpad
 "Mod+N" = "window-minimize"                                                       # Minimize floating window
 "Mod+Shift+N" = "window-restore-minimized"                                        # Restore minimized window
 "Mod+Minus" = "window-modify-primary-extent -0.1"                                 # Shrink column/master width
 "Mod+Equal" = "window-modify-primary-extent +0.1"                                 # Grow column/master width
 
 # Focus
-"Mod+H" = "window-focus-previous"         # Cycle focus backward (loop)
-"Mod+Left" = "window-focus-previous"      # Cycle focus backward (loop)
-"Mod+L" = "window-focus-next"             # Cycle focus forward (loop)
-"Mod+Right" = "window-focus-next"         # Cycle focus forward (loop)
-"Mod+J" = "window-focus-down"             # Focus window down
-"Mod+Down" = "window-focus-down"          # Focus window down
-"Mod+K" = "window-focus-up"               # Focus window up
-"Mod+Up" = "window-focus-up"              # Focus window up
-"Alt+Tab" = "window-focus-next"           # Cycle focus forward
-"Alt+Shift+Tab" = "window-focus-previous" # Cycle focus backward
-"Mod+Grave" = "window-focus-last"         # Focus last active window
+"Mod+H" = "window-focus-previous"                                  # Cycle focus backward (loop)
+"Mod+Left" = "window-focus-previous"                               # Cycle focus backward (loop)
+"Mod+L" = "window-focus-next"                                      # Cycle focus forward (loop)
+"Mod+Right" = "window-focus-next"                                  # Cycle focus forward (loop)
+"Mod+J" = "window-focus-down"                                      # Focus window down
+"Mod+Down" = "window-focus-down"                                   # Focus window down
+"Mod+K" = "window-focus-up"                                        # Focus window up
+"Mod+Up" = "window-focus-up"                                       # Focus window up
+"Alt+Tab" = "spawn noctalia msg window-switcher hold"              # Window switcher forward
+"Alt+Shift+Tab" = "spawn noctalia msg window-switcher hold reverse" # Window switcher backward
+"Mod+Grave" = "window-focus-last"                                  # Focus last active window
 
 # Swap, Move & Resize Windows
 "Mod+Shift+H" = "window-move-left"              # Move window left

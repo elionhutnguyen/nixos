@@ -13,16 +13,16 @@ _: {
           enable = true;
           configFile."mimeapps.list".force = true;
           desktopEntries = {
-            yazi-ghostty = {
-              name = "Yazi (Ghostty)";
-              exec = "ghostty -e yazi %f";
+            yazi-wezterm = {
+              name = "Yazi (WezTerm)";
+              exec = "wezterm start --always-new-process -- yazi %f";
               terminal = false;
               noDisplay = true;
               mimeType = [ "inode/directory" ];
             };
-            nvim-ghostty = {
-              name = "Neovim (Ghostty)";
-              exec = "ghostty -e nvim -- %F";
+            nvim-wezterm = {
+              name = "Neovim (WezTerm)";
+              exec = "wezterm start --always-new-process -- nvim -- %F";
               terminal = false;
               noDisplay = true;
               mimeType = [
@@ -85,12 +85,12 @@ _: {
                 "text/rtf"
                 "text/csv"
               ]
-              // mkAssoc "nvim-ghostty.desktop" [
+              // mkAssoc "nvim-wezterm.desktop" [
                 "text/plain"
                 "text/markdown"
                 "application/json"
               ]
-              // mkAssoc "yazi-ghostty.desktop" [
+              // mkAssoc "yazi-wezterm.desktop" [
                 "inode/directory"
               ];
             associations.added =

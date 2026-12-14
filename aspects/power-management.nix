@@ -7,7 +7,7 @@ _: {
       upower.enable = true;
 
       logind.settings.Login = {
-        HandleLidSwitch = "ignore";
+        HandleLidSwitch = "suspend";
         HandleLidSwitchExternalPower = "ignore";
         HandleLidSwitchDocked = "ignore";
       };

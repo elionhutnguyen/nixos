@@ -69,7 +69,14 @@ _: {
                 exit 0
               fi
               pct="n/a"
-              if [[ -r "$dev_dir/pp_dpm_sclk" ]]; then
+              if [[ -r "$dev_dir/gpu_busy_percent" ]]; then
+                raw_busy=$(cat "$dev_dir/gpu_busy_percent" 2>/dev/null || true)
+                busy=$(trim "$raw_busy")
+                if [[ "$busy" =~ ^[0-9]+$ ]] && (( busy >= 0 && busy <= 100 )); then
+                  pct="''${busy}%"
+                fi
+              fi
+              if [[ "$pct" == "n/a" && -r "$dev_dir/pp_dpm_sclk" ]]; then
                 min=""
                 max=""
                 cur=""

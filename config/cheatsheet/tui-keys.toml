@@ -49,13 +49,6 @@ tip = "Use Ctrl+v instead of v for rectangular block selection; copies via wl-co
 
 [[entry]]
 cat = "tmux"
-cmd = "Ctrl+b Tab"
-desc = "Fuzzy-extract text, URLs, or file paths from pane scrollback (extrakto)"
-example = "Ctrl+b then Tab"
-tip = "Press Enter in extrakto to insert selection or Tab to copy to wl-copy."
-
-[[entry]]
-cat = "tmux"
 cmd = "Ctrl+b d"
 desc = "Detach from current tmux session while keeping processes running"
 example = "Ctrl+b then d"
@@ -349,7 +342,7 @@ cat = "Zsh"
 cmd = "Up / Down"
 desc = "Prefix-filtered Zsh history search matching typed command start"
 example = "nh <Up>"
-tip = "Bound for both Ghostty (CSI) and tmux (SS3) escape sequences."
+tip = "Bound for both WezTerm (CSI) and tmux (SS3) escape sequences."
 
 [[entry]]
 cat = "Zsh"
@@ -385,6 +378,94 @@ cmd = "Tab then < / >"
 desc = "Switch between completion groups inside fzf-tab menu"
 example = "git <Tab> then >"
 tip = "Configured via zstyle ':fzf-tab:*' switch-group '<' '>' in aspects/zsh.nix."
+
+[[entry]]
+cat = "Zsh"
+cmd = "Esc / i (Vi-mode)"
+desc = "Switch Zsh between Insert (beam cursor) and Normal (block cursor) Vi modes"
+example = "Esc then b w c i \""
+tip = "Native Zsh viins keymap with KEYTIMEOUT=1; no zsh-vi-mode plugin overhead."
+
+[[entry]]
+cat = "Zsh"
+cmd = "v (Vi Normal)"
+desc = "Edit the current Zsh command line in Neovim from Vi Normal mode"
+example = "Esc then v"
+tip = "Bound to edit-command-line in vicmd (also Ctrl+X Ctrl+E in Insert mode)."
+
+[[entry]]
+cat = "Zsh"
+cmd = "vi( / ci\" / cs\"'"
+desc = "Native Zsh Vi text objects (brackets/quotes) and surround (cs/ds/ys)"
+example = "Esc then c i \""
+tip = "Enabled via built-in select-bracketed, select-quoted, and surround ZLE widgets."
+
+[[entry]]
+cat = "Zsh"
+cmd = "y / Y (Vi Normal)"
+desc = "Yank motion or whole Zsh command line straight to Wayland clipboard"
+example = "Esc then y y"
+tip = "Custom vi-yank-wl / vi-yank-whole-line-wl widgets piping $CUTBUFFER to wl-copy."
+
+# ==============================================================================
+# WezTerm
+# ==============================================================================
+
+[[entry]]
+cat = "WezTerm"
+cmd = "Alt+[ / Ctrl+Shift+X"
+desc = "Enter WezTerm Vi Copy Mode (v/V/Ctrl+v select, / search, y to clipboard)"
+example = "Alt+[ then / error then v w y"
+tip = "Defined in config/wezterm/wezterm.lua; exits back to shell on Esc or y."
+
+[[entry]]
+cat = "WezTerm"
+cmd = "Ctrl+Shift+Space"
+desc = "Open WezTerm QuickSelect overlay for /nix/store paths, file paths, URLs, SHAs, IPs, UUIDs"
+example = "Ctrl+Shift+Space"
+tip = "Type the highlighted hint label to copy straight to clipboard without touching the mouse."
+
+[[entry]]
+cat = "WezTerm"
+cmd = "Ctrl+Shift+F"
+desc = "Case-insensitive scrollback search inside WezTerm"
+example = "Ctrl+Shift+F"
+tip = "Press Enter / Shift+Enter to jump between matches; Esc to close."
+
+[[entry]]
+cat = "WezTerm"
+cmd = "Ctrl+Shift+E"
+desc = "Open full WezTerm scrollback buffer in a floating Neovim window"
+example = "Ctrl+Shift+E"
+tip = "Custom edit-scrollback-in-nvim event writes a private temp file and cleans it up on Neovim exit."
+
+[[entry]]
+cat = "WezTerm"
+cmd = "Ctrl+Shift+Up / Down"
+desc = "Jump backward / forward between shell command prompts in WezTerm"
+example = "Ctrl+Shift+Up"
+tip = "Powered by enableZshIntegration (OSC 133 semantic prompt zones)."
+
+[[entry]]
+cat = "WezTerm"
+cmd = "Ctrl+Shift+P"
+desc = "Open WezTerm Command Palette"
+example = "Ctrl+Shift+P"
+tip = "Fuzzy-search any WezTerm action or keybinding."
+
+[[entry]]
+cat = "WezTerm"
+cmd = "Ctrl+Shift+T / W / Ctrl+Tab"
+desc = "New tab (T), close tab (W), or cycle tabs (Ctrl+Tab / Ctrl+Shift+Tab)"
+example = "Ctrl+Shift+T"
+tip = "Tab bar auto-hides when only one tab is open."
+
+[[entry]]
+cat = "WezTerm"
+cmd = "Ctrl+Shift+| / S / H,J,K,L / Z"
+desc = "Split right (|), split down (S), focus panes (H/J/K/L), or zoom pane (Z)"
+example = "Ctrl+Shift+| then Ctrl+Shift+Z"
+tip = "For terminal-native splits inside a single WezTerm window; use Umbriel Mod+T for compositor tabs."
 
 # ==============================================================================
 # fcitx5

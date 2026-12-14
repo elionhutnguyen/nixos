@@ -3,7 +3,6 @@
 _:
 let
   monoFont = "JetBrainsMono Nerd Font";
-  fontSize = 12;
 in
 {
   den.aspects.theming = {
@@ -43,24 +42,9 @@ in
         programs = {
           btop.settings.color_theme = "TTY";
 
-          ghostty.settings = {
-            font-family = monoFont;
-            font-size = fontSize;
-            theme = "light:Catppuccin Latte,dark:Catppuccin Mocha";
-            background-opacity = 0.75;
-            minimum-contrast = 2.2;
-            faint-opacity = 0.72;
-            window-padding-x = 10;
-            window-padding-y = 8;
-            window-padding-balance = true;
-            window-padding-color = "extend";
-            adjust-cell-height = "0%";
-          };
-
           delta.options.syntax-theme = "ansi";
 
           bat.config.theme = "ansi";
-
         };
 
         gtk = {

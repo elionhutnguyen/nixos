@@ -20,6 +20,11 @@ _: {
         kernel.sysctl = {
           "vm.swappiness" = 100;
           "vm.page-cluster" = 0;
+          "kernel.dmesg_restrict" = 1;
+          "kernel.kptr_restrict" = 2;
+          "net.ipv4.tcp_syncookies" = 1;
+          "net.ipv4.conf.all.rp_filter" = 1;
+          "net.ipv4.conf.default.rp_filter" = 1;
         };
         extraModprobeConfig = ''
           options rtw88_pci disable_aspm=1
@@ -64,6 +69,8 @@ _: {
         };
       };
 
+      security.sudo.execWheelOnly = true;
+
       systemd = {
         coredump.enable = false;
         oomd.enable = false;
@@ -101,7 +108,13 @@ _: {
         earlyoom = {
           enable = true;
           freeMemThreshold = 5;
-          freeSwapThreshold = 10;
+          freeSwapThreshold = 50;
+          extraArgs = [
+            "--avoid"
+            "(^|/)(umbriel|noctalia|wezterm|sshd)$"
+            "--prefer"
+            "(^|/)(brave|firefox|cc1plus|rustc|nix)$"
+          ];
         };
       };
     };

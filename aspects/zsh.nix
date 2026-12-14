@@ -41,17 +41,9 @@
             mouse = true;
             focusEvents = true;
             customPaneNavigationAndResize = true;
-            plugins = [
-              {
-                plugin = pkgs.tmuxPlugins.extrakto;
-                extraConfig = ''
-                  set -g @extrakto_clip_tool "${wlCopy}"
-                '';
-              }
-            ];
             extraConfig = ''
-              # Ghostty truecolor & passthrough (keeps Yazi image previews working inside tmux)
-              set -as terminal-features ",xterm-ghostty:RGB"
+              # WezTerm truecolor & passthrough (keeps Yazi image previews working inside tmux)
+              set -as terminal-features ",wezterm:RGB,xterm-256color:RGB"
               set -g allow-passthrough on
               set -g set-clipboard on
               set -g renumber-windows on
@@ -86,7 +78,7 @@
           zsh = {
             enable = true;
             dotDir = "${config.xdg.configHome}/zsh";
-            defaultKeymap = "emacs";
+            defaultKeymap = "viins";
 
             shellAliases = {
               ns = "nix-search-tv print | fzf --preview 'nix-search-tv preview {}' --scheme history";
@@ -134,16 +126,70 @@
               '')
 
               (lib.mkOrder 1000 ''
-                bindkey '^[[1;5C' forward-word
-                bindkey '^[[1;5D' backward-word
-                bindkey '^[[3~'   delete-char
-                bindkey '^[[H'    beginning-of-line
-                bindkey '^[[F'    end-of-line
+                export KEYTIMEOUT=1
 
-                # Edit command line in $EDITOR (Ctrl+x Ctrl+e)
+                # Native Zsh Vi text objects & surround (no zsh-vi-mode plugin)
+                autoload -Uz select-bracketed select-quoted surround
+                zle -N select-bracketed
+                zle -N select-quoted
+                zle -N delete-surround surround
+                zle -N add-surround surround
+                zle -N change-surround surround
+                for km in viopp visual; do
+                  bindkey -M $km -- '-' vi-up-line-or-history
+                  for c in {a,i}''${(s..)^:-\'\"\`\|,./:;=+@}; do
+                    bindkey -M $km $c select-quoted
+                  done
+                  for c in {a,i}''${(s..)^:-'()[]{}<>bB'}; do
+                    bindkey -M $km $c select-bracketed
+                  done
+                done
+                bindkey -M vicmd cs change-surround
+                bindkey -M vicmd ds delete-surround
+                bindkey -M vicmd ys add-surround
+                bindkey -M visual S add-surround
+
+                # Cursor shape per Vi mode: blinking beam in Insert, block in Normal
+                zle-keymap-select() {
+                  if [[ "$KEYMAP" == vicmd ]]; then
+                    printf '\e[1 q'
+                  else
+                    printf '\e[5 q'
+                  fi
+                }
+                zle-line-init() {
+                  printf '\e[5 q'
+                }
+                zle -N zle-keymap-select
+                zle -N zle-line-init
+
+                # Yank in Vi Normal mode straight to Wayland clipboard
+                vi-yank-wl() {
+                  zle .vi-yank
+                  printf '%s' "$CUTBUFFER" | ${wlCopy}
+                }
+                vi-yank-whole-line-wl() {
+                  zle .vi-yank-whole-line
+                  printf '%s' "$CUTBUFFER" | ${wlCopy}
+                }
+                zle -N vi-yank-wl
+                zle -N vi-yank-whole-line-wl
+                bindkey -M vicmd y vi-yank-wl
+                bindkey -M vicmd Y vi-yank-whole-line-wl
+
+                bindkey -M viins '^?'      backward-delete-char
+                bindkey -M viins '^H'      backward-delete-char
+                bindkey -M viins '^[[1;5C' forward-word
+                bindkey -M viins '^[[1;5D' backward-word
+                bindkey -M viins '^[[3~'   delete-char
+                bindkey -M viins '^[[H'    beginning-of-line
+                bindkey -M viins '^[[F'    end-of-line
+
+                # Edit command line in $EDITOR (Ctrl+x Ctrl+e in Insert, v in Normal)
                 autoload -Uz edit-command-line
                 zle -N edit-command-line
-                bindkey '^X^E' edit-command-line
+                bindkey -M viins '^X^E' edit-command-line
+                bindkey -M vicmd 'v'    edit-command-line
 
                 # Copy current command line to Wayland clipboard (Ctrl+x y)
                 copy-command-line() {
@@ -153,16 +199,16 @@
                   fi
                 }
                 zle -N copy-command-line
-                bindkey '^Xy' copy-command-line
+                bindkey -M viins '^Xy' copy-command-line
 
-                # Prefix-filtered history search on Up/Down arrows (CSI & SS3 for Ghostty & tmux)
+                # Prefix-filtered history search on Up/Down arrows (CSI & SS3 for WezTerm & tmux)
                 autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
                 zle -N up-line-or-beginning-search
                 zle -N down-line-or-beginning-search
-                bindkey '^[[A' up-line-or-beginning-search
-                bindkey '^[OA' up-line-or-beginning-search
-                bindkey '^[[B' down-line-or-beginning-search
-                bindkey '^[OB' down-line-or-beginning-search
+                bindkey -M viins '^[[A' up-line-or-beginning-search
+                bindkey -M viins '^[OA' up-line-or-beginning-search
+                bindkey -M viins '^[[B' down-line-or-beginning-search
+                bindkey -M viins '^[OB' down-line-or-beginning-search
 
                 dl() {
                   if (( $# == 0 )); then
@@ -227,6 +273,7 @@
               '')
 
               (lib.mkOrder 1100 ''
+                # Overrides Carapace's completion group formatting
                 zstyle ':completion:*' format '[%d]'
               '')
             ];

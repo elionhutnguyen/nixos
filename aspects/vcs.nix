@@ -52,7 +52,7 @@ _: {
           model="''${GCM_MODEL:-gemini-4-hydrogen-medium}"
           stat=$(git diff --staged --stat)
           full_diff=$(git diff --staged -- ':!flake.lock' ':!uv.lock' ':!package-lock.json' || true)
-          if printf '%s\n%s\n' "$stat" "$full_diff" | grep -Eq '((^|[^A-Za-z0-9_-])(sk-[A-Za-z0-9_-]{16,}|nvapi-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|hf_[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ)|-----BEGIN [A-Z ]*PRIVATE KEY-----)'; then
+          if printf '%s\n%s\n' "$stat" "$full_diff" | grep -Eq '((^|[^A-Za-z0-9_-])(sk-[A-Za-z0-9_-]{16,}|nvapi-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{22,}|(AKIA|ASIA)[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|hf_[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ)|-----BEGIN [A-Z ]*PRIVATE KEY-----)'; then
             printf '%s\n' "gcm: possible secret/API key/private key detected in staged changes; aborting" >&2
             exit 1
           fi

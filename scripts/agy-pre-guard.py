@@ -13,8 +13,20 @@ SENSITIVE_PATTERNS = (
     "id_ed25519*",
     "id_rsa*",
     "rclone.conf",
-    "hosts.yml",
+    ".netrc",
+    ".npmrc",
+    ".git-credentials",
+    "*.kdbx",
+    "*.p12",
+    "*.pfx",
 )
+SENSITIVE_NIX_OPTIONS = {
+    "impure",
+    "allow-import-from-derivation",
+    "sandbox",
+    "substituters",
+    "extra-substituters",
+}
 SEPARATORS = {";", "&&", "||", "|", "&", "\n"}
 VAR_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 VALUE_FLAGS = {
@@ -62,6 +74,8 @@ def is_sensitive_path(path):
     norm = os.path.normpath(path)
     base = os.path.basename(norm)
     if norm.endswith("/ai/env") or norm == "ai/env":
+        return norm
+    if norm.endswith("/gh/hosts.yml") or norm == "gh/hosts.yml":
         return norm
     if base and any(fnmatch.fnmatch(base, pat) for pat in SENSITIVE_PATTERNS):
         return base
@@ -337,7 +351,7 @@ def check_command(cmdline):
         if prog == "gh" and pos[:2] == ["auth", "token"]:
             return "deny", "Blocked gh auth token exposure"
 
-        if prog in {"sh", "bash", "zsh"} and (
+        if prog in {"sh", "bash", "zsh", "dash", "fish"} and (
             "-c" in rest
             or "-s" in rest
             or any(
@@ -347,8 +361,13 @@ def check_command(cmdline):
                 for t in rest
             )
             or any("<" in t for t in rest)
+            or bool(pos)
         ):
             ask_reason = ask_reason or f"Confirm nested shell execution: {prog}"
+        elif prog == "find" and any(
+            t in {"-delete", "-exec", "-execdir"} for t in rest
+        ):
+            ask_reason = ask_reason or "Confirm potentially mutating find command"
         elif prog in {"eval", "xargs"}:
             ask_reason = ask_reason or f"Confirm indirect shell execution: {prog}"
         elif prog in {"nh", "nixos-rebuild", "rclone"}:
@@ -372,27 +391,38 @@ def check_command(cmdline):
         elif prog == "uv":
             if pos[:1] in (["sync"], ["add"], ["run"]):
                 ask_reason = ask_reason or f"Confirm uv {pos[0]}"
-        elif prog == "nix" and (
-            pos[:1] in (["build"], ["run"], ["develop"], ["shell"])
-            or pos[:2] in (["flake", "check"], ["flake", "update"], ["flake", "lock"])
-        ):
-            subcmd = " ".join(pos[:2]) if pos[:1] == ["flake"] else pos[0]
-            ask_reason = ask_reason or f"Confirm mutating/build nix {subcmd}"
-        elif prog == "nix" and (
-            pos[:1] == ["eval"]
-            or pos[:2]
-            in (
+        elif prog == "nix":
+            for i, tok in enumerate(rest):
+                if tok == "--option" and i + 1 < len(rest):
+                    opt_key = rest[i + 1]
+                    if opt_key in SENSITIVE_NIX_OPTIONS:
+                        ask_reason = (
+                            ask_reason or f"Confirm sensitive nix --option: {opt_key}"
+                        )
+                elif tok.startswith("--option="):
+                    opt_key = tok.split("=", 1)[1]
+                    if opt_key in SENSITIVE_NIX_OPTIONS:
+                        ask_reason = (
+                            ask_reason or f"Confirm sensitive nix --option: {opt_key}"
+                        )
+            if pos[:1] in (["build"], ["run"], ["develop"], ["shell"]) or pos[:2] in (
+                ["flake", "check"],
+                ["flake", "update"],
+                ["flake", "lock"],
+            ):
+                subcmd = " ".join(pos[:2]) if pos[:1] == ["flake"] else pos[0]
+                ask_reason = ask_reason or f"Confirm mutating/build nix {subcmd}"
+            elif pos[:1] == ["eval"] or pos[:2] in (
                 ["flake", "show"],
                 ["flake", "metadata"],
-            )
-        ):
-            missing = sorted(REQUIRED_NIX_FLAGS - set(rest))
-            if missing:
-                subcmd = " ".join(pos[:2]) if pos[:1] == ["flake"] else pos[0]
-                ask_reason = (
-                    ask_reason
-                    or f"Confirm nix {subcmd} missing required flags: {' '.join(missing)}"
-                )
+            ):
+                missing = sorted(REQUIRED_NIX_FLAGS - set(rest))
+                if missing:
+                    subcmd = " ".join(pos[:2]) if pos[:1] == ["flake"] else pos[0]
+                    ask_reason = (
+                        ask_reason
+                        or f"Confirm nix {subcmd} missing required flags: {' '.join(missing)}"
+                    )
 
     if ask_reason:
         return "force_ask", ask_reason

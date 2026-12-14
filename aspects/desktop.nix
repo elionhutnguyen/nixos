@@ -1,5 +1,5 @@
 # aspects/desktop.nix
-# Aspect: Umbriel + Noctalia v5 + Noctalia Greeter + Ghostty
+# Aspect: Umbriel + Noctalia v5 + Noctalia Greeter + WezTerm
 _: {
   den.aspects.desktop = {
     nixos =
@@ -76,29 +76,10 @@ _: {
     homeManager =
       {
         config,
-        lib,
         pkgs,
         ...
       }:
       let
-        dailyWallpaperUser = pkgs.writeShellApplication {
-          name = "daily-wallpaper";
-          runtimeInputs = [
-            pkgs.coreutils
-            pkgs.noctalia
-          ];
-          text = ''
-            for ((i = 0; i < 15; i++)); do
-              if noctalia msg wallpaper-get >/dev/null 2>&1; then
-                exec noctalia msg wallpaper-random
-              fi
-              sleep 1
-            done
-            printf 'daily-wallpaper: timed out waiting for noctalia\n' >&2
-            exit 1
-          '';
-        };
-
         displayMode = pkgs.writeShellApplication {
           name = "display-mode";
           runtimeInputs = with pkgs; [
@@ -271,32 +252,11 @@ _: {
           displayMode
         ];
 
-        systemd.user = {
-          services.daily-wallpaper = {
-            Unit = {
-              Description = "Rotate daily wallpaper via Noctalia";
-              After = [ "noctalia.service" ];
-              PartOf = [ "graphical-session.target" ];
-              ConditionEnvironment = "WAYLAND_DISPLAY";
-            };
-            Service = {
-              Type = "oneshot";
-              ExecStart = lib.getExe dailyWallpaperUser;
-            };
-          };
+        home.sessionVariables.TERMINAL = "wezterm";
 
-          timers.daily-wallpaper = {
-            Unit = {
-              Description = "Daily random wallpaper rotation";
-            };
-            Timer = {
-              OnCalendar = "daily";
-              Persistent = true;
-            };
-            Install = {
-              WantedBy = [ "graphical-session.target" ];
-            };
-          };
+        programs.wezterm = {
+          enable = true;
+          enableZshIntegration = true;
         };
 
         xdg.configFile = {
@@ -304,17 +264,8 @@ _: {
             config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/umbriel/config.toml";
           "noctalia/config.toml".source =
             config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/noctalia/config.toml";
-        };
-
-        programs.ghostty = {
-          enable = true;
-          installVimSyntax = true;
-          settings = {
-            window-decoration = false;
-            confirm-close-surface = false;
-            mouse-hide-while-typing = true;
-            clipboard-trim-trailing-spaces = true;
-          };
+          "wezterm/wezterm.lua".source =
+            config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/wezterm/wezterm.lua";
         };
       };
   };

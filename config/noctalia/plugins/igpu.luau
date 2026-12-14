@@ -27,5 +27,5 @@ function update()
 end
 
 function onClick()
-	noctalia.runAsync({ "ghostty", "-e", "nvtop" })
+	noctalia.runAsync({ "wezterm", "start", "--always-new-process", "--", "nvtop" }, function() end)
 end

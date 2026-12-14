@@ -3,15 +3,7 @@ name = "System & Umbriel Status"
 version = "1.1.0"
 plugin_api = 54
 author = "elio"
-description = "Focused CPU, RAM, RTD3-safe GPU, and Umbriel layout bar widgets"
-
-[[widget]]
-id = "cpu"
-entry = "cpu.luau"
-
-[[widget]]
-id = "ram"
-entry = "ram.luau"
+description = "RTD3-safe GPU and Umbriel layout bar widgets"
 
 [[widget]]
 id = "igpu"

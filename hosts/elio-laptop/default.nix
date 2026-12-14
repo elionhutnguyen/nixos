@@ -37,7 +37,7 @@
         desktop
         waydroid
         zsh
-        gaming
+        brave
       ];
     };
   };

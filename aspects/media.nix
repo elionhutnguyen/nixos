@@ -48,7 +48,6 @@ _: {
         home.packages = with pkgs; [
           playerctl
           ffmpeg
-          losslesscut-bin
         ];
       };
   };

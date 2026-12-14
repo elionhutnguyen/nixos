@@ -8,7 +8,7 @@
 
 | Path Group | Locations | Rebuild / Git |
 | :--- | :--- | :--- |
-| **Live-Symlinked** (`mkOutOfStoreSymlink`) | `config/umbriel/config.toml`, `config/noctalia/config.toml`, `config/noctalia/plugins/gpu-status`, `config/nvim/init.lua`, `config/cheatsheet/*.toml`, `config/gemini/GEMINI.md` | Edits: no rebuild; new entries: `nh os switch`. |
+| **Live-Symlinked** (`mkOutOfStoreSymlink`) | `config/umbriel/config.toml`, `config/noctalia/config.toml`, `config/noctalia/plugins/`, `config/wezterm/wezterm.lua`, `config/nvim/init.lua`, `config/cheatsheet/*.toml`, `config/gemini/GEMINI.md` | Edits: no rebuild; new entries: `nh os switch`. |
 | **System / Flake** | `flake.nix`, `aspects/`, `hosts/`, `users/`, `scripts/` | Needs `nh os switch`; always remind user to `git add` new files for Flakes. |
 
 ## Conventions, Privacy & Guardrails

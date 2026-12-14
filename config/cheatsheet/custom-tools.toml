@@ -25,9 +25,9 @@ tip = "Defined in scripts/ai.sh + scripts/aisys.py (wrapped in aspects/antigravi
 [[entry]]
 cat = "Custom"
 cmd = "gpu-status [igpu|dgpu]"
-desc = "Read iGPU busy % or dGPU sleep/active state via pure sysfs without waking NVIDIA RTD3 D3cold"
+desc = "Read AMD iGPU busy % (with pp_dpm_sclk fallback) or NVIDIA dGPU state without waking RTD3 D3cold"
 example = "gpu-status dgpu"
-tip = "Defined in aspects/nvidia-prime.nix. Powers the consolidated local Noctalia Luau plugin ('elio/gpu-status' in config/noctalia/plugins/: CPU/RAM/iGPU/dGPU/Layout); prints 'zzz' when suspended and 'ON' when active via pure sysfs (never calls nvidia-smi)."
+tip = "Defined in aspects/nvidia-prime.nix. Powers the local Noctalia Luau plugin ('elio/laptop' in config/noctalia/plugins/: iGPU/dGPU/Layout); prints '0%' via sysfs when suspended and queries nvidia-smi only when already active."
 
 [[entry]]
 cat = "Custom"

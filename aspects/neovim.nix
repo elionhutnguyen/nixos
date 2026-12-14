@@ -61,7 +61,6 @@ _: {
           gitsigns-nvim
           which-key-nvim
           mini-nvim
-          markdown-preview-nvim
           render-markdown-nvim
         ];
       };

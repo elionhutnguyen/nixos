@@ -16,9 +16,9 @@ If you are new to NixOS, you only need four concepts to navigate everything here
    - Files starting with `_` (like `hosts/elio-laptop/_hardware-configuration.nix`) are skipped by `import-tree` and imported manually where needed.
 3. **Feature-Based Aspects (`den`):**
    - Each file in `aspects/` groups **one topic** (for example `desktop.nix`, `media.nix`, `zsh.nix`) in a single place—combining system-level NixOS rules (`nixos = ...`), user account rules (`user = ...`), and personal app configs (`homeManager = ...`).
-   - `hosts/elio-laptop/default.nix` selects machine-wide aspects (13 host aspects); `users/elio.nix` selects personal workspace aspects (8 user aspects).
+   - `hosts/elio-laptop/default.nix` selects machine-wide aspects (13 host aspects); `users/elio.nix` selects personal workspace aspects (9 user aspects).
 4. **Live-Reloaded Configs (`mkOutOfStoreSymlink`) vs. Rebuilt Configs:**
-   - **No rebuild needed (instant/app-reload):** `config/umbriel/config.toml`, `config/noctalia/config.toml`, `config/noctalia/plugins/` (loaded directly via `[[plugins.source]]`), `config/nvim/init.lua`, `config/cheatsheet/*.toml`, and `config/gemini/GEMINI.md` are symlinked straight into `~/.config/` and `~/.gemini/` (or read directly from the repo by Noctalia). Edit and save them directly.
+   - **No rebuild needed (instant/app-reload):** `config/umbriel/config.toml`, `config/noctalia/config.toml`, `config/noctalia/plugins/` (loaded directly via `[[plugins.source]]`), `config/wezterm/wezterm.lua`, `config/nvim/init.lua`, `config/cheatsheet/*.toml`, and `config/gemini/GEMINI.md` are symlinked straight into `~/.config/` and `~/.gemini/` (or read directly from the repo by Noctalia). Edit and save them directly.
    - **Rebuild needed (`nh os switch`):** Any change inside `flake.nix`, `aspects/`, `hosts/`, `users/`, or `scripts/`.
 
 ---
@@ -36,46 +36,48 @@ nixos/
 │       ├── default.nix               # Host entity: ASUS module, GPU PCI IDs, user `elio`, 13 host aspects
 │       └── _hardware-configuration.nix # Auto-generated disk UUIDs (/, /boot, /home/data, swap) & AMD microcode
 ├── users/
-│   └── elio.nix                      # User entity: Git identity (`elionhutnguyen`) + 8 user aspects
+│   └── elio.nix                      # User entity: Git identity (`elionhutnguyen`) + 9 user aspects
 ├── config/                           # Live-symlinked dotfiles (changes apply without NixOS rebuild)
 │   ├── cheatsheet/                   # Live-editable catalogs -> ~/.config/cheatsheet
 │   │   ├── commands.toml             # Repo- & host-specific CLI workflows (Nix, Git, rclone, AI, System)
 │   │   ├── custom-tools.toml         # Custom scripts & Zsh helpers (`ai`, `gpu-status`, `keys`, `gcm`, etc.)
-│   │   └── tui-keys.toml             # TUI & shell keybindings (tmux, LazyGit, Yazi, Sioyek, Noctalia, VisiData, Zsh)
+│   │   └── tui-keys.toml             # TUI & shell keybindings (tmux, LazyGit, Yazi, Sioyek, Noctalia, VisiData, Zsh, WezTerm, fcitx5)
 │   ├── gemini/GEMINI.md              # Global AI system instructions -> ~/.gemini/GEMINI.md
 │   ├── noctalia/                     # Noctalia v5 shell config & local Luau plugins
-│   │   ├── config.toml               # Noctalia shell, Catppuccin auto theme, bar, lockscreen -> ~/.config/noctalia/config.toml
-│   │   └── plugins/                  # Consolidated local Luau plugin (`elio/gpu-status`: CPU/RAM/iGPU/dGPU/Layout) loaded via [[plugins.source]]
-│   ├── umbriel/config.toml           # Umbriel compositor layout, rules & keybinds -> ~/.config/umbriel/config.toml
+│   │   ├── config.toml               # Noctalia shell, Catppuccin auto theme, bar, weather, lockscreen -> ~/.config/noctalia/config.toml
+│   │   └── plugins/                  # Local Luau plugin (`elio/laptop`: iGPU/dGPU/Layout) loaded via [[plugins.source]]
+│   ├── umbriel/config.toml           # Umbriel compositor layout, scratchpads, tabs, rules & keybinds -> ~/.config/umbriel/config.toml
+│   ├── wezterm/wezterm.lua           # Keyboard-first WezTerm (OpenGL, Wayland, IME, CopyMode/QuickSelect/scrollback-in-nvim) -> ~/.config/wezterm/wezterm.lua
 │   └── nvim/init.lua                 # Neovim plugins, LSPs, Telescope & formatters -> ~/.config/nvim
 ├── scripts/
 │   ├── agy-pre-guard.py              # PreToolUse guardrail hook for `agy` (sensitive paths, wrappers, nix/uv/git rules)
 │   ├── ai.sh                         # Unified `ai` CLI (`check`, `instructions`, `pack`) wrapped in `aspects/antigravity.nix`
 │   ├── aisys.py                      # Instruction compiler for `ai instructions`
 │   └── keys.py                       # Cheatsheet aggregator for `keys` / `cs` (`fzf` TSV emitter)
-└── aspects/                          # 22 modular building blocks (auto-discovered by import-tree)
+└── aspects/                          # 23 modular building blocks (auto-discovered by import-tree)
     ├── defaults.nix                  # Baseline stateVersion ("26.05"), Home Manager integration & Den batteries
-    ├── system.nix                    # Kernel, systemd-boot (10 gens), zram (50% zstd), tmpfs /tmp, NetworkManager, hotspot firewall, Bluetooth (incl. USB autosuspend fix), DNS (1.1.1.1/9.9.9.9), earlyoom, fstrim, fwupd, journald caps & ananicy-cpp
-    ├── nix-daemon.nix                # Unfree packages, flakes, nixpkgs registry, nix-ld, nh helper, weekly GC & store optimization
+    ├── system.nix                    # Kernel, systemd-boot (10 gens), sysctl hardening, zram (50% zstd), tmpfs /tmp, NetworkManager, hotspot firewall, Bluetooth, DNS, earlyoom, fstrim, fwupd, journald caps & ananicy-cpp
+    ├── nix-daemon.nix                # Unfree packages, flakes, nixpkgs registry, nix-ld, nh helper, weekly GC & min/max-free GC guardrails
     ├── nvidia-prime.nix              # NVIDIA open driver, PRIME offload, VA-API, RTD3 power management & `gpu-status`
-    ├── power-management.nix          # Power profiles, UPower & 80% battery charge limit
+    ├── power-management.nix          # Power profiles, UPower, lid-switch suspend & 80% battery charge limit
     ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), LocalSend LAN sharing, rclone, and /home/data permissions
-    ├── locale.nix                    # Asia/Taipei timezone, en_GB/ja_JP/zh_TW locales & fcitx5 (VN/CN)
-    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell (native wallpaper directory + Luau GPU plugin + user daily-wallpaper timer), Noctalia Greeter (`passwordlessSyncUsers`), dconf, keyring & Ghostty
+    ├── locale.nix                    # Asia/Taipei timezone, GeoClue2 + `tzupdate`, en_GB/ja_JP/zh_TW locales & fcitx5 (VN/CN)
+    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell, Noctalia Greeter (`passwordlessSyncUsers`), dconf, keyring & WezTerm
     ├── waydroid.nix                  # Waydroid Android container (waydroid-nftables) for mobile apps such as LINE
-    ├── theming.nix                   # Fonts (Inter, JetBrainsMono Nerd Font + Noto/CJK), adw-gtk3/MoreWaita GTK, Bibata-Modern-Classic cursor & translucent Ghostty
-    ├── media.nix                     # PipeWire audio, rtkit, mpv (Wayland + uosc + sponsorblock), wiremix, playerctl/playerctld, ffmpeg & losslesscut-bin (tenacity via `, tenacity`)
+    ├── theming.nix                   # Fonts (Inter, JetBrainsMono Nerd Font + Noto/CJK), adw-gtk3/MoreWaita GTK & Bibata-Modern-Classic cursor
+    ├── media.nix                     # PipeWire audio, rtkit, mpv (Wayland + uosc + sponsorblock), wiremix, playerctl/playerctld & ffmpeg
     ├── gaming.nix                    # faugus-launcher, gamescope, steam-run & mangohud (Shift_R+F12)
-    ├── zsh.nix                       # Zsh, tmux (`extrakto` + Ghostty passthrough), atuin (`Ctrl+R`), fzf-tab, carapace, nix-index/comma, tealdeer, pay-respects, zoxide, starship, `tm`/`ns`/`lg`/`cs`/`dl`/`gpatch`
+    ├── zsh.nix                       # Zsh (native Vi-mode + text objects/surround), minimal plugin-free tmux, atuin (`Ctrl+R`), fzf-tab, carapace, nix-index/comma, tealdeer, pay-respects, zoxide, starship, `tm`/`ns`/`lg`/`cs`/`dl`/`gpatch`
     ├── cli-tools.nix                 # ripgrep, fd, btop, glow, yazi (media previews + `c a`/`c A` `ai pack` + `c c` `ai check add` + Noctalia annotate), `keys`, `repomix`, `xh`, `tokei`, rsync, aria2, trash-cli, nix-search-tv, formatters/linters & HW diagnostics
     ├── neovim.nix                    # Neovim (`vi`/`vim`/`vimdiff` aliases), 21 Treesitter grammars, render-markdown.nvim & Nix/Lua/Bash/Markdown/TOML/YAML/JSON LSPs
     ├── vcs.nix                       # Git (SSH commit signing, delta diffs, zdiff3), SSH agent, GitHub CLI (`gh`), `lazygit` (`delta` + `Ctrl+G` `gcm`) & standalone `gcm`
     ├── python.nix                    # Python 3, uv, ruff, basedpyright, sqlite, duckdb, visidata & `UV_PYTHON_PREFERENCE=only-managed`
     ├── research.nix                  # Sioyek PDF reader (`F8` toggles Catppuccin Mocha dark reading), JabRef reference manager, Obsidian notes & Typst typesetting
     ├── antigravity.nix               # Google Antigravity CLI (`agy`, `agentMode = "accept-edits"`), `ai` CLI wrapper (`scripts/ai.sh` + `scripts/aisys.py`), live `GEMINI.md`, hooks (`hooks.json` -> `scripts/agy-pre-guard.py`), MCP (`nixos`, `context7`), sandbox & permissions
+    ├── brave.nix                     # Brave Origin with Wayland IME flags & managed enterprise policy forcing Vimium C
     ├── firefox.nix                   # Hardened secondary Firefox (Brave default search, DoH, HTTPS-Only, strict tracking protection, AI/telemetry disabled, Vimium C & uBlock Origin)
-    ├── gui-apps.nix                  # Anki, Brave Origin, Materialgram, OnlyOffice & VS Code
-    └── xdg.nix                       # Keeps `~` clean (lowercase `documents`/`downloads`/`pictures`/`videos`/`gdsync` + Brave Origin & `nvim-ghostty` default openers)
+    ├── gui-apps.nix                  # Anki, Materialgram, OnlyOffice & VS Code
+    └── xdg.nix                       # Keeps `~` clean (lowercase `documents`/`downloads`/`pictures`/`videos`/`gdsync` + Brave Origin & `nvim-wezterm`/`yazi-wezterm` default openers)
 ```
 
 ---
@@ -167,8 +169,8 @@ gcm
 - Neovim automatically activates `basedpyright` and `ruff` LSPs whenever those binaries are in your `PATH` (provided globally by `aspects/python.nix` or inside a `nix develop` shell).
 
 ### Browsers, Networking, Wi-Fi Hotspot & LAN File Sharing
-- **Browsers (`aspects/gui-apps.nix`, `aspects/xdg.nix`, `aspects/firefox.nix`):**
-  - **Brave Origin** (`brave-origin.desktop`) is the default XDG web browser, configured with `--disable-accelerated-video-encode` for Wayland/hybrid-GPU stability.
+- **Browsers (`aspects/brave.nix`, `aspects/xdg.nix`, `aspects/firefox.nix`):**
+  - **Brave Origin** (`brave-origin.desktop`) is the default XDG web browser, configured with `--disable-accelerated-video-encode --enable-wayland-ime --wayland-text-input-version=3` and a managed enterprise policy forcing **Vimium C**.
   - **Firefox** is kept as a hardened secondary browser with enterprise policies: Brave as default search engine, strict tracking protection, HTTPS-Only, DNS-over-HTTPS (Cloudflare), Post-Quantum key agreement, telemetry/AI disabled, force-installed **Vimium C** + **uBlock Origin**, and automatic cache + form-data cleanup on shutdown (history, cookies, and sessions are preserved).
 - **Wi-Fi Hotspot Ready (`aspects/system.nix`):** Firewall ports **53 (TCP/UDP)** and **67 (UDP)** are pre-opened so NetworkManager's built-in Wi-Fi hotspot (`dnsmasq` DNS + DHCP) works out of the box without clients hanging on "Obtaining IP address".
 - **Privacy-Respecting DNS (`aspects/system.nix`):** `systemd-resolved` uses **Cloudflare (`1.1.1.1`)** and **Quad9 (`9.9.9.9`)** as fallback resolvers with opportunistic DNS-over-TLS.
@@ -208,7 +210,7 @@ gcm
    - Configured in `aspects/locale.nix` with `fcitx5-bamboo` (Vietnamese) and `fcitx5-chinese-addons` (Traditional/Simplified Chinese), auto-started via systemd XDG autostart under Umbriel (`Ctrl+Alt+E` / `V` / `C` switch directly between English / Bamboo / Pinyin). `fcitx5/profile` and `fcitx5/conf/*.conf` are declaratively managed by `aspects/locale.nix`; run `fcitx5-configtool` only to adjust writable `~/.config/fcitx5/config` global hotkeys/behavior.
 5. **Umbriel Layouts (`Mod+Alt+Space`), Noctalia Greeter Wallpaper & Waydroid First-Time Init:**
    - Inside Umbriel, press `Mod+Alt+Space` to cycle active layouts (`scrolling`, `dwindle`, `master`, `stacking`), and run `umbriel config validate` to syntax-check `config.toml`.
-   - Noctalia v5 (`config/noctalia/config.toml`) enables the Catppuccin auto light/dark + nightlight schedule (`07:00`/`20:00`) with `shell_mode = "dark"`, the built-in `umbriel`/`gtk3`/`gtk4` color templates, the consolidated local `elio/gpu-status` Luau plugin in `config/noctalia/plugins/` (loaded via `[[plugins.source]]`), native wallpaper rotation from `~/pictures/wallpapers` (triggered daily via Home Manager `systemd.user.timers.daily-wallpaper`), and `[shell.greeter_sync] auto_sync = true` paired with `services.displayManager.noctalia-greeter.passwordlessSyncUsers = [ "elio" ]` in `aspects/desktop.nix` so desktop theme & wallpaper changes sync automatically to the greeter.
+   - Noctalia v5 (`config/noctalia/config.toml`) enables the Catppuccin auto light/dark + nightlight schedule (`07:00`/`20:00`) with `shell_mode = "dark"`, built-in `umbriel`/`gtk3`/`gtk4` color templates, native `sysmon` (`cpu`/`ram`) + local `elio/laptop` Luau plugin (`igpu`/`dgpu`/`layout`) in `config/noctalia/plugins/` (loaded via `[[plugins.source]]`), native `[wallpaper.automation]` daily rotation from `~/pictures/wallpapers`, built-in Polkit agent & weather widget, and `[shell.greeter_sync] auto_sync = true` paired with `services.displayManager.noctalia-greeter.passwordlessSyncUsers = [ "elio" ]` in `aspects/desktop.nix` so desktop theme & wallpaper changes sync automatically to the greeter.
    - After your first `nh os switch` with `aspects/waydroid.nix`, run `sudo waydroid init` once before launching `waydroid show-full-ui`.
 6. **Home Manager `.backup` File Collisions (`aspects/defaults.nix`):**
    - `home-manager.backupFileExtension = "backup"` safely renames existing unmanaged dotfiles to `<file>.backup` instead of aborting on first switch.

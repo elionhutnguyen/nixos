@@ -45,6 +45,8 @@
           ];
           use-xdg-base-directories = true;
           trusted-users = [ "root" ];
+          min-free = 5368709120; # 5 GiB
+          max-free = 16106127360; # 15 GiB
         };
 
         optimise = {

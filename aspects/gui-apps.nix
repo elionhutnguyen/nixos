@@ -6,9 +6,6 @@ _: {
     {
       home.packages = [
         pkgs.anki-bin
-        (pkgs.brave-origin.override {
-          commandLineArgs = "--disable-accelerated-video-encode";
-        })
         pkgs.materialgram
       ];
 

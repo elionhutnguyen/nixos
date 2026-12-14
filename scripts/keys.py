@@ -29,6 +29,8 @@ COLORS = {
     "Sioyek": "\033[1;34m",
     "Noctalia": "\033[1;33m",
     "VisiData": "\033[1;36m",
+    "WezTerm": "\033[1;34m",
+    "fcitx5": "\033[1;33m",
 }
 RESET = "\033[0m"
 BOLD = "\033[1m"
@@ -104,7 +106,7 @@ def _extract_umbriel_comments(raw_text):
             continue
         if not in_keybinds or not stripped or stripped.startswith("#"):
             continue
-        m = re.match(r'^"([^"]+)"\s*=\s*"[^"]*"\s*#\s*(.+)$', stripped)
+        m = re.match(r'^"([^"]+)"\s*=\s*(?:"[^"]*"|\{[^}]*\})\s*#\s*(.+)$', stripped)
         if m:
             comments[m.group(1)] = m.group(2).strip()
     return comments

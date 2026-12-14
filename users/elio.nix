@@ -22,6 +22,7 @@ in
       antigravity
       firefox
       gui-apps
+      gaming
     ];
   };
 }

@@ -124,7 +124,6 @@ require("which-key").setup({
 		{ "<leader>s", group = "[S]earch" },
 		{ "<leader>c", group = "[C]ode" },
 		{ "<leader>g", group = "[G]it" },
-		{ "<leader>m", group = "[M]arkdown" },
 	},
 })
 
@@ -237,10 +236,9 @@ map({ "n", "v" }, "<leader>cf", function()
 end, { desc = "[C]ode [F]ormat buffer" })
 
 -- =============================================================
--- 10. Markdown Preview
+-- 10. Markdown Rendering
 -- =============================================================
 require("render-markdown").setup({})
-map("n", "<leader>mp", "<cmd>MarkdownPreviewToggle<CR>", { desc = "[M]arkdown [P]review Toggle" })
 
 -- =============================================================
 -- 11. Native LSP Configuration (Core + Dynamic devShell Support)

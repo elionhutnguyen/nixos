@@ -21,11 +21,11 @@ local function refresh()
 end
 
 function update()
-	noctalia.setUpdateInterval(5000)
+	noctalia.setUpdateInterval(12000)
 	barWidget.setGlyph("bolt")
 	refresh()
 end
 
 function onClick()
-	noctalia.runAsync({ "ghostty", "-e", "nvtop" })
+	noctalia.runAsync({ "wezterm", "start", "--always-new-process", "--", "nvtop" }, function() end)
 end

@@ -3,9 +3,19 @@
 [shell]
 font_family = "Inter"
 clipboard_enabled = true
+launch_apps_as_systemd_services = true
+polkit_agent = true
+readline_shortcuts = true
 
 [shell.greeter_sync]
 auto_sync = true
+
+[shell.window_switcher]
+style = "carousel"
+mru = true
+
+[system.monitor]
+gpu_poll_seconds = 0
 
 [theme]
 mode = "auto"
@@ -19,9 +29,15 @@ enable_builtin_templates = true
 builtin_ids = ["umbriel", "gtk3", "gtk4"]
 
 [location]
+auto_locate = true
 custom_schedule = true
 sunrise = "07:00"
 sunset = "20:00"
+
+[weather]
+enabled = true
+refresh_minutes = 30
+unit = "metric"
 
 [nightlight]
 enabled = true
@@ -30,12 +46,23 @@ enabled = true
 enabled = true
 directory = "~/pictures/wallpapers"
 fill_mode = "fit"
-fill_color = "#1e1e2e"
+fill_color = "surface"
+sync_transitions = true
+transition_duration = 1500.0
+
+[wallpaper.automation]
+enabled = true
+interval_seconds = 86400
+order = "random"
+pause_on_fullscreen = true
 
 [lockscreen]
 enabled = true
-blur_intensity = 0.0
+blurred_desktop = true
+blur_intensity = 0.55
 tint_intensity = 0.3
+dnd = true
+grace_period_seconds = 5
 
 [plugins]
 enabled = ["elio/laptop"]
@@ -55,8 +82,12 @@ thickness = 34
 margin_ends = 8
 padding = 8
 widget_spacing = 4
+contact_shadow = true
 capsule = true
 capsule_padding = 5
+capsule_border = "outline_variant"
+capsule_border_width = 1.0
+capsule_opacity = 0.88
 start = ["launcher", "elio/laptop:layout", "workspaces", "active_window"]
 center = ["media", "clock", "weather"]
 end = ["privacy", "tray", "group:hw", "group:quick", "group:system"]
@@ -64,14 +95,15 @@ end = ["privacy", "tray", "group:hw", "group:quick", "group:system"]
 [[bar.default.capsule_group]]
 id = "hw"
 members = [
-  "elio/laptop:cpu",
-  "elio/laptop:ram",
+  "cpu",
+  "ram",
   "elio/laptop:igpu",
   "elio/laptop:dgpu",
 ]
 padding = 6
 widget_spacing = 8
-accordion = false
+accordion = true
+accordion_direction = "start"
 
 [[bar.default.capsule_group]]
 id = "quick"
@@ -84,6 +116,25 @@ id = "system"
 members = ["notifications", "battery", "control-center"]
 padding = 6
 widget_spacing = 8
+
+[widget.cpu]
+type = "sysmon"
+stat = "cpu_usage"
+
+[widget.cpu.actions]
+left = "exec wezterm start --always-new-process -- btop"
+
+[widget.ram]
+type = "sysmon"
+stat = "ram_pct"
+
+[widget.ram.actions]
+left = "exec wezterm start --always-new-process -- btop"
+
+[widget.weather]
+peek = true
+show_condition = false
+show_temperature = true
 
 [widget.clock]
 anchor = true
