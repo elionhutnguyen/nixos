@@ -12,7 +12,7 @@ _: {
             cat <<'EOF'
           Usage: gpu-status <igpu|dgpu> [-h|--help]
 
-          Read iGPU/dGPU status from sysfs without waking a suspended NVIDIA dGPU.
+          Read iGPU/dGPU usage and temperature without waking a suspended NVIDIA dGPU.
           EOF
           }
 
@@ -42,6 +42,22 @@ _: {
             printf '%s' "$s"
           }
 
+          read_hwmon_temp() {
+            local dev_dir="$1"
+            local f raw
+            for f in "$dev_dir"/hwmon/hwmon*/temp1_input; do
+              if [[ -r "$f" ]]; then
+                raw=$(cat "$f" 2>/dev/null || true)
+                raw=$(trim "$raw")
+                if [[ "$raw" =~ ^[0-9]+$ ]]; then
+                  printf '%d°C' "$(( raw / 1000 ))"
+                  return 0
+                fi
+              fi
+            done
+            return 1
+          }
+
           case "''${1:-}" in
             -h|--help)
               usage
@@ -52,14 +68,29 @@ _: {
                 printf 'n/a\n'
                 exit 0
               fi
-              if [[ -r "$dev_dir/gpu_busy_percent" ]]; then
-                pct=$(trim "$(<"$dev_dir/gpu_busy_percent")")
-                if [[ -n "$pct" ]]; then
-                  printf '%s%%\n' "$pct"
-                  exit 0
+              pct="n/a"
+              if [[ -r "$dev_dir/pp_dpm_sclk" ]]; then
+                min=""
+                max=""
+                cur=""
+                while IFS= read -r line; do
+                  if [[ "$line" =~ ([0-9]+)[Mm][Hh][Zz] ]]; then
+                    mhz="''${BASH_REMATCH[1]}"
+                    if [[ -z "$min" || "$mhz" -lt "$min" ]]; then min="$mhz"; fi
+                    if [[ -z "$max" || "$mhz" -gt "$max" ]]; then max="$mhz"; fi
+                    if [[ "$line" == *"*"* ]]; then cur="$mhz"; fi
+                  fi
+                done <"$dev_dir/pp_dpm_sclk"
+                if [[ -n "$cur" && -n "$min" && -n "$max" && "$max" -gt "$min" ]]; then
+                  pct="$(( (cur - min) * 100 / (max - min) ))%"
                 fi
               fi
-              printf 'n/a\n'
+              temp=$(read_hwmon_temp "$dev_dir" || true)
+              if [[ -n "$temp" ]]; then
+                printf '%s %s\n' "$pct" "$temp"
+              else
+                printf '%s\n' "$pct"
+              fi
               ;;
             dgpu)
               if ! dev_dir=$(find_gpu_dir "0x10de"); then
@@ -70,12 +101,30 @@ _: {
                 printf 'n/a\n'
                 exit 0
               fi
-              status=$(trim "$(<"$dev_dir/power/runtime_status")")
+              raw_status=$(cat "$dev_dir/power/runtime_status" 2>/dev/null || true)
+              status=$(trim "$raw_status")
               case "$status" in
                 suspended)
-                  printf 'zzz\n'
+                  printf '0%%\n'
                   ;;
                 active)
+                  if command -v nvidia-smi >/dev/null 2>&1; then
+                    raw_nv=$(nvidia-smi --query-gpu=utilization.gpu,temperature.gpu --format=csv,noheader,nounits 2>/dev/null || true)
+                    first_line="''${raw_nv%%$'\n'*}"
+                    raw_util=""
+                    raw_temp=""
+                    IFS=',' read -r raw_util raw_temp <<< "$first_line" || true
+                    util=$(trim "$raw_util")
+                    temp=$(trim "$raw_temp")
+                    if [[ "$util" =~ ^[0-9]+$ && "$temp" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+                      temp_int=$(LC_ALL=C printf '%.0f' "$temp")
+                      printf '%s%% %s°C\n' "$util" "$temp_int"
+                      exit 0
+                    elif [[ "$util" =~ ^[0-9]+$ ]]; then
+                      printf '%s%%\n' "$util"
+                      exit 0
+                    fi
+                  fi
                   printf 'ON\n'
                   ;;
                 "")

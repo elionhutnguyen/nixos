@@ -59,10 +59,11 @@ _: {
         fi
         if [ -n "$path" ] && [ -f "$path" ]; then
           case "$path" in
-            *.nix) ${lib.getExe pkgs.nixfmt} "$path" >/dev/null 2>&1 || true ;;
-            *.py)  ${lib.getExe pkgs.ruff} format "$path" >/dev/null 2>&1 || true ;;
-            *.lua) ${lib.getExe pkgs.stylua} "$path" >/dev/null 2>&1 || true ;;
-            *.sh)  ${lib.getExe pkgs.shfmt} -w "$path" >/dev/null 2>&1 || true ;;
+            *.nix)  ${lib.getExe pkgs.nixfmt} -- "$path" >/dev/null 2>&1 || true ;;
+            *.py)   ${lib.getExe pkgs.ruff} format -- "$path" >/dev/null 2>&1 || true ;;
+            *.lua)  ${lib.getExe pkgs.stylua} -- "$path" >/dev/null 2>&1 || true ;;
+            *.luau) ${lib.getExe pkgs.stylua} -- "$path" >/dev/null 2>&1 || true ;;
+            *.sh)   ${lib.getExe pkgs.shfmt} -w -- "$path" >/dev/null 2>&1 || true ;;
           esac
         fi
         printf '{}\n'
@@ -144,7 +145,9 @@ _: {
         permissions = {
           allow = [
             "read_file(/nix)"
-            "read_file(/run)"
+            "read_file(/run/current-system)"
+            "read_file(/run/booted-system)"
+            "read_file(/run/opengl-driver)"
             "read_file(/etc)"
             "write_file(/tmp)"
             "command(nix eval)"

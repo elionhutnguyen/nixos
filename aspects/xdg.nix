@@ -22,7 +22,7 @@ _: {
             };
             nvim-ghostty = {
               name = "Neovim (Ghostty)";
-              exec = "ghostty -e nvim %f";
+              exec = "ghostty -e nvim -- %F";
               terminal = false;
               noDisplay = true;
               mimeType = [

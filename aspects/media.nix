@@ -36,6 +36,8 @@ _: {
               demuxer-max-back-bytes = 104857600;
               keep-open = "yes";
               save-position-on-quit = true;
+              osc = "no";
+              osd-bar = "no";
             };
           };
 

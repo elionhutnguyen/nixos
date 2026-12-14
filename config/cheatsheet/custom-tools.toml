@@ -27,7 +27,7 @@ cat = "Custom"
 cmd = "gpu-status [igpu|dgpu]"
 desc = "Read iGPU busy % or dGPU sleep/active state via pure sysfs without waking NVIDIA RTD3 D3cold"
 example = "gpu-status dgpu"
-tip = "Defined in aspects/nvidia-prime.nix. Powers the local Noctalia Luau plugin ('elio/gpu-status'); prints 'zzz' when suspended and 'ON' when active via pure sysfs (never calls nvidia-smi)."
+tip = "Defined in aspects/nvidia-prime.nix. Powers the consolidated local Noctalia Luau plugin ('elio/gpu-status' in config/noctalia/plugins/: CPU/RAM/iGPU/dGPU/Layout); prints 'zzz' when suspended and 'ON' when active via pure sysfs (never calls nvidia-smi)."
 
 [[entry]]
 cat = "Custom"

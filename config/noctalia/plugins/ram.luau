@@ -1,6 +1,6 @@
 function update()
   noctalia.setUpdateInterval(2000)
-  barWidget.setGlyph("memory")
+  barWidget.setGlyph("database")
   local stats = noctalia.systemStats()
   if not stats or not stats.ram then
     barWidget.setText("n/a")

@@ -94,6 +94,8 @@ _: {
               fi
               sleep 1
             done
+            printf 'daily-wallpaper: timed out waiting for noctalia\n' >&2
+            exit 1
           '';
         };
 
@@ -137,7 +139,8 @@ _: {
               exit 1
             fi
 
-            mapfile -t all_outputs < <(wlr-randr --json | jq -r '.[].name')
+            outputs_json=$(wlr-randr --json)
+            mapfile -t all_outputs < <(printf '%s\n' "$outputs_json" | jq -r '.[].name')
 
             internal=""
             ext_list=()
@@ -224,7 +227,7 @@ _: {
                   enable_output "$ext"
                 done
                 setsid -f wl-mirror --fullscreen-output "''${ext_list[0]}" "$internal" </dev/null >/dev/null 2>&1
-                notify_ok "Mirror ($internal -> $ext_display)"
+                notify_ok "Mirror ($internal -> ''${ext_list[0]})"
                 ;;
               external)
                 if (( ''${#ext_list[@]} == 0 )); then
@@ -274,6 +277,7 @@ _: {
               Description = "Rotate daily wallpaper via Noctalia";
               After = [ "noctalia.service" ];
               PartOf = [ "graphical-session.target" ];
+              ConditionEnvironment = "WAYLAND_DISPLAY";
             };
             Service = {
               Type = "oneshot";
@@ -290,7 +294,7 @@ _: {
               Persistent = true;
             };
             Install = {
-              WantedBy = [ "timers.target" ];
+              WantedBy = [ "graphical-session.target" ];
             };
           };
         };
@@ -301,8 +305,6 @@ _: {
           "noctalia/config.toml".source =
             config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/noctalia/config.toml";
         };
-        xdg.dataFile."noctalia/plugins/gpu-status".source =
-          config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/noctalia/plugins/gpu-status";
 
         programs.ghostty = {
           enable = true;

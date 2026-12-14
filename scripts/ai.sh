@@ -144,7 +144,7 @@ cmd_check() {
 	chmod 700 "$LOG_DIR" "$WORK_DIR"
 
 	notify() {
-		notify-send "ai check" "$1" || true
+		notify-send "ai check" "$1" 8>&- 9>&- || true
 		printf '[ai check] %s\n' "$1" >&2
 	}
 
@@ -170,11 +170,11 @@ cmd_check() {
 	}
 
 	clip_set() {
-		printf '%s' "$1" | wl-copy >/dev/null 2>&1
+		printf '%s' "$1" | wl-copy >/dev/null 2>&1 8>&- 9>&-
 	}
 
 	contains_secrets() {
-		grep -Eiq '(sk-[a-zA-Z0-9_-]{16,}|nvapi-[a-zA-Z0-9_-]{16,}|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|hf_[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ|-----BEGIN [A-Z ]*PRIVATE KEY-----)' <<<"$1"
+		grep -Eq '((^|[^A-Za-z0-9_-])(sk-[A-Za-z0-9_-]{16,}|nvapi-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|hf_[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ)|-----BEGIN [A-Z ]*PRIVATE KEY-----)' <<<"$1"
 	}
 
 	is_optimal() {
@@ -283,7 +283,7 @@ EOF
 		fi
 
 		local cleaned
-		cleaned=$(sed -e '/^<!--.*-->$/d' "$edit_file")
+		cleaned=$(sed -e '1,3{/^<!--.*-->$/d;}' "$edit_file")
 		if [[ -z "${cleaned//[[:space:]]/}" ]]; then
 			notify "Empty buffer — aborted (staged sources preserved)."
 			exit 0
@@ -302,7 +302,7 @@ EOF
 		local label="$2"
 		local prompt="$3"
 		local reply
-		if reply=$(cd "$WORK_DIR" && agy --sandbox --settings '{"allowNonWorkspaceAccess":false,"permissions":{"deny":["read_file(*)","write_file(*)","command(*)","read_url(*)","execute_url(*)","download_url(*)"]}}' --model "$model" --effort "$AGY_EFFORT" --disable-slash-commands --output-format text --print-timeout 90s -p="$prompt" 2>>"$LOG_DIR/last_error.log") && [[ -n "${reply//[[:space:]]/}" ]]; then
+		if reply=$(cd "$WORK_DIR" && agy --sandbox --settings '{"allowNonWorkspaceAccess":false,"permissions":{"deny":["read_file(*)","write_file(*)","command(*)","read_url(*)","execute_url(*)","download_url(*)"]}}' --model "$model" --effort "$AGY_EFFORT" --disable-slash-commands --output-format text --print-timeout 90s -p="$prompt" 2>"$LOG_DIR/last_error.log") && [[ -n "${reply//[[:space:]]/}" ]]; then
 			handle_result "$label" "$reply"
 			return 0
 		fi
@@ -449,6 +449,26 @@ EOF
 				;;
 			esac
 		done
+		local staged_labels=()
+		local staged_contents=()
+		if [[ ${#add_paths[@]} -eq 0 ]]; then
+			local clip
+			clip=$(clip_get)
+			if [[ -z "${clip//[[:space:]]/}" ]]; then
+				notify "Clipboard is empty — nothing staged."
+				exit 1
+			fi
+			staged_labels+=("clipboard")
+			staged_contents+=("$clip")
+		else
+			local p content label
+			for p in "${add_paths[@]}"; do
+				content=$(read_source_arg "$p")
+				label=$([[ "$p" == "-" ]] && printf 'stdin' || printf '%s' "$p")
+				staged_labels+=("$label")
+				staged_contents+=("$content")
+			done
+		fi
 		local count_before=0
 		local new_blocks=()
 		acquire_stage_lock
@@ -456,24 +476,11 @@ EOF
 			count_before=$(grep -c '^## Source ' "$STAGE_FILE" || true)
 		fi
 		local idx=$((count_before + 1))
-		if [[ ${#add_paths[@]} -eq 0 ]]; then
-			local clip
-			clip=$(clip_get)
-			if [[ -z "${clip//[[:space:]]/}" ]]; then
-				release_stage_lock
-				notify "Clipboard is empty — nothing staged."
-				exit 1
-			fi
-			new_blocks+=("$(format_source_block "$idx" "clipboard" "$clip")")
-		else
-			local p content label
-			for p in "${add_paths[@]}"; do
-				content=$(read_source_arg "$p")
-				label=$([[ "$p" == "-" ]] && printf 'stdin' || printf '%s' "$p")
-				new_blocks+=("$(format_source_block "$idx" "$label" "$content")")
-				idx=$((idx + 1))
-			done
-		fi
+		local i
+		for ((i = 0; i < ${#staged_labels[@]}; i++)); do
+			new_blocks+=("$(format_source_block "$idx" "${staged_labels[$i]}" "${staged_contents[$i]}")")
+			idx=$((idx + 1))
+		done
 		printf '%s\n' "${new_blocks[@]}" >>"$STAGE_FILE"
 		local total_count size_kb
 		total_count=$(grep -c '^## Source ' "$STAGE_FILE" || true)
@@ -582,6 +589,14 @@ EOF
 			claude | gpt | chatgpt | ds | deepseek | pplx | perplexity)
 				TARGET="$1"
 				shift
+				;;
+			-*)
+				;;
+			*)
+				if [[ ! -e "$1" ]]; then
+					printf 'ai check send: unknown target: %s (expected claude|gpt|ds|pplx)\n' "$1" >&2
+					exit 1
+				fi
 				;;
 			esac
 		fi
@@ -707,6 +722,7 @@ cmd_instructions() {
 }
 
 cmd_pack() {
+	umask 077
 	local file_uri_mode=0
 	local paths=()
 	local extra_flags=()
@@ -757,9 +773,9 @@ cmd_pack() {
 		safe_dir="${safe_dir#-}"
 		safe_dir="${safe_dir%-}"
 		: "${safe_dir:=dir}"
-		out="/tmp/ai-pack-${safe_dir}-${ts}.md"
+		out=$(mktemp "/tmp/ai-pack-${safe_dir}-${ts}-XXXXXX.md")
 	else
-		out="/tmp/ai-pack-multi-${ts}.md"
+		out=$(mktemp "/tmp/ai-pack-multi-${ts}-XXXXXX.md")
 	fi
 
 	pack_paths_to_file "$out" "${paths[@]}" -- "${extra_flags[@]}"
@@ -768,9 +784,15 @@ cmd_pack() {
 		python3 -c 'import pathlib, sys; sys.stdout.write(pathlib.Path(sys.argv[1]).resolve().as_uri() + "\r\n")' "$out" |
 			wl-copy -t text/uri-list >/dev/null 2>&1
 		printf 'Packed -> %s (file URI: text/uri-list)\n' "$out"
+		if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+			notify-send -u low "ai pack" "Copied file URI: $(basename -- "$out")" || true
+		fi
 	else
 		wl-copy <"$out" >/dev/null 2>&1
 		printf 'Packed -> %s (raw Markdown text)\n' "$out"
+		if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+			notify-send -u low "ai pack" "Copied Markdown: $(basename -- "$out")" || true
+		fi
 	fi
 }
 

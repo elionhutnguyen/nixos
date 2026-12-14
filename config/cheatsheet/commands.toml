@@ -334,7 +334,7 @@ cat = "System"
 cmd = "fcitx5-configtool"
 desc = "Open GUI settings for Vietnamese (Bamboo) and Chinese input methods"
 example = "fcitx5-configtool"
-tip = "Adjust input-switching hotkeys or add/reorder input methods."
+tip = "Note: fcitx5/profile and fcitx5/conf/*.conf are declaratively managed in aspects/locale.nix; only ~/.config/fcitx5/config (global hotkeys/behavior) is writable."
 
 [[entry]]
 cat = "System"

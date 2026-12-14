@@ -16,7 +16,7 @@ sync_color_scheme = true
 
 [theme.templates]
 enable_builtin_templates = true
-builtin_ids = ["umbriel", "gtk3", "gtk4", "qt"]
+builtin_ids = ["umbriel", "gtk3", "gtk4"]
 
 [location]
 custom_schedule = true
@@ -38,12 +38,12 @@ blur_intensity = 0.0
 tint_intensity = 0.3
 
 [plugins]
-enabled = ["elio/gpu-status", "elio/sys-stats", "elio/umbriel-layout"]
+enabled = ["elio/laptop"]
 
 [[plugins.source]]
-name = "elio-local"
+name = "elio"
 kind = "path"
-location = "~/workspace/nixos/config/noctalia/plugins"
+location = "~/workspace/nixos/config/noctalia"
 enabled = true
 
 [bar]
@@ -57,22 +57,17 @@ padding = 8
 widget_spacing = 4
 capsule = true
 capsule_padding = 5
-start = [
-  "launcher",
-  "elio/umbriel-layout:layout",
-  "workspaces",
-  "active_window",
-]
+start = ["launcher", "elio/laptop:layout", "workspaces", "active_window"]
 center = ["media", "clock", "weather"]
 end = ["privacy", "tray", "group:hw", "group:quick", "group:system"]
 
 [[bar.default.capsule_group]]
 id = "hw"
 members = [
-  "elio/sys-stats:cpu",
-  "elio/sys-stats:ram",
-  "elio/gpu-status:igpu",
-  "elio/gpu-status:dgpu",
+  "elio/laptop:cpu",
+  "elio/laptop:ram",
+  "elio/laptop:igpu",
+  "elio/laptop:dgpu",
 ]
 padding = 6
 widget_spacing = 8

@@ -33,7 +33,7 @@ _: {
           enable = true;
           wifi = {
             powersave = false;
-            scanRandMacAddress = false;
+            scanRandMacAddress = false; # Keep disabled for Realtek rtw88 scan stability
           };
         };
         firewall = {

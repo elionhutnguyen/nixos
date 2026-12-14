@@ -119,7 +119,7 @@ cat = "LazyGit"
 cmd = "z"
 desc = "Undo last Git action via reflog (in LazyGit)"
 example = "z"
-tip = "Press 'Z' (or Ctrl+Z) to redo if you undid one step too far."
+tip = "Press 'Shift+Z' to redo if you undid one step too far."
 
 [[entry]]
 cat = "LazyGit"
@@ -375,9 +375,9 @@ tip = "Powered by fd (.gitignore-aware, hidden dirs) with live ls previews; jump
 [[entry]]
 cat = "Zsh"
 cmd = "Ctrl+X Ctrl+X"
-desc = "Suggest and re-run a fix for the last mistyped command via pay-respects"
-example = "Ctrl+X then Ctrl+X"
-tip = "Alternative to typing 'f' after a failed shell command."
+desc = "Fix the currently typed command inline via pay-respects without running it"
+example = "git stats <Ctrl+X then Ctrl+X>"
+tip = "Fixes the currently typed command inline without executing it (whereas 'f' fixes the last failed command)."
 
 [[entry]]
 cat = "Zsh"
@@ -385,3 +385,14 @@ cmd = "Tab then < / >"
 desc = "Switch between completion groups inside fzf-tab menu"
 example = "git <Tab> then >"
 tip = "Configured via zstyle ':fzf-tab:*' switch-group '<' '>' in aspects/zsh.nix."
+
+# ==============================================================================
+# fcitx5
+# ==============================================================================
+
+[[entry]]
+cat = "fcitx5"
+cmd = "Ctrl+Alt+E / V / C"
+desc = "Switch directly to English (E), Vietnamese Bamboo (V), or Chinese Pinyin (C)"
+example = "Ctrl+Alt+V"
+tip = "Configured declaratively via fcitx5/conf/imselector.conf in aspects/locale.nix."

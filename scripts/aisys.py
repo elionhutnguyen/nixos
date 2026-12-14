@@ -19,7 +19,12 @@ def resolve_target(target, global_path):
         candidate = p / "GEMINI.md"
         if candidate.is_file():
             return candidate.resolve()
-    if target not in (".", "..") and not p.is_absolute() and not target.startswith("~"):
+    if (
+        len(p.parts) == 1
+        and target not in (".", "..")
+        and not p.is_absolute()
+        and not target.startswith("~")
+    ):
         ws_candidate = pathlib.Path.home() / "workspace" / target / "GEMINI.md"
         if ws_candidate.is_file():
             return ws_candidate.resolve()
@@ -57,8 +62,9 @@ def main():
     labels = []
     for p in resolved:
         content = p.read_text(encoding="utf-8").strip()
-        if content:
-            sections.append(content)
+        if not content:
+            continue
+        sections.append(content)
         if p == global_path:
             label = "global"
         elif p.name == "GEMINI.md" and p.parent.name:

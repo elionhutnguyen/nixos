@@ -225,6 +225,7 @@ require("conform").setup({
 	formatters_by_ft = {
 		nix = { "nixfmt" },
 		lua = { "stylua" },
+		luau = { "stylua" },
 		python = { "ruff_organize_imports", "ruff_format" },
 		sh = { "shfmt" },
 		bash = { "shfmt" },

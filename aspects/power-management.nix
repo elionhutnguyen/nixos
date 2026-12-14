@@ -5,6 +5,13 @@ _: {
     services = {
       power-profiles-daemon.enable = true;
       upower.enable = true;
+
+      logind.settings.Login = {
+        HandleLidSwitch = "ignore";
+        HandleLidSwitchExternalPower = "ignore";
+        HandleLidSwitchDocked = "ignore";
+      };
+
       udev.extraRules = ''
         ACTION=="add|change", SUBSYSTEM=="power_supply", ATTR{charge_control_end_threshold}!="", ATTR{charge_control_end_threshold}="80"
       '';

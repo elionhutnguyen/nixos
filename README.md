@@ -18,7 +18,7 @@ If you are new to NixOS, you only need four concepts to navigate everything here
    - Each file in `aspects/` groups **one topic** (for example `desktop.nix`, `media.nix`, `zsh.nix`) in a single place—combining system-level NixOS rules (`nixos = ...`), user account rules (`user = ...`), and personal app configs (`homeManager = ...`).
    - `hosts/elio-laptop/default.nix` selects machine-wide aspects (13 host aspects); `users/elio.nix` selects personal workspace aspects (8 user aspects).
 4. **Live-Reloaded Configs (`mkOutOfStoreSymlink`) vs. Rebuilt Configs:**
-   - **No rebuild needed (instant/app-reload):** `config/umbriel/config.toml`, `config/noctalia/config.toml`, `config/noctalia/plugins/gpu-status`, `config/nvim/init.lua`, `config/cheatsheet/*.toml`, and `config/gemini/GEMINI.md` are symlinked straight into `~/.config/`, `~/.local/share/noctalia/plugins/`, and `~/.gemini/`. Edit and save them directly.
+   - **No rebuild needed (instant/app-reload):** `config/umbriel/config.toml`, `config/noctalia/config.toml`, `config/noctalia/plugins/` (loaded directly via `[[plugins.source]]`), `config/nvim/init.lua`, `config/cheatsheet/*.toml`, and `config/gemini/GEMINI.md` are symlinked straight into `~/.config/` and `~/.gemini/` (or read directly from the repo by Noctalia). Edit and save them directly.
    - **Rebuild needed (`nh os switch`):** Any change inside `flake.nix`, `aspects/`, `hosts/`, `users/`, or `scripts/`.
 
 ---
@@ -45,7 +45,7 @@ nixos/
 │   ├── gemini/GEMINI.md              # Global AI system instructions -> ~/.gemini/GEMINI.md
 │   ├── noctalia/                     # Noctalia v5 shell config & local Luau plugins
 │   │   ├── config.toml               # Noctalia shell, Catppuccin auto theme, bar, lockscreen -> ~/.config/noctalia/config.toml
-│   │   └── plugins/gpu-status/       # Local Luau plugin (`elio/gpu-status`) -> ~/.local/share/noctalia/plugins/gpu-status
+│   │   └── plugins/                  # Consolidated local Luau plugin (`elio/gpu-status`: CPU/RAM/iGPU/dGPU/Layout) loaded via [[plugins.source]]
 │   ├── umbriel/config.toml           # Umbriel compositor layout, rules & keybinds -> ~/.config/umbriel/config.toml
 │   └── nvim/init.lua                 # Neovim plugins, LSPs, Telescope & formatters -> ~/.config/nvim
 ├── scripts/
@@ -98,7 +98,7 @@ git add aspects/<new-file>.nix scripts/<new-script>
 nix flake lock
 
 # 4. Optional: zero-pollution static checks before building
-fd -e nix -X nixfmt --check && statix check . && deadnix . && ruff check scripts/keys.py
+fd -e nix -X nixfmt --check && statix check . && deadnix . && ruff check scripts/ && shellcheck scripts/ai.sh && stylua --check config/nvim/init.lua
 
 # 5. Test-build WITHOUT modifying your running system or boot menu
 nh os build
@@ -202,13 +202,13 @@ gcm
 3. **Antigravity (`agy`) Authentication, Rules, Hooks & MCP (`aspects/antigravity.nix`):**
    - Uses `mutableSettings = true` so your Google AI Pro OAuth session can persist inside `~/.gemini/antigravity-cli/settings.json` while keeping Global `GEMINI.md` (`config/gemini/GEMINI.md` -> `~/.gemini/GEMINI.md`) live-symlinked (paired with per-project `GEMINI.md` files like `./GEMINI.md`).
    - Enables desktop notifications, grouped conversation picker, `nvim` editor, terminal cursor, and custom `statusLine` + window `title` scripts, plus declarative lifecycle hooks (`~/.gemini/config/hooks.json` guarding sensitive files on `read/write/edit` and dangerous `run_command` subcommands on `PreToolUse`, and `cwd`-aware auto-formatting for `.nix`/`.py`/`.lua`/`.sh` on `PostToolUse`) and MCP servers (`nixos` via `uvx mcp-nixos`, `context7`).
-   - Tool permissions (`allow`/`deny`/`ask`), `agentMode = "accept-edits"`, and terminal sandboxing are managed declaratively in `aspects/antigravity.nix`: strictly read-only system paths, `/tmp` writes, read-only Nix inspection (`nix eval`, `nix flake show`, `nix flake metadata`), and static linters/formatters are allowed; system builds/switches/updates (`nh`, `nixos-rebuild`, `nix build`/`run`/`develop`/`shell`, `nix flake check`/`update`/`lock`) and `PreToolUse` hooks (`uv sync`/`add`/`run`, `nix eval`/`flake show`/`flake metadata` without `--offline` + `--no-write-lock-file`) prompt via `ask`; imperative/global pollution (`nix-env`, `nix profile`, `nix-collect-garbage`, `uv tool install`, `uv pip`) and sensitive paths (using **absolute paths** like `/home/data` so the sandbox initializes cleanly) are denied.
+   - Tool permissions (`allow`/`deny`/`ask`), `agentMode = "accept-edits"`, and terminal sandboxing are managed declaratively in `aspects/antigravity.nix`: strictly read-only system paths, `/tmp` writes, read-only Nix inspection (`nix eval`, `nix flake show`, `nix flake metadata`), and static linters/formatters are allowed; system builds/switches/updates (`nh`, `nixos-rebuild`, `nix build`/`run`/`develop`/`shell`, `nix flake check`/`update`/`lock`) and `PreToolUse` hooks (`uv sync`/`add`/`run`, `nix eval`/`flake show`/`flake metadata` without `--offline`, `--no-write-lock-file`, `--no-update-lock-file`, and `--no-allow-import-from-derivation`) prompt via `ask`; imperative/global pollution (`nix-env`, `nix profile`, `nix-collect-garbage`, `uv tool install`, `uv pip`) and sensitive paths (using **absolute paths** like `/home/data` so the sandbox initializes cleanly) are denied.
    - **`ai check` (`Mod+Alt+1..4`, `A`, `E`) & `gcm`:** Supports multi-source staging (`ai check add` / `Mod+Alt+A` / `c c` in Yazi) and always-edit-first composition (`-e` on `Mod+Alt+1..3`, `ai check edit` on `Mod+Alt+E`). `ai check deep` runs `agy --sandbox` with `AGY_OPUS_MODEL` (`claude-opus-5-5-medium`) + `AGY_EFFORT="medium"` (optionally overridable in `~/.config/ai/env`, `chmod 600`, guarded against `agy` reads), and `gcm` likewise runs `agy --sandbox`. `agy models` lists available model IDs.
 4. **Input Methods (`fcitx5`):**
-   - Configured in `aspects/locale.nix` with `fcitx5-bamboo` (Vietnamese) and `fcitx5-chinese-addons` (Traditional/Simplified Chinese), auto-started via systemd XDG autostart under Umbriel. Run `fcitx5-configtool` in terminal if you want to adjust input-switching hotkeys.
+   - Configured in `aspects/locale.nix` with `fcitx5-bamboo` (Vietnamese) and `fcitx5-chinese-addons` (Traditional/Simplified Chinese), auto-started via systemd XDG autostart under Umbriel (`Ctrl+Alt+E` / `V` / `C` switch directly between English / Bamboo / Pinyin). `fcitx5/profile` and `fcitx5/conf/*.conf` are declaratively managed by `aspects/locale.nix`; run `fcitx5-configtool` only to adjust writable `~/.config/fcitx5/config` global hotkeys/behavior.
 5. **Umbriel Layouts (`Mod+Alt+Space`), Noctalia Greeter Wallpaper & Waydroid First-Time Init:**
    - Inside Umbriel, press `Mod+Alt+Space` to cycle active layouts (`scrolling`, `dwindle`, `master`, `stacking`), and run `umbriel config validate` to syntax-check `config.toml`.
-   - Noctalia v5 (`config/noctalia/config.toml`) enables the Catppuccin auto light/dark + nightlight schedule (`07:00`/`20:00`) with `shell_mode = "dark"`, the built-in `umbriel` color template, the local `elio/gpu-status` Luau plugin, native wallpaper rotation from `~/pictures/wallpapers` (triggered daily via Home Manager `systemd.user.timers.daily-wallpaper`), and `[shell.greeter_sync] auto_sync = true` paired with `services.displayManager.noctalia-greeter.passwordlessSyncUsers = [ "elio" ]` in `aspects/desktop.nix` so desktop theme & wallpaper changes sync automatically to the greeter.
+   - Noctalia v5 (`config/noctalia/config.toml`) enables the Catppuccin auto light/dark + nightlight schedule (`07:00`/`20:00`) with `shell_mode = "dark"`, the built-in `umbriel`/`gtk3`/`gtk4` color templates, the consolidated local `elio/gpu-status` Luau plugin in `config/noctalia/plugins/` (loaded via `[[plugins.source]]`), native wallpaper rotation from `~/pictures/wallpapers` (triggered daily via Home Manager `systemd.user.timers.daily-wallpaper`), and `[shell.greeter_sync] auto_sync = true` paired with `services.displayManager.noctalia-greeter.passwordlessSyncUsers = [ "elio" ]` in `aspects/desktop.nix` so desktop theme & wallpaper changes sync automatically to the greeter.
    - After your first `nh os switch` with `aspects/waydroid.nix`, run `sudo waydroid init` once before launching `waydroid show-full-ui`.
 6. **Home Manager `.backup` File Collisions (`aspects/defaults.nix`):**
    - `home-manager.backupFileExtension = "backup"` safely renames existing unmanaged dotfiles to `<file>.backup` instead of aborting on first switch.

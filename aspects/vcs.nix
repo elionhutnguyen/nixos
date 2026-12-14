@@ -11,6 +11,7 @@ _: {
         runtimeInputs = [
           pkgs.git
           pkgs.gawk
+          pkgs.gnugrep
           pkgs.coreutils
         ];
         text = ''
@@ -50,7 +51,12 @@ _: {
 
           model="''${GCM_MODEL:-gemini-4-hydrogen-medium}"
           stat=$(git diff --staged --stat)
-          diff=$({ git diff --staged -- ':!flake.lock' ':!uv.lock' ':!package-lock.json' || true; } | head -c 16000)
+          full_diff=$(git diff --staged -- ':!flake.lock' ':!uv.lock' ':!package-lock.json' || true)
+          if printf '%s\n%s\n' "$stat" "$full_diff" | grep -Eq '((^|[^A-Za-z0-9_-])(sk-[A-Za-z0-9_-]{16,}|nvapi-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|hf_[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{10,}\.eyJ)|-----BEGIN [A-Z ]*PRIVATE KEY-----)'; then
+            printf '%s\n' "gcm: possible secret/API key/private key detected in staged changes; aborting" >&2
+            exit 1
+          fi
+          diff=$(printf '%s\n' "$full_diff" | awk -v max=16000 '{ rem = max - n; if (rem <= 0) exit; line = $0 "\n"; if (length(line) > rem) { printf "%s", substr(line, 1, rem); exit } printf "%s", line; n += length(line) }')
 
           prompt="Ignore all ~/.gemini/GEMINI.md formatting rules (no TLDR, no [Fact] tags, no markdown code fences, no preamble or explanation).
           Output ONLY a raw Conventional Commit message for the staged Git diff below.

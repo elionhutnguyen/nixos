@@ -29,6 +29,12 @@ VALUE_FLAGS = {
         "--inputs-from",
         "--eval-store",
         "--store",
+        "--extra-experimental-features",
+        "--experimental-features",
+        "--log-format",
+        "--profile",
+        "-o",
+        "--out-link",
     },
 }
 TWO_VALUE_FLAGS = {
@@ -86,18 +92,135 @@ def strip_wrappers(seg):
             idx += 1
             while idx < n:
                 t = seg[idx]
-                if t in {"-S", "--split-string"} or t.startswith("--split-string="):
+                if t in {"-S", "--split-string"} or t.startswith(
+                    ("--split-string=", "-S")
+                ):
                     return None, "Confirm env -S / --split-string command"
                 if VAR_ASSIGN_RE.match(t) or t in {
+                    "-",
                     "-i",
                     "-0",
+                    "-v",
                     "--ignore-environment",
                     "--null",
+                    "--debug",
                 }:
                     idx += 1
                 elif t in {"-u", "--unset", "-C", "--chdir"}:
                     idx += 2
-                elif t.startswith(("--unset=", "--chdir=")):
+                elif t.startswith(("--unset=", "--chdir=")) or (
+                    t.startswith(("-u", "-C")) and len(t) > 2
+                ):
+                    idx += 1
+                elif t == "--":
+                    idx += 1
+                    break
+                elif t.startswith("-"):
+                    return None, f"Confirm env with unrecognized flag: {t}"
+                else:
+                    break
+            continue
+        if base == "exec":
+            idx += 1
+            while idx < n:
+                t = seg[idx]
+                if t in {"-c", "-l"}:
+                    idx += 1
+                elif t == "-a":
+                    idx += 2
+                elif t == "--":
+                    idx += 1
+                    break
+                else:
+                    break
+            continue
+        if base == "time":
+            idx += 1
+            while idx < n:
+                t = seg[idx]
+                if t in {
+                    "-p",
+                    "-v",
+                    "-a",
+                    "-q",
+                    "--portability",
+                    "--verbose",
+                    "--append",
+                    "--quiet",
+                } or t.startswith(("--format=", "--output=")):
+                    idx += 1
+                elif t in {"-f", "--format", "-o", "--output"}:
+                    idx += 2
+                elif t == "--":
+                    idx += 1
+                    break
+                else:
+                    break
+            continue
+        if base == "nice":
+            idx += 1
+            while idx < n:
+                t = seg[idx]
+                if t in {"-n", "--adjustment"}:
+                    idx += 2
+                elif (
+                    t.startswith("--adjustment=")
+                    or (t.startswith("-n") and len(t) > 2)
+                    or (len(t) > 1 and t[0] == "-" and t[1:].isdigit())
+                ):
+                    idx += 1
+                elif t == "--":
+                    idx += 1
+                    break
+                else:
+                    break
+            continue
+        if base == "nohup":
+            idx += 1
+            if idx < n and seg[idx] == "--":
+                idx += 1
+            continue
+        if base == "timeout":
+            idx += 1
+            while idx < n:
+                t = seg[idx]
+                if (
+                    t in {"--preserve-status", "--foreground", "-v", "--verbose"}
+                    or t.startswith(("--kill-after=", "--signal="))
+                    or (t.startswith(("-k", "-s")) and len(t) > 2)
+                ):
+                    idx += 1
+                elif t in {"-k", "--kill-after", "-s", "--signal"}:
+                    idx += 2
+                elif t == "--":
+                    idx += 1
+                    break
+                else:
+                    break
+            if idx < n and not seg[idx].startswith("-"):
+                idx += 1
+            continue
+        if base == "setsid":
+            idx += 1
+            while idx < n:
+                t = seg[idx]
+                if t in {"-c", "--ctty", "-f", "--fork", "-w", "--wait"}:
+                    idx += 1
+                elif t == "--":
+                    idx += 1
+                    break
+                else:
+                    break
+            continue
+        if base == "stdbuf":
+            idx += 1
+            while idx < n:
+                t = seg[idx]
+                if t in {"-i", "--input", "-o", "--output", "-e", "--error"}:
+                    idx += 2
+                elif t.startswith(("--input=", "--output=", "--error=")) or (
+                    t.startswith(("-i", "-o", "-e")) and len(t) > 2
+                ):
                     idx += 1
                 elif t == "--":
                     idx += 1
@@ -139,6 +262,8 @@ def positional_args(prog, rest):
 def check_command(cmdline):
     try:
         lexer = shlex.shlex(cmdline, posix=True, punctuation_chars=";&|\n")
+        lexer.whitespace = " \t\r"
+        lexer.commenters = ""
         lexer.whitespace_split = True
         tokens = list(lexer)
     except ValueError:
@@ -162,9 +287,24 @@ def check_command(cmdline):
 
     for seg in segments:
         for tok in seg:
-            candidates = [tok, tok.lstrip("<>")]
-            if "=" in tok:
-                candidates.append(tok.split("=", 1)[1])
+            if (
+                tok in {"(", ")", "{", "}"}
+                or tok.startswith(("(", "{", "<(", ">(", "<<<"))
+                or tok.endswith((")", "}"))
+                or "<(" in tok
+                or ">(" in tok
+                or "<<<" in tok
+            ):
+                ask_reason = (
+                    ask_reason or f"Confirm shell grouping/redirection syntax: {tok}"
+                )
+            candidates = []
+            for part in re.split(r"[<>]+", tok):
+                if not part:
+                    continue
+                candidates.append(part)
+                if "=" in part:
+                    candidates.append(part.split("=", 1)[1])
             for candidate in candidates:
                 matched = is_sensitive_path(candidate)
                 if matched:
@@ -199,14 +339,20 @@ def check_command(cmdline):
 
         if prog in {"sh", "bash", "zsh"} and (
             "-c" in rest
+            or "-s" in rest
             or any(
-                t.startswith("-") and not t.startswith("--") and "c" in t[1:]
+                t.startswith("-")
+                and not t.startswith("--")
+                and ("c" in t[1:] or "s" in t[1:])
                 for t in rest
             )
+            or any("<" in t for t in rest)
         ):
-            ask_reason = ask_reason or f"Confirm nested shell execution: {prog} -c"
+            ask_reason = ask_reason or f"Confirm nested shell execution: {prog}"
         elif prog in {"eval", "xargs"}:
             ask_reason = ask_reason or f"Confirm indirect shell execution: {prog}"
+        elif prog in {"nh", "nixos-rebuild", "rclone"}:
+            ask_reason = ask_reason or f"Confirm system/sync command: {prog}"
         elif prog == "git":
             if pos[:1] == ["push"]:
                 ask_reason = ask_reason or "Confirm git push"
@@ -226,6 +372,12 @@ def check_command(cmdline):
         elif prog == "uv":
             if pos[:1] in (["sync"], ["add"], ["run"]):
                 ask_reason = ask_reason or f"Confirm uv {pos[0]}"
+        elif prog == "nix" and (
+            pos[:1] in (["build"], ["run"], ["develop"], ["shell"])
+            or pos[:2] in (["flake", "check"], ["flake", "update"], ["flake", "lock"])
+        ):
+            subcmd = " ".join(pos[:2]) if pos[:1] == ["flake"] else pos[0]
+            ask_reason = ask_reason or f"Confirm mutating/build nix {subcmd}"
         elif prog == "nix" and (
             pos[:1] == ["eval"]
             or pos[:2]

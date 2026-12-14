@@ -1,22 +1,28 @@
 # Umbriel Live Configuration (~/.config/umbriel/config.toml)
 # Validate syntax after switching: umbriel config validate
 
+# Includes
 [include.optional]
 files = ["noctalia.toml"]
 
-# ==============================================================================
-# General & Autostart
-# ==============================================================================
+# General
 [general]
 mod_key = "Super"
 xwayland = true
 nvidia_sync_workaround = true
-# Noctalia starts via systemd user unit (programs.noctalia.systemd.enable)
-# and fcitx5 starts via XDG autostart (wayland-session.nix).
 autostart = []
-# ==============================================================================
-# Input (Keyboard, Touchpad, Mouse)
-# ==============================================================================
+
+# Lid events
+[events]
+lid_close = "sh -c 'noctalia msg session lock; umbriel msg dpms-off eDP-1'"
+lid_open = "umbriel msg dpms-on eDP-1"
+
+# Overview
+[animation.dim_unfocused]
+enabled = true
+dim = 0.1
+
+# Inputs
 [input.keyboard]
 layout = "us"
 options = "caps:escape"
@@ -35,17 +41,15 @@ natural_scroll = false
 accel_profile = "flat"
 sensitivity = 0.0
 
-# ==============================================================================
 # Layout & Appearance
-# ==============================================================================
 [layout]
 mode = "scrolling"
 gap = 8
-extent_presets = [0.5, 0.7, 1.0]
+extent_presets = [0.25, 0.5, 0.75, 1.0]
 
 [appearance]
 prefer_no_csd = true
-border_width = 2
+border_width = 3
 outer_border_width = 0
 corner_radius = 10
 opaque_fullscreen = true
@@ -60,15 +64,11 @@ radius = 6
 [animation.layers]
 enabled = false
 
-# ==============================================================================
 # Outputs
-# ==============================================================================
 [output.eDP-1]
 cyclic_workspaces = true
 
-# ==============================================================================
 # Window Rules
-# ==============================================================================
 [[window_rule]]
 match.app_id = '^dev\.elio\.cheatsheet$'
 default_floating = true
@@ -120,19 +120,15 @@ default_floating = true
 match.title = '^(Picture-in-Picture|Open File.*|Save File.*)$'
 default_floating = true
 
-# ==============================================================================
 # Layer Rules (Noctalia Blur)
-# ==============================================================================
 [[layer_rule]]
-match.namespace = '^noctalia-(bar-[^"]+|notification|dock|panel|attached-panel|osd)$'
+match.namespace = '^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd)$'
 blur = true
 blur_ignore_alpha = 0.6
 blur_optimized = true
 
-# ==============================================================================
 # Keybindings
 # Note: Mod+Left-drag (move) and Mod+Right-drag (resize) are built-in.
-# ==============================================================================
 [keybinds]
 # Core Apps & Custom Tools
 "Mod+Slash" = "spawn ghostty --class=dev.elio.cheatsheet -e keys"       # Keybindings CheatSheet
@@ -183,13 +179,13 @@ blur_optimized = true
 "Mod+Shift+F" = "window-toggle-fullscreen"                                        # Fullscreen window
 "Mod+O" = "overview-toggle"                                                       # Toggle workspace overview
 "Mod+Alt+Space" = "workspace-set-layout toggle scrolling dwindle master stacking" # Cycle layout (scrolling/dwindle/master/stacking)
-"Mod+R" = "window-cycle-primary-extent"                                           # Cycle column width preset (0.5/0.8/1.0)
+"Mod+R" = "window-cycle-primary-extent"                                           # Cycle column width preset (0.25/0.5/0.75/1.0)
 "Mod+BracketLeft" = "window-consume-or-expel-left"                                # Stack/expel window left
 "Mod+BracketRight" = "window-consume-or-expel-right"                              # Stack/expel window right
 "Mod+N" = "window-minimize"                                                       # Minimize floating window
 "Mod+Shift+N" = "window-restore-minimized"                                        # Restore minimized window
-"Mod+Minus" = "window-modify-primary-extent -0.05"                                # Shrink column/master width
-"Mod+Equal" = "window-modify-primary-extent +0.05"                                # Grow column/master width
+"Mod+Minus" = "window-modify-primary-extent -0.1"                                 # Shrink column/master width
+"Mod+Equal" = "window-modify-primary-extent +0.1"                                 # Grow column/master width
 
 # Focus
 "Mod+H" = "window-focus-previous"         # Cycle focus backward (loop)

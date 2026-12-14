@@ -34,9 +34,9 @@ _: {
               gitcommit
               gitignore
               json
-              kdl
               lua
               luadoc
+              luau
               markdown
               markdown_inline
               nix
