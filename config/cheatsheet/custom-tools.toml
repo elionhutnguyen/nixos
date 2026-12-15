@@ -27,7 +27,7 @@ cat = "Custom"
 cmd = "gpu-status [igpu|dgpu]"
 desc = "Read AMD iGPU busy % (with pp_dpm_sclk fallback) or NVIDIA dGPU state without waking RTD3 D3cold"
 example = "gpu-status dgpu"
-tip = "Defined in aspects/nvidia-prime.nix. Powers the local Noctalia Luau plugin ('elio/laptop' in config/noctalia/plugins/: iGPU/dGPU/Layout); prints '0%' via sysfs when suspended and queries nvidia-smi only when already active."
+tip = "Defined in aspects/nvidia-prime.nix with PCI sysfs fast-paths (0000:05:00.0 / 0000:01:00.0). Powers the local Noctalia Luau plugin ('elio/laptop' in config/noctalia/plugins/: iGPU/dGPU/Layout); prints '0%' via sysfs when suspended and queries nvidia-smi only when already active."
 
 [[entry]]
 cat = "Custom"
@@ -41,7 +41,14 @@ cat = "Custom"
 cmd = "keys"
 desc = "Launch interactive fzf cheatsheet across TOML catalogs and live configs"
 example = "keys"
-tip = "Defined in aspects/cli-tools.nix (also bound to Mod+/ and Zsh alias 'cs'). Enter copies cmd; Ctrl+Y copies example."
+tip = "Defined in aspects/cli-tools.nix with mtime-based TSV caching (~/.cache/keys/entries.tsv) and launched via footclient on Mod+/. Enter copies cmd; Ctrl+Y copies example."
+
+[[entry]]
+cat = "Custom"
+cmd = "repo-check [repo-dir]"
+desc = "Run all non-mutating static repo checks (nixfmt, statix, deadnix, ruff, shellcheck, stylua, umbriel)"
+example = "repo-check"
+tip = "Defined in aspects/cli-tools.nix. Runs every linter/validator in one pass without modifying files."
 
 [[entry]]
 cat = "Custom"
@@ -55,7 +62,7 @@ cat = "Custom"
 cmd = "ai check edit [target]"
 desc = "Edit staged/clipboard draft in Neovim, then pick target (fast/deep/pplx/gpt/ds) via fzf"
 example = "ai check edit"
-tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix; also bound to Mod+Alt+E). Saving (:wq) sends and clears stage.md; :cq or empty buffer aborts safely."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix; bound to Mod+Alt+E via footclient). Saving (:wq) sends and clears stage.md; :cq or empty buffer aborts safely."
 
 [[entry]]
 cat = "Custom"
@@ -69,28 +76,28 @@ cat = "Custom"
 cmd = "ai check fast [-e] [-c] [path...]"
 desc = "Copy strict peer-reviewer audit prompt and open Claude Web"
 example = "ai check fast -e"
-tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix; Mod+Alt+1 runs with -e). Checks final draft for secrets before copying and opening https://claude.ai/new."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix; also selectable in Mod+Alt+E). Checks final draft for secrets before copying and opening https://claude.ai/new."
 
 [[entry]]
 cat = "Custom"
 cmd = "ai check deep [-e] [-c] [path...]"
 desc = "Audit draft via sandboxed agy Claude Opus (medium) in an isolated dir (fallback: Claude Web)"
 example = "ai check deep -e"
-tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix; Mod+Alt+2 runs with -e). Runs agy --sandbox; bare 'ai check' uses the same default."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix; also selectable in Mod+Alt+E). Runs agy --sandbox; bare 'ai check' uses the same default."
 
 [[entry]]
 cat = "Custom"
 cmd = "ai check send [claude|gpt|ds|pplx] [-e] [-c] [path...]"
 desc = "Copy strict peer-reviewer audit prompt and open target web chat (default: claude)"
 example = "ai check send pplx -e"
-tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix; Mod+Alt+3 runs pplx -e). Supports claude (default), gpt/chatgpt, ds/deepseek, pplx/perplexity."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix; also selectable in Mod+Alt+E). Supports claude (default), gpt/chatgpt, ds/deepseek, pplx/perplexity."
 
 [[entry]]
 cat = "Custom"
 cmd = "ai check back [-e]"
 desc = "Wrap external web reviewer reply from clipboard into a reconciliation prompt"
 example = "ai check back"
-tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix; also bound to Mod+Alt+4). Pass '-e' to edit reply before wrapping."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix; also bound to Mod+Alt+R). Pass '-e' to edit reply before wrapping."
 
 [[entry]]
 cat = "Custom"
@@ -104,7 +111,7 @@ cat = "Custom"
 cmd = "gcm [-y]"
 desc = "Generate a Conventional Commit message via sandboxed agy, preview it, and commit after [Y/e/n] confirmation"
 example = "git add -A && gcm"
-tip = "Defined in aspects/vcs.nix (also bound to Ctrl+G inside LazyGit). Runs agy --sandbox, strips accidental code fences, and prompts [Y/e/n]; pass '-y' to commit directly or set GCM_MODEL=..."
+tip = "Defined in aspects/vcs.nix (also bound to Ctrl+G inside LazyGit). Runs agy --sandbox, strips accidental code fences, and prompts [Y/e/n]; pass '-y' to commit directly or set GCM_MODEL in ~/.config/ai/env."
 
 [[entry]]
 cat = "Custom"

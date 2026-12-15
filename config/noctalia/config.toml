@@ -29,7 +29,10 @@ enable_builtin_templates = true
 builtin_ids = ["umbriel", "gtk3", "gtk4"]
 
 [location]
-auto_locate = true
+auto_locate = false
+address = ""
+latitude = 25.05
+longitude = 121.38
 custom_schedule = true
 sunrise = "07:00"
 sunset = "20:00"
@@ -58,7 +61,7 @@ pause_on_fullscreen = true
 
 [lockscreen]
 enabled = true
-blurred_desktop = true
+blurred_desktop = false
 blur_intensity = 0.55
 tint_intensity = 0.3
 dnd = true
@@ -94,16 +97,10 @@ end = ["privacy", "tray", "group:hw", "group:quick", "group:system"]
 
 [[bar.default.capsule_group]]
 id = "hw"
-members = [
-  "cpu",
-  "ram",
-  "elio/laptop:igpu",
-  "elio/laptop:dgpu",
-]
+members = ["cpu", "cpu_temp", "ram", "elio/laptop:igpu", "elio/laptop:dgpu"]
 padding = 6
 widget_spacing = 8
-accordion = true
-accordion_direction = "start"
+accordion = false
 
 [[bar.default.capsule_group]]
 id = "quick"
@@ -120,19 +117,28 @@ widget_spacing = 8
 [widget.cpu]
 type = "sysmon"
 stat = "cpu_usage"
+visualization = "none"
 
 [widget.cpu.actions]
-left = "exec wezterm start --always-new-process -- btop"
+left = "exec footclient --app-id=dev.elio.sysmon -- btop"
+[widget.cpu_temp]
+type = "sysmon"
+stat = "cpu_temp"
+visualization = "none"
+show_glyph = false
 
+[widget.cpu_temp.actions]
+left = "exec footclient --app-id=dev.elio.sysmon -- btop"
 [widget.ram]
 type = "sysmon"
 stat = "ram_pct"
+visualization = "none"
 
 [widget.ram.actions]
-left = "exec wezterm start --always-new-process -- btop"
+left = "exec footclient --app-id=dev.elio.sysmon -- btop"
 
 [widget.weather]
-peek = true
+peek = false
 show_condition = false
 show_temperature = true
 
@@ -170,3 +176,13 @@ timeout = 180.0
 enabled = true
 action = "screen_off"
 timeout = 600.0
+
+[notification]
+max_visible = 4
+filter_order = ["wezterm"]
+
+[notification.filter.wezterm]
+enabled = true
+match = "WezTerm"
+allow_permanent = false
+override_duration = 5000

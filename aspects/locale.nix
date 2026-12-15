@@ -11,11 +11,6 @@ in
       {
         time.timeZone = "Asia/Taipei";
 
-        location.provider = "geoclue2";
-        services.geoclue2 = {
-          enable = true;
-          enableDemoAgent = true;
-        };
         environment.systemPackages = [ pkgs.tzupdate ];
 
         i18n = {

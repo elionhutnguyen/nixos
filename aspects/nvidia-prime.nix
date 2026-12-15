@@ -18,7 +18,18 @@ _: {
 
           find_gpu_dir() {
             local target_vendor="$1"
-            local d cls vendor
+            local fast_path="" d cls vendor
+            case "$target_vendor" in
+              0x1002) fast_path="/sys/bus/pci/devices/0000:05:00.0" ;;
+              0x10de) fast_path="/sys/bus/pci/devices/0000:01:00.0" ;;
+            esac
+            if [[ -n "$fast_path" && -r "$fast_path/vendor" && -r "$fast_path/class" ]]; then
+              cls=$(<"$fast_path/class")
+              if [[ "$cls" == 0x03* && $(<"$fast_path/vendor") == "$target_vendor" ]]; then
+                printf '%s\n' "$fast_path"
+                return 0
+              fi
+            fi
             for d in /sys/bus/pci/devices/*; do
               [[ -r "$d/vendor" && -r "$d/class" ]] || continue
               cls=$(<"$d/class")

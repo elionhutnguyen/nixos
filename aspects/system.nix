@@ -42,13 +42,16 @@ _: {
           };
         };
         firewall = {
-          allowedUDPPorts = [
-            53 # DNS for NetworkManager Wi-Fi hotspot (dnsmasq)
-            67 # DHCP for NetworkManager Wi-Fi hotspot (dnsmasq)
-          ];
-          allowedTCPPorts = [
-            53 # TCP DNS fallback for hotspot clients
-          ];
+          extraCommands = ''
+            iptables -A nixos-fw -s 10.42.0.0/24 -p udp --dport 53 -j nixos-fw-accept
+            iptables -A nixos-fw -s 10.42.0.0/24 -p udp --dport 67 -j nixos-fw-accept
+            iptables -A nixos-fw -s 10.42.0.0/24 -p tcp --dport 53 -j nixos-fw-accept
+          '';
+          extraStopCommands = ''
+            iptables -D nixos-fw -s 10.42.0.0/24 -p udp --dport 53 -j nixos-fw-accept 2>/dev/null || true
+            iptables -D nixos-fw -s 10.42.0.0/24 -p udp --dport 67 -j nixos-fw-accept 2>/dev/null || true
+            iptables -D nixos-fw -s 10.42.0.0/24 -p tcp --dport 53 -j nixos-fw-accept 2>/dev/null || true
+          '';
         };
       };
 
@@ -111,7 +114,7 @@ _: {
           freeSwapThreshold = 50;
           extraArgs = [
             "--avoid"
-            "(^|/)(umbriel|noctalia|wezterm|sshd)$"
+            "(^|/)(umbriel|noctalia|wezterm|foot|nvim)$"
             "--prefer"
             "(^|/)(brave|firefox|cc1plus|rustc|nix)$"
           ];

@@ -27,5 +27,5 @@ function update()
 end
 
 function onClick()
-	noctalia.runAsync({ "wezterm", "start", "--always-new-process", "--", "nvtop" }, function() end)
+	noctalia.runAsync({ "footclient", "--app-id=dev.elio.sysmon", "--", "nvtop" }, function() end)
 end

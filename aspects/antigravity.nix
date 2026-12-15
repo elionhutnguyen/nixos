@@ -47,13 +47,21 @@ _: {
 
       postFormatScript = pkgs.writeShellScript "agy-post-format" ''
         payload=$(cat)
-        err=$(printf '%s' "$payload" | ${jq} -r '.error // empty' 2>/dev/null || true)
+        {
+          IFS= read -r err || true
+          IFS= read -r cwd || true
+          IFS= read -r path || true
+        } < <(
+          printf '%s' "$payload" | ${jq} -r '
+            (if .error then "1" else "" end),
+            (.cwd // .workspacePaths[0] // ""),
+            (.toolCall.args.Path // .toolCall.args.path // "")
+          ' 2>/dev/null || true
+        )
         if [ -n "$err" ]; then
           printf '{}\n'
           exit 0
         fi
-        cwd=$(printf '%s' "$payload" | ${jq} -r '.cwd // .workspacePaths[0] // empty' 2>/dev/null || true)
-        path=$(printf '%s' "$payload" | ${jq} -r '.toolCall.args.Path // .toolCall.args.path // empty' 2>/dev/null || true)
         if [ -n "$path" ] && [ "''${path#/}" = "$path" ] && [ -n "$cwd" ]; then
           path="$cwd/$path"
         fi
@@ -72,6 +80,7 @@ _: {
       ai = pkgs.writeShellApplication {
         name = "ai";
         runtimeInputs = with pkgs; [
+          bash
           repomix
           fd
           fzf
@@ -87,6 +96,7 @@ _: {
         ];
         runtimeEnv = {
           AISYS_SCRIPT = "${../scripts/aisys.py}";
+          SECRET_SCAN_SCRIPT = "${../scripts/secret-scan.sh}";
         };
         text = builtins.readFile ../scripts/ai.sh;
       };
@@ -162,6 +172,16 @@ _: {
             "command(ruff)"
             "command(basedpyright)"
             "command(tokei)"
+            "command(umbriel config validate)"
+            "command(repo-check)"
+            "command(git status)"
+            "command(git diff)"
+            "command(git log)"
+            "command(git show)"
+            "command(git branch)"
+            "command(git rev-parse)"
+            "command(fd)"
+            "command(rg)"
           ];
 
           # Terminal sandbox requires absolute paths for global read_file/write_file deny rules
@@ -209,7 +229,7 @@ _: {
           enableTerminalSandbox = true;
           toolPermission = "proceed-in-sandbox";
           allowNonWorkspaceAccess = false;
-          altScreenMode = "always";
+          altScreenMode = "never";
           artifactReviewPolicy = "always-proceed";
           showTips = false;
           showFeedbackSurvey = false;

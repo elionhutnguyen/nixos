@@ -2,18 +2,28 @@ local wezterm = require("wezterm")
 local act = wezterm.action
 local config = wezterm.config_builder()
 
-local function scheme_for_appearance(appearance)
+local function appearance_settings(appearance)
 	if appearance and appearance:find("Dark") then
-		return "Catppuccin Mocha"
+		return "Catppuccin Mocha", 0.78
 	end
-	return "Catppuccin Latte"
+	return "Catppuccin Latte", 0.92
+end
+
+-- Make Catppuccin Latte's ANSI color 8 (zsh-autosuggestions) readable
+local latte = wezterm.color.get_builtin_schemes()["Catppuccin Latte"]
+if latte and latte.brights then
+	latte.brights[1] = "#6c6f85"
+	config.color_schemes = {
+		["Catppuccin Latte"] = latte,
+	}
 end
 
 wezterm.on("window-config-reloaded", function(window, _pane)
 	local overrides = window:get_config_overrides() or {}
-	local target = scheme_for_appearance(window:get_appearance())
-	if overrides.color_scheme ~= target then
-		overrides.color_scheme = target
+	local scheme, opacity = appearance_settings(window:get_appearance())
+	if overrides.color_scheme ~= scheme or overrides.window_background_opacity ~= opacity then
+		overrides.color_scheme = scheme
+		overrides.window_background_opacity = opacity
 		window:set_config_overrides(overrides)
 	end
 end)
@@ -39,11 +49,8 @@ wezterm.on("edit-scrollback-in-nvim", function(_window, pane)
 	file:close()
 
 	wezterm.background_child_process({
-		"wezterm",
-		"start",
-		"--always-new-process",
-		"--class",
-		"dev.elio.scrollback",
+		"footclient",
+		"--app-id=dev.elio.scrollback",
 		"--",
 		"sh",
 		"-c",
@@ -62,15 +69,17 @@ config.adjust_window_size_when_changing_font_size = false
 config.hide_tab_bar_if_only_one_tab = true
 config.check_for_updates = false
 config.window_close_confirmation = "NeverPrompt"
+config.notification_handling = "SuppressFromFocusedTab"
 config.scrollback_lines = 20000
 config.enable_kitty_graphics = true
 
 -- Appearance & automatic Light/Dark Catppuccin theme
+local initial_scheme, initial_opacity = appearance_settings(wezterm.gui and wezterm.gui.get_appearance() or "Dark")
 config.font = wezterm.font("JetBrainsMono Nerd Font")
 config.font_size = 12.0
-config.window_background_opacity = 0.75
+config.window_background_opacity = initial_opacity
 config.window_padding = { left = 10, right = 10, top = 8, bottom = 8 }
-config.color_scheme = scheme_for_appearance(wezterm.gui and wezterm.gui.get_appearance() or "Dark")
+config.color_scheme = initial_scheme
 
 config.quick_select_patterns = {
 	-- Nix store paths
@@ -88,35 +97,11 @@ config.quick_select_patterns = {
 }
 
 config.keys = {
-	-- Copy mode, QuickSelect, Search, Scrollback in Neovim
+	-- Custom additions (built-in defaults remain active; Umbriel handles tiling)
 	{ key = "[", mods = "ALT", action = act.ActivateCopyMode },
-	{ key = "X", mods = "CTRL|SHIFT", action = act.ActivateCopyMode },
-	{ key = "Space", mods = "CTRL|SHIFT", action = act.QuickSelect },
-	{ key = "F", mods = "CTRL|SHIFT", action = act.Search({ CaseInSensitiveString = "" }) },
 	{ key = "E", mods = "CTRL|SHIFT", action = act.EmitEvent("edit-scrollback-in-nvim") },
 	{ key = "UpArrow", mods = "CTRL|SHIFT", action = act.ScrollToPrompt(-1) },
 	{ key = "DownArrow", mods = "CTRL|SHIFT", action = act.ScrollToPrompt(1) },
-	{ key = "P", mods = "CTRL|SHIFT", action = act.ActivateCommandPalette },
-
-	-- Clipboard & Font size
-	{ key = "C", mods = "CTRL|SHIFT", action = act.CopyTo("Clipboard") },
-	{ key = "V", mods = "CTRL|SHIFT", action = act.PasteFrom("Clipboard") },
-	{ key = "=", mods = "CTRL", action = act.IncreaseFontSize },
-	{ key = "-", mods = "CTRL", action = act.DecreaseFontSize },
-	{ key = "0", mods = "CTRL", action = act.ResetFontSize },
-
-	-- Tabs & Splits
-	{ key = "T", mods = "CTRL|SHIFT", action = act.SpawnTab("CurrentPaneDomain") },
-	{ key = "W", mods = "CTRL|SHIFT", action = act.CloseCurrentTab({ confirm = false }) },
-	{ key = "Tab", mods = "CTRL", action = act.ActivateTabRelative(1) },
-	{ key = "Tab", mods = "CTRL|SHIFT", action = act.ActivateTabRelative(-1) },
-	{ key = "|", mods = "CTRL|SHIFT", action = act.SplitHorizontal({ domain = "CurrentPaneDomain" }) },
-	{ key = "S", mods = "CTRL|SHIFT", action = act.SplitVertical({ domain = "CurrentPaneDomain" }) },
-	{ key = "H", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Left") },
-	{ key = "J", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Down") },
-	{ key = "K", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Up") },
-	{ key = "L", mods = "CTRL|SHIFT", action = act.ActivatePaneDirection("Right") },
-	{ key = "Z", mods = "CTRL|SHIFT", action = act.TogglePaneZoomState },
 }
 
 return config

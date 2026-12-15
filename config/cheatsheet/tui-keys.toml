@@ -367,13 +367,6 @@ tip = "Powered by fd (.gitignore-aware, hidden dirs) with live ls previews; jump
 
 [[entry]]
 cat = "Zsh"
-cmd = "Ctrl+X Ctrl+X"
-desc = "Fix the currently typed command inline via pay-respects without running it"
-example = "git stats <Ctrl+X then Ctrl+X>"
-tip = "Fixes the currently typed command inline without executing it (whereas 'f' fixes the last failed command)."
-
-[[entry]]
-cat = "Zsh"
 cmd = "Tab then < / >"
 desc = "Switch between completion groups inside fzf-tab menu"
 example = "git <Tab> then >"
@@ -384,7 +377,7 @@ cat = "Zsh"
 cmd = "Esc / i (Vi-mode)"
 desc = "Switch Zsh between Insert (beam cursor) and Normal (block cursor) Vi modes"
 example = "Esc then b w c i \""
-tip = "Native Zsh viins keymap with KEYTIMEOUT=1; no zsh-vi-mode plugin overhead."
+tip = "Native Zsh viins keymap with KEYTIMEOUT=10; no zsh-vi-mode plugin overhead."
 
 [[entry]]
 cat = "Zsh"
@@ -437,7 +430,7 @@ cat = "WezTerm"
 cmd = "Ctrl+Shift+E"
 desc = "Open full WezTerm scrollback buffer in a floating Neovim window"
 example = "Ctrl+Shift+E"
-tip = "Custom edit-scrollback-in-nvim event writes a private temp file and cleans it up on Neovim exit."
+tip = "Custom edit-scrollback-in-nvim event writes a private temp file, opens it in floating footclient + Neovim, and cleans up on exit."
 
 [[entry]]
 cat = "WezTerm"
@@ -459,13 +452,6 @@ cmd = "Ctrl+Shift+T / W / Ctrl+Tab"
 desc = "New tab (T), close tab (W), or cycle tabs (Ctrl+Tab / Ctrl+Shift+Tab)"
 example = "Ctrl+Shift+T"
 tip = "Tab bar auto-hides when only one tab is open."
-
-[[entry]]
-cat = "WezTerm"
-cmd = "Ctrl+Shift+| / S / H,J,K,L / Z"
-desc = "Split right (|), split down (S), focus panes (H/J/K/L), or zoom pane (Z)"
-example = "Ctrl+Shift+| then Ctrl+Shift+Z"
-tip = "For terminal-native splits inside a single WezTerm window; use Umbriel Mod+T for compositor tabs."
 
 # ==============================================================================
 # fcitx5

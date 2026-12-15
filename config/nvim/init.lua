@@ -101,6 +101,13 @@ if ok_cp then
 			transparent = false,
 			solid = false,
 		},
+		custom_highlights = function(colors)
+			return {
+				LineNr = { fg = colors.overlay2 },
+				CursorLineNr = { fg = colors.text, style = { "bold" } },
+				Comment = { fg = colors.subtext0, style = { "italic" } },
+			}
+		end,
 	})
 end
 vim.cmd.colorscheme("catppuccin")
@@ -228,7 +235,6 @@ require("conform").setup({
 		python = { "ruff_organize_imports", "ruff_format" },
 		sh = { "shfmt" },
 		bash = { "shfmt" },
-		zsh = { "shfmt" },
 	},
 })
 map({ "n", "v" }, "<leader>cf", function()

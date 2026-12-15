@@ -89,11 +89,21 @@
 
             autosuggestion = {
               enable = true;
-              strategy = [
-                "history"
-                "completion"
-              ];
+              strategy = [ "history" ];
             };
+
+            completionInit = ''
+              autoload -Uz compinit
+              () {
+                local zcompdump="''${ZDOTDIR:-$HOME}/.zcompdump"
+                local -a fresh=($zcompdump(Nmh-24))
+                if (( $#fresh )); then
+                  compinit -C -d "$zcompdump"
+                else
+                  compinit -d "$zcompdump"
+                fi
+              }
+            '';
 
             fastSyntaxHighlighting.enable = true;
 
@@ -126,7 +136,7 @@
               '')
 
               (lib.mkOrder 1000 ''
-                export KEYTIMEOUT=1
+                export KEYTIMEOUT=10
 
                 # Native Zsh Vi text objects & surround (no zsh-vi-mode plugin)
                 autoload -Uz select-bracketed select-quoted surround
@@ -271,11 +281,6 @@
                   rsync "''${rsync_opts[@]}" "''${patch_dir%/}/" "''${game_dir%/}/"
                 }
               '')
-
-              (lib.mkOrder 1100 ''
-                # Overrides Carapace's completion group formatting
-                zstyle ':completion:*' format '[%d]'
-              '')
             ];
           };
 
@@ -286,23 +291,9 @@
 
           nix-index-database.comma.enable = true;
 
-          carapace = {
-            enable = true;
-            enableZshIntegration = true;
-          };
-
           tealdeer = {
             enable = true;
             settings.updates.auto_update = true;
-          };
-
-          pay-respects = {
-            enable = true;
-            enableZshIntegration = true;
-            options = [
-              "--alias"
-              "--nocnf"
-            ];
           };
 
           fzf = {

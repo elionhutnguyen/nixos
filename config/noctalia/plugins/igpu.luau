@@ -21,11 +21,11 @@ local function refresh()
 end
 
 function update()
-	noctalia.setUpdateInterval(3000)
+	noctalia.setUpdateInterval(5000)
 	barWidget.setGlyph("brand-amd")
 	refresh()
 end
 
 function onClick()
-	noctalia.runAsync({ "wezterm", "start", "--always-new-process", "--", "nvtop" }, function() end)
+	noctalia.runAsync({ "footclient", "--app-id=dev.elio.sysmon", "--", "nvtop" }, function() end)
 end
