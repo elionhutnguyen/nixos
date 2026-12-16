@@ -46,7 +46,7 @@ sensitivity = 0.0
 # Layout & Appearance
 [layout]
 mode = "scrolling"
-gap = 4
+gap = 2
 extent_presets = [0.333, 0.5, 0.667]
 
 [layout.tabs]

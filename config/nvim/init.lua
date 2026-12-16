@@ -271,6 +271,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
 local capabilities = require("blink.cmp").get_lsp_capabilities()
 
 local nixos_flake = string.format('(builtins.getFlake "%s")', vim.fn.expand("~/workspace/nixos"))
+local host = vim.uv.os_gethostname()
 
 local servers = {
 	nixd = {
@@ -285,11 +286,13 @@ local servers = {
 				},
 				options = {
 					nixos = {
-						expr = nixos_flake .. '.nixosConfigurations."elio-laptop".options',
+						expr = nixos_flake .. '.nixosConfigurations."' .. host .. '".options',
 					},
 					["home-manager"] = {
 						expr = nixos_flake
-							.. '.nixosConfigurations."elio-laptop".options.home-manager.users.type.getSubOptions []',
+							.. '.nixosConfigurations."'
+							.. host
+							.. '".options.home-manager.users.type.getSubOptions []',
 					},
 				},
 			},

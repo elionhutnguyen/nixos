@@ -1,19 +1,19 @@
 # aspects/storage.nix
 # Horizontal Aspect: Cross-class removable media mounting & virtual filesystems
-_: {
+{ inputs, ... }:
+{
   den.aspects.storage = {
     nixos =
       { config, lib, ... }:
       {
+        imports = [ inputs.blip.nixosModules.default ];
+
         services = {
           udisks2.enable = true;
           gvfs.enable = true;
         };
 
-        programs.localsend = {
-          enable = true;
-          openFirewall = true;
-        };
+        programs.blip.enable = true;
 
         systemd.tmpfiles.rules = lib.mkIf (config.fileSystems ? "/home/data") [
           "d /home/data 0775 root users -"

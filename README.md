@@ -1,6 +1,6 @@
 # Elio's NixOS Configuration (`~/workspace/nixos`)
 
-A declarative, reproducible NixOS configuration built on **Nix Flakes**, **Den** (aspect-oriented composition), **`import-tree`** (automatic file discovery), and **Home Manager**, tailored for an ASUS AMD + NVIDIA hybrid laptop (`elio-laptop`) running **Umbriel** + **Noctalia v5**.
+A declarative, reproducible NixOS configuration built on **Nix Flakes**, **Den** (aspect-oriented composition), **`import-tree`** (automatic file discovery), and **Home Manager**, structured for multi-host reuse (currently targeting the ASUS TUF AMD + NVIDIA hybrid laptop `tuf`) running **Umbriel** + **Noctalia v5**.
 
 ---
 
@@ -10,13 +10,13 @@ If you are new to NixOS, you only need four concepts to navigate everything here
 
 1. **Declarative System (`flake.nix` + `flake.lock`):**
    - Instead of running `apt install` and losing track of tweaks, your entire OS, desktop, apps, and terminal settings are described in `.nix` text files.
-   - `flake.lock` pins exact versions of `nixpkgs` (`nixos-unstable`), `home-manager`, `nix-index-database`, `den`, `flake-parts`, and `import-tree` so rebuilds behave predictably.
+   - `flake.lock` pins exact versions of `nixpkgs` (`nixos-unstable`), `home-manager`, `nix-index-database`, `den`, `flake-parts`, `import-tree`, and `blip` so rebuilds behave predictably.
 2. **Automatic File Loading (`import-tree`):**
    - `flake.nix` automatically imports every `.nix` file inside `aspects/`, `hosts/`, and `users/`.
-   - Files starting with `_` (like `hosts/elio-laptop/_hardware-configuration.nix`) are skipped by `import-tree` and imported manually where needed.
+   - Files starting with `_` (like `hosts/tuf/_hardware-configuration.nix`) are skipped by `import-tree` and imported manually where needed.
 3. **Feature-Based Aspects (`den`):**
    - Each file in `aspects/` groups **one topic** (for example `desktop.nix`, `media.nix`, `zsh.nix`) in a single place—combining system-level NixOS rules (`nixos = ...`), user account rules (`user = ...`), and personal app configs (`homeManager = ...`).
-   - `hosts/elio-laptop/default.nix` selects machine-wide aspects (13 host aspects); `users/elio.nix` selects personal workspace aspects (9 user aspects).
+   - `hosts/tuf/default.nix` selects machine-wide aspects (13 host aspects) and host-specific hardware quirks; `users/elio.nix` selects personal workspace aspects (9 user aspects).
 4. **Live-Reloaded Configs (`mkOutOfStoreSymlink`) vs. Rebuilt Configs:**
    - **No rebuild needed (instant/app-reload):** `config/umbriel/config.toml`, `config/noctalia/config.toml`, `config/noctalia/plugins/` (loaded directly via `[[plugins.source]]`), `config/wezterm/wezterm.lua`, `config/nvim/init.lua`, `config/cheatsheet/*.toml`, and `config/gemini/GEMINI.md` are symlinked straight into `~/.config/` and `~/.gemini/` (or read directly from the repo by Noctalia). Edit and save them directly.
    - **Rebuild needed (`nh os switch`):** Any change inside `flake.nix`, `aspects/`, `hosts/`, `users/`, or `scripts/`.
@@ -27,13 +27,13 @@ If you are new to NixOS, you only need four concepts to navigate everything here
 
 ```text
 nixos/
-├── flake.nix                         # Entry point: 6 flake inputs + auto-import of aspects/, hosts/, users/
+├── flake.nix                         # Entry point: 7 flake inputs + auto-import of aspects/, hosts/, users/
 ├── flake.lock                        # Pinned commits for reproducible builds
 ├── README.md                         # This guide
 ├── GEMINI.md                         # Project-level AI rules for ~/workspace/nixos
 ├── hosts/
-│   └── elio-laptop/
-│       ├── default.nix               # Host entity: ASUS module, GPU PCI IDs, user `elio`, 13 host aspects
+│   └── tuf/
+│       ├── default.nix               # Host entity: ASUS TUF module/Wi-Fi/battery quirks, GPU PCI IDs, user `elio`, 13 host aspects
 │       └── _hardware-configuration.nix # Auto-generated disk UUIDs (/, /boot, /home/data, swap) & AMD microcode
 ├── users/
 │   └── elio.nix                      # User entity: Git identity (`elionhutnguyen`) + 9 user aspects
@@ -60,10 +60,10 @@ nixos/
     ├── system.nix                    # Kernel, systemd-boot (10 gens), sysctl hardening, zram (50% zstd), tmpfs /tmp, NetworkManager, 10.42.0.0/24 hotspot firewall, Bluetooth, DNS, earlyoom, fstrim, fwupd, journald caps & ananicy-cpp
     ├── nix-daemon.nix                # Unfree packages, flakes, nixpkgs registry, nix-ld, nh helper, weekly GC & min/max-free GC guardrails
     ├── nvidia-prime.nix              # NVIDIA open driver, PRIME offload, VA-API, RTD3 power management & `gpu-status`
-    ├── power-management.nix          # Power profiles, UPower, lid-switch suspend & 80% battery charge limit
-    ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), LocalSend LAN sharing, rclone, and /home/data permissions
+    ├── power-management.nix          # Power profiles, UPower & lid-switch logind policy (host-specific battery threshold lives in `hosts/tuf/default.nix`)
+    ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), Blip file sharing, rclone, and /home/data permissions
     ├── locale.nix                    # Asia/Taipei timezone, `tzupdate`, en_GB/ja_JP/zh_TW locales & fcitx5 (VN/CN)
-    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell, Noctalia Greeter (`passwordlessSyncUsers`), dconf, keyring, WezTerm & `foot --server` (transient popups)
+    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell, Noctalia Greeter (`passwordlessSyncUsers`), `ddcutil`/`i2c` monitor brightness, dconf, keyring, WezTerm & `foot --server` (transient popups)
     ├── waydroid.nix                  # Waydroid Android container (waydroid-nftables) for mobile apps such as LINE
     ├── theming.nix                   # Fonts (Inter, JetBrainsMono Nerd Font + Noto/CJK), adw-gtk3/MoreWaita GTK & Bibata-Modern-Classic cursor
     ├── media.nix                     # PipeWire audio, rtkit, mpv (Wayland + uosc + sponsorblock), wiremix, playerctl/playerctld & ffmpeg
@@ -71,7 +71,7 @@ nixos/
     ├── zsh.nix                       # Zsh (native Vi-mode + text objects/surround, 24h compinit cache), minimal plugin-free tmux, atuin (`Ctrl+R`), fzf-tab, nix-index/comma, tealdeer, zoxide, starship, `tm`/`ns`/`lg`/`cs`/`dl`/`gpatch`
     ├── cli-tools.nix                 # ripgrep, fd, btop, glow, yazi (media previews + `c a`/`c A` `ai pack` + `c c` `ai check add` + Noctalia annotate), cached `keys`, `repo-check`, `repomix`, `xh`, `tokei`, rsync, aria2, trash-cli, nix-search-tv, formatters/linters & HW diagnostics
     ├── neovim.nix                    # Neovim (`vi`/`vim`/`vimdiff` aliases), 21 Treesitter grammars, render-markdown.nvim & Nix/Lua/Bash/Markdown/TOML/YAML/JSON LSPs
-    ├── vcs.nix                       # Git (SSH commit signing, delta diffs, zdiff3), SSH agent, GitHub CLI (`gh`), `lazygit` (`delta` + `Ctrl+G` `gcm`) & standalone `gcm`
+    ├── vcs.nix                       # Git (SSH commit signing, delta diffs, zdiff3), SSH agent, GitHub CLI (`gh`), `lazygit` (`delta` + `Ctrl+G` `gcm`) & standalone `gcm` (Gemini Web)
     ├── python.nix                    # Python 3, uv, ruff, basedpyright, sqlite, duckdb, visidata & `UV_PYTHON_PREFERENCE=only-managed`
     ├── research.nix                  # Sioyek PDF reader (`F8` toggles Catppuccin Mocha dark reading), JabRef reference manager, Obsidian notes & Typst typesetting
     ├── antigravity.nix               # Google Antigravity CLI (`agy`, `agentMode = "accept-edits"`), `ai` CLI wrapper (`scripts/ai.sh` + `scripts/aisys.py`), live `GEMINI.md`, hooks (`hooks.json` -> `scripts/agy-pre-guard.py`), MCP (`nixos`, `context7`), sandbox & permissions
@@ -147,7 +147,7 @@ gcm
   ```bash
   nvidia-offload <command>
   ```
-- **Battery protection:** Charging automatically stops at **80%** (`aspects/power-management.nix`).
+- **Battery protection:** Charging automatically stops at **80%** on `tuf` (`hosts/tuf/default.nix`).
 - **XDG Home Cleanup (`aspects/xdg.nix`):** Only lowercase `documents`, `downloads`, `pictures`, `videos`, and `gdsync` (for `rclone bisync ~/gdsync gehrman:sync`) live directly in `~` (ensured via `systemd.user.tmpfiles.rules`); `Desktop`, `Music`, `Templates`, and `Public` are routed to `~/.local/share/xdg-unused`, and dev tool caches/configs (`cargo`, `rustup`, `go`, `npm`, `node`, `gnupg`, `docker`, `dotnet`, NVIDIA/CUDA shader caches) are steered into `~/.config`, `~/.local/share`, `~/.local/state`, and `~/.cache`.
 
 ### Python, Data & Academic Research Workflows (`uv`, `visidata`, `research.nix`)
@@ -175,7 +175,7 @@ gcm
   - **Firefox** is kept as a hardened secondary browser with enterprise policies: Brave as default search engine, strict tracking protection, HTTPS-Only, DNS-over-HTTPS (Cloudflare), Post-Quantum key agreement, telemetry/AI disabled, force-installed **Vimium C** + **uBlock Origin**, and automatic cache + form-data cleanup on shutdown (history, cookies, and sessions are preserved).
 - **Wi-Fi Hotspot Ready (`aspects/system.nix`):** Firewall ports **53 (TCP/UDP)** and **67 (UDP)** are opened **only** for the NetworkManager Wi-Fi hotspot subnet (`10.42.0.0/24`) so public Wi-Fi stays locked down while hotspot clients get DNS + DHCP.
 - **Privacy-Respecting DNS (`aspects/system.nix`):** `systemd-resolved` uses **Cloudflare (`1.1.1.1`)** and **Quad9 (`9.9.9.9`)** as fallback resolvers with opportunistic DNS-over-TLS.
-- **LocalSend (`aspects/storage.nix`):** Installed system-wide with firewall port **53317** automatically opened (`openFirewall = true`) for fast, offline LAN file transfers with phones/tablets/other laptops.
+- **Blip (`aspects/storage.nix`):** Installed system-wide (`inputs.blip.nixosModules.default`, `programs.blip.enable = true`) for fast LAN/cross-device file transfers.
 - **Downloads (`aspects/cli-tools.nix`, `aspects/zsh.nix`):** `dl <url>` offers fast multi-connection CLI downloads via `aria2c`.
 - **Gaming (`aspects/gaming.nix`):** Includes `faugus-launcher`, `gamescope`, `steam-run`, and `mangohud` (`Shift_R+F12` toggle, intentionally without `gamemode` so it never conflicts with `ananicy-cpp` or `power-profiles-daemon`).
 
@@ -191,7 +191,7 @@ gcm
   - `aspects/gaming.nix` — Gaming launchers & runtimes
   - `aspects/research.nix` — Academic PDF/reference/typesetting tools
   - `aspects/python.nix` — Global Python/SQL/data CLI tools
-- **Add a new aspect file:** Create `aspects/<topic>.nix` defining `den.aspects.<topic> = { ... };`, include it in `hosts/elio-laptop/default.nix` (system-wide) or `users/elio.nix` (user-only), stage the new file with `git add aspects/<topic>.nix` (Git-tracked flakes only see tracked files!), and run `nh os build && nh os switch`.
+- **Add a new aspect file:** Create `aspects/<topic>.nix` defining `den.aspects.<topic> = { ... };`, include it in `hosts/tuf/default.nix` (system-wide) or `users/elio.nix` (user-only), stage the new file with `git add aspects/<topic>.nix` (Git-tracked flakes only see tracked files!), and run `nh os build && nh os switch`.
 
 ---
 
@@ -200,13 +200,13 @@ gcm
 1. **Git SSH Commit Signing & GitHub Push Rewrite (`aspects/vcs.nix`):**
    - `signByDefault = true` signs every commit using `~/.ssh/id_ed25519.pub`, and `pushInsteadOf` automatically rewrites `https://github.com/` pushes to `git@github.com:`.
    - On a fresh machine, make sure your SSH key exists and is added to GitHub before committing/pushing (`ssh-keygen -t ed25519 -C "elio.nhutnguyen@gmail.com"`).
-2. **Hardware File Is Machine-Locked (`hosts/elio-laptop/_hardware-configuration.nix`):**
-   - Partition UUIDs (`/`, `/boot`, `/home/data`, swap) and GPU PCI bus IDs (`PCI:1:0:0`, `PCI:5:0:0` in `hosts/elio-laptop/default.nix`) are specific to `elio-laptop`. Do not copy `_hardware-configuration.nix` to another computer without regenerating it (`nixos-generate-config`).
+2. **Hardware File Is Machine-Locked (`hosts/tuf/_hardware-configuration.nix`):**
+   - Partition UUIDs (`/`, `/boot`, `/home/data`, swap) and GPU PCI bus IDs (`PCI:1:0:0`, `PCI:5:0:0` in `hosts/tuf/default.nix`) are specific to `tuf`. Do not copy `_hardware-configuration.nix` to another computer without regenerating it (`nixos-generate-config`).
 3. **Antigravity (`agy`) Authentication, Rules, Hooks & MCP (`aspects/antigravity.nix`):**
    - Uses `mutableSettings = true` so your Google AI Pro OAuth session can persist inside `~/.gemini/antigravity-cli/settings.json` while keeping Global `GEMINI.md` (`config/gemini/GEMINI.md` -> `~/.gemini/GEMINI.md`) live-symlinked (paired with per-project `GEMINI.md` files like `./GEMINI.md`).
    - Enables desktop notifications, grouped conversation picker, `nvim` editor, terminal cursor, and custom `statusLine` + window `title` scripts, plus declarative lifecycle hooks (`~/.gemini/config/hooks.json` guarding sensitive files on `read/write/edit` and dangerous `run_command` subcommands on `PreToolUse`, and `cwd`-aware auto-formatting for `.nix`/`.py`/`.lua`/`.sh` on `PostToolUse`) and MCP servers (`nixos` via `uvx mcp-nixos`, `context7`).
    - Tool permissions (`allow`/`deny`/`ask`), `agentMode = "accept-edits"`, and terminal sandboxing are managed declaratively in `aspects/antigravity.nix`: strictly read-only system paths, `/tmp` writes, read-only Nix inspection (`nix eval`, `nix flake show`, `nix flake metadata`), and static linters/formatters are allowed; system builds/switches/updates (`nh`, `nixos-rebuild`, `nix build`/`run`/`develop`/`shell`, `nix flake check`/`update`/`lock`) and `PreToolUse` hooks (`uv sync`/`add`/`run`, `nix eval`/`flake show`/`flake metadata` without `--offline`, `--no-write-lock-file`, `--no-update-lock-file`, and `--no-allow-import-from-derivation`) prompt via `ask`; imperative/global pollution (`nix-env`, `nix profile`, `nix-collect-garbage`, `uv tool install`, `uv pip`) and sensitive paths (using **absolute paths** like `/home/data` so the sandbox initializes cleanly) are denied.
-   - **`ai check` (`Mod+Alt+A/E/R`) & `gcm`:** Supports multi-source staging (`ai check add` / `Mod+Alt+A` / `c c` in Yazi), edit-first target picking (`ai check edit` on `Mod+Alt+E` via `footclient`), and reply reconciliation (`ai check back` on `Mod+Alt+R`). `ai check deep` runs `agy --sandbox` with `AGY_OPUS_MODEL` (`claude-opus-5-5-medium`) + `AGY_EFFORT="medium"`, and `gcm` likewise runs `agy --sandbox` with `GCM_MODEL` — both source `~/.config/ai/env` (`chmod 600`, guarded against `agy` reads) if present. `agy models` lists available model IDs.
+   - **`ai check` (`Mod+Alt+A/E/R`) & `gcm`:** Supports multi-source staging (`ai check add` / `Mod+Alt+A` / `c c` in Yazi), edit-first target picking (`ai check edit` on `Mod+Alt+E` via `footclient`), and reply reconciliation (`ai check back` on `Mod+Alt+R`). `ai check deep` runs `agy --sandbox` with `AGY_OPUS_MODEL` (`claude-opus-5-5-medium`) + `AGY_EFFORT="medium"`, using `~/.config/ai/env` (`chmod 600`, guarded against `agy` reads) if present (`agy models` lists available model IDs). `gcm` uses **Gemini Web** (zero Antigravity quota): it secret-scans and copies the staged-diff prompt to your clipboard, opens `$GCM_URL` (`https://gemini.google.com/app` by default, overridable via `~/.config/ai/env`), and reads Gemini's reply from the clipboard (`-n`/`--no-open`, `-c`/`--copy`, `-a`/`--apply`, `-y`/`--yes`).
 4. **Input Methods (`fcitx5`):**
    - Configured in `aspects/locale.nix` with `fcitx5-bamboo` (Vietnamese) and `fcitx5-chinese-addons` (Traditional/Simplified Chinese), auto-started via systemd XDG autostart under Umbriel (`Ctrl+Alt+E` / `V` / `C` switch directly between English / Bamboo / Pinyin). `fcitx5/profile` and `fcitx5/conf/*.conf` are declaratively managed by `aspects/locale.nix`; run `fcitx5-configtool` only to adjust writable `~/.config/fcitx5/config` global hotkeys/behavior.
 5. **Umbriel Layouts (`Mod+Alt+Space`), Noctalia Greeter Wallpaper & Waydroid First-Time Init:**

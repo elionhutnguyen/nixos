@@ -19,11 +19,14 @@ _: {
           };
         };
 
+        hardware.i2c.enable = true;
+
         environment = {
           systemPackages = [
             pkgs.wl-clipboard
             pkgs.wlr-randr
             pkgs.jq
+            pkgs.ddcutil
             config.services.displayManager.noctalia-greeter.package
           ];
           sessionVariables = {
@@ -72,6 +75,10 @@ _: {
           );
         };
       };
+
+    user = {
+      extraGroups = [ "i2c" ];
+    };
 
     homeManager =
       {

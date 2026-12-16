@@ -108,10 +108,10 @@ tip = "Defined in aspects/zsh.nix (shellAliases.cs = \"keys\")."
 
 [[entry]]
 cat = "Custom"
-cmd = "gcm [-y]"
-desc = "Generate a Conventional Commit message via sandboxed agy, preview it, and commit after [Y/e/n] confirmation"
+cmd = "gcm [-n|-c|-a|-y]"
+desc = "Copy Conventional Commit prompt for Gemini Web, read reply from clipboard, preview, and commit after [Y/e/r/n]"
 example = "git add -A && gcm"
-tip = "Defined in aspects/vcs.nix (also bound to Ctrl+G inside LazyGit). Runs agy --sandbox, strips accidental code fences, and prompts [Y/e/n]; pass '-y' to commit directly or set GCM_MODEL in ~/.config/ai/env."
+tip = "Defined in aspects/vcs.nix (also bound to Ctrl+G inside LazyGit). Scans staged diff for secrets, copies prompt to clipboard & opens Gemini Web (zero Antigravity quota), strips accidental code fences, and prompts [Y/e/r/n]; use '-n' (no browser), '-c' (copy & exit), '-a' (apply clipboard directly), '-y' (skip confirm), or set GCM_URL in ~/.config/ai/env."
 
 [[entry]]
 cat = "Custom"

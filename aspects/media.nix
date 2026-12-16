@@ -38,6 +38,7 @@ _: {
               save-position-on-quit = true;
               osc = "no";
               osd-bar = "no";
+              target-colorspace-hint = "yes";
             };
           };
 

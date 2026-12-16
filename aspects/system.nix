@@ -27,8 +27,6 @@ _: {
           "net.ipv4.conf.default.rp_filter" = 1;
         };
         extraModprobeConfig = ''
-          options rtw88_pci disable_aspm=1
-          options rtw88_core disable_lps_deep=1
           options btusb enable_autosuspend=0
         '';
       };
@@ -36,10 +34,7 @@ _: {
       networking = {
         networkmanager = {
           enable = true;
-          wifi = {
-            powersave = false;
-            scanRandMacAddress = false; # Keep disabled for Realtek rtw88 scan stability
-          };
+          wifi.powersave = false;
         };
         firewall = {
           extraCommands = ''

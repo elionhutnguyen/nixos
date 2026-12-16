@@ -121,7 +121,7 @@ tip = "Use 'shfmt -w' to format shell scripts in place."
 cat = "Nix"
 cmd = "nix eval"
 desc = "Evaluate a Nix flake attribute read-only without building"
-example = "nix eval --offline --no-write-lock-file --no-update-lock-file --no-allow-import-from-derivation --raw .#nixosConfigurations.elio-laptop.pkgs.umbriel.version"
+example = "nix eval --offline --no-write-lock-file --no-update-lock-file --no-allow-import-from-derivation --raw .#nixosConfigurations.tuf.pkgs.umbriel.version"
 tip = "Fast zero-mutation check for verifying NixOS or Home Manager options."
 
 [[entry]]
