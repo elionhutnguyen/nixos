@@ -57,7 +57,7 @@ nixos/
 │   └── secret-scan.sh                # Shared secret-detection helper for `ai` and `gcm`
 └── aspects/                          # 23 modular building blocks (auto-discovered by import-tree)
     ├── defaults.nix                  # Baseline stateVersion ("26.05"), Home Manager integration, Den batteries & shared `laptop-base` host aspect
-    ├── system.nix                    # Kernel, systemd-boot (10 gens), sysctl hardening, zram (50% zstd), tmpfs /tmp, NetworkManager, 10.42.0.0/24 hotspot + initial DHCP discovery firewall, Bluetooth, DNS, earlyoom, fstrim, fwupd, journald caps & ananicy-cpp
+    ├── system.nix                    # Kernel, systemd-boot (10 gens), sysctl hardening, zram (50% zstd), tmpfs /tmp, NetworkManager, 10.42.0.0/24 hotspot + initial DHCP discovery firewall, Bluetooth, DNS, Avahi mDNS (`.local`), key-only OpenSSH, earlyoom, fstrim, fwupd, journald caps & ananicy-cpp
     ├── nix-daemon.nix                # Unfree packages, flakes, nixpkgs registry, nix-ld, nh helper, weekly GC & min/max-free GC guardrails
     ├── nvidia-prime.nix              # NVIDIA open driver, PRIME offload, VA-API, RTD3 power management & `gpu-status`
     ├── power-management.nix          # Power profiles, UPower & lid-switch logind policy (host-specific battery threshold lives in `hosts/tuf/default.nix`)
@@ -174,7 +174,8 @@ gcm
   - **Brave Origin** (`brave-origin.desktop`) is the default XDG web browser, configured with `--disable-accelerated-video-encode --enable-wayland-ime --wayland-text-input-version=3` and a managed enterprise policy forcing **Vimium C**.
   - **Firefox** is kept as a hardened secondary browser with enterprise policies: Brave as default search engine, strict tracking protection, HTTPS-Only, DNS-over-HTTPS (Cloudflare), Post-Quantum key agreement, telemetry/AI disabled, force-installed **Vimium C** + **uBlock Origin**, and automatic cache + form-data cleanup on shutdown (history, cookies, and sessions are preserved).
 - **Wi-Fi Hotspot & Ethernet Sharing Ready (`aspects/system.nix`):** Firewall ports **53 (TCP/UDP)** and **67 (UDP)** are opened **only** for the NetworkManager sharing subnet (`10.42.0.0/24`), plus initial DHCP discovery (`0.0.0.0:68 -> 255.255.255.255:67/udp`), so public Wi-Fi stays locked down while hotspot and shared-Ethernet clients get DNS + DHCP.
-- **Privacy-Respecting DNS (`aspects/system.nix`):** `systemd-resolved` uses **Cloudflare (`1.1.1.1`)** and **Quad9 (`9.9.9.9`)** as fallback resolvers with opportunistic DNS-over-TLS.
+- **Privacy-Respecting DNS (`aspects/system.nix`):** `systemd-resolved` uses **Cloudflare (`1.1.1.1`)** and **Quad9 (`9.9.9.9`)** as fallback resolvers with opportunistic DNS-over-TLS (`MulticastDNS = "no"` to avoid conflicting with Avahi).
+- **Key-Only OpenSSH & Avahi mDNS (`aspects/system.nix`):** Passwordless key-only SSH (`ssh loq.local` / `ssh tuf.local`) with `.local` mDNS discovery over Wi-Fi, Ethernet, or hotspot.
 - **Blip (`aspects/storage.nix`):** Installed system-wide (`inputs.blip.nixosModules.default`, `programs.blip.enable = true`) for fast LAN/cross-device file transfers.
 - **Downloads (`aspects/cli-tools.nix`, `aspects/zsh.nix`):** `dl <url>` offers fast multi-connection CLI downloads via `aria2c`.
 - **Gaming (`aspects/gaming.nix`):** Includes `faugus-launcher`, `gamescope`, `steam-run`, and `mangohud` (`Shift_R+F12` toggle, intentionally without `gamemode` so it never conflicts with `ananicy-cpp` or `power-profiles-daemon`).

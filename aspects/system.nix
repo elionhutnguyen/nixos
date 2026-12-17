@@ -71,6 +71,10 @@ _: {
 
       security.sudo.execWheelOnly = true;
 
+      users.users.elio.openssh.authorizedKeys.keys = [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIO03DgGdqhqwUPXMs806wLc53WEC7Wbe6ixNXDdgBGdm elionhutnguyen"
+      ];
+
       systemd = {
         coredump.enable = false;
         oomd.enable = false;
@@ -94,6 +98,25 @@ _: {
               "9.9.9.9"
             ];
             DNSOverTLS = "opportunistic";
+            MulticastDNS = "no";
+          };
+        };
+        avahi = {
+          enable = true;
+          nssmdns4 = true;
+          openFirewall = true;
+          publish = {
+            enable = true;
+            addresses = true;
+          };
+        };
+        openssh = {
+          enable = true;
+          openFirewall = true;
+          settings = {
+            PasswordAuthentication = false;
+            KbdInteractiveAuthentication = false;
+            PermitRootLogin = "no";
           };
         };
         journald.settings.Journal = {
