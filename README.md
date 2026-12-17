@@ -63,7 +63,7 @@ nixos/
     ├── power-management.nix          # Power profiles, UPower & lid-switch logind policy (host-specific battery threshold lives in `hosts/tuf/default.nix`)
     ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), Blip file sharing (manual launch, autostart disabled), rclone, and /home/data permissions
     ├── locale.nix                    # Asia/Taipei timezone, `tzupdate`, en_GB/ja_JP/zh_TW locales & fcitx5 (VN/CN)
-    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell, Noctalia Greeter (`passwordlessSyncUsers`), `ddcutil`/`i2c` monitor brightness, `display-mode` (`Mod+P`, incl. live Xiaomi HDR/refresh profiles), `lid-handler` (clamshell-aware), dconf, keyring, WezTerm & `foot --server` (transient popups)
+    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell, Noctalia Greeter (`passwordlessSyncUsers`), `ddcutil`/`i2c` monitor brightness, universal `display-mode` (`Mod+P`, layouts, `safe-1080p` projector mode & dynamic HDR/refresh presets), `lid-handler` (clamshell-aware), dconf, keyring, WezTerm & `foot --server` (transient popups)
     ├── waydroid.nix                  # Waydroid Android container (waydroid-nftables) for mobile apps such as LINE
     ├── theming.nix                   # Fonts (Inter, JetBrainsMono Nerd Font + Noto/CJK), adw-gtk3/MoreWaita GTK & Bibata-Modern-Classic cursor
     ├── media.nix                     # PipeWire audio, rtkit, mpv (Wayland + uosc + sponsorblock), wiremix, playerctl/playerctld & ffmpeg
@@ -143,6 +143,7 @@ gcm
 
 ### Hybrid GPU, Power & Home Directory Hygiene
 - **Default GPU mode:** Desktop apps render on the integrated AMD GPU to save battery, while NVIDIA PRIME offload + `finegrained` RTD3 power management (`aspects/nvidia-prime.nix`) automatically puts the discrete GPU to sleep when idle. Check status safely without waking the dGPU via `gpu-status igpu` / `gpu-status dgpu`.
+- **Lag-free HDMI session on `loq` (`hosts/loq/default.nix`):** Select **`Umbriel (NVIDIA Primary)`** in the Noctalia Greeter when using external HDMI so the RTX 5060 acts as the primary DRM renderer (no BIOS change needed); keep standard **`Umbriel`** as the default for AMD iGPU, battery life, and USB-C DP.
 - **Run a heavy app on the NVIDIA GPU:**
   ```bash
   nvidia-offload <command>
@@ -178,7 +179,7 @@ gcm
 - **Privacy-Respecting DNS (`aspects/system.nix`):** `systemd-resolved` uses **Cloudflare (`1.1.1.1`)** and **Quad9 (`9.9.9.9`)** as fallback resolvers with opportunistic DNS-over-TLS (`MulticastDNS = "no"` to avoid conflicting with Avahi).
 - **Key-Only OpenSSH & Avahi mDNS (`aspects/system.nix`):** Passwordless key-only SSH (`ssh loq.local` / `ssh tuf.local`) with `.local` mDNS discovery over Wi-Fi, Ethernet, or hotspot.
 - **Blip (`aspects/storage.nix`):** Installed system-wide (`inputs.blip.nixosModules.default`, `programs.blip.enable = true`, XDG autostart disabled for manual launch) for fast LAN/cross-device file transfers.
-- **Display Mode & Live Xiaomi HDR/Refresh (`aspects/desktop.nix`, `Mod+P`):** `display-mode` switches multi-monitor layouts (`extend`, `mirror`, `external`, `laptop`) and zero-rebuild Xiaomi G Pro 27i presets (`144-sdr`, `144-hdr`, `120-sdr`, `120-hdr`, `120-auto`) via `~/.config/umbriel/display-profile.toml` + `umbriel msg config-reload`.
+- **Display Mode & Live HDR/Refresh (`aspects/desktop.nix`, `Mod+P`):** `display-mode` works across any connected external monitor, TV, or projector—switching layouts (`extend`, `mirror`, `external`, `laptop`), transient projector compatibility (`safe-1080p` at 1920x1080@60 without touching `display-profile.toml`), and dynamic signal presets detected from `umbriel outputs` (`clean-3` HDMI: `144-sdr`, `120-auto`, `120-hdr`; DP 1.4: `180-auto`, `180-hdr`, `180-sdr`) via `~/.config/umbriel/display-profile.toml` + `umbriel msg config-reload`.
 - **Downloads (`aspects/cli-tools.nix`, `aspects/zsh.nix`):** `dl <url>` offers fast multi-connection CLI downloads via `aria2c`.
 - **Gaming (`aspects/gaming.nix`):** Includes `faugus-launcher`, `gamescope`, `steam-run`, and `mangohud` (`Shift_R+F12` toggle, intentionally without `gamemode` so it never conflicts with `ananicy-cpp` or `power-profiles-daemon`).
 

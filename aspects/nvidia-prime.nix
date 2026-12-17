@@ -2,15 +2,11 @@
 # Aspect: NVIDIA PRIME offload, VAAPI acceleration & fine-grained RTD3 power management
 _: {
   den.aspects.nvidia-prime.nixos =
-    { config, pkgs, ... }:
+    { pkgs, ... }:
     let
       gpuStatus = pkgs.writeShellApplication {
         name = "gpu-status";
         runtimeInputs = [ pkgs.coreutils ];
-        runtimeEnv = {
-          AMDGPU_BUS_ID = config.hardware.nvidia.prime.amdgpuBusId;
-          NVIDIA_BUS_ID = config.hardware.nvidia.prime.nvidiaBusId;
-        };
         text = ''
           usage() {
             cat <<'EOF'
@@ -20,37 +16,9 @@ _: {
           EOF
           }
 
-          bus_id_to_sysfs() {
-            local raw="$1"
-            local body bus_dom dev fn bus dom=0
-            [[ -n "$raw" ]] || return 1
-            body="''${raw#PCI:}"
-            IFS=':' read -r bus_dom dev fn <<< "$body"
-            [[ -n "$bus_dom" && -n "$dev" && -n "$fn" ]] || return 1
-            if [[ "$bus_dom" == *@* ]]; then
-              bus="''${bus_dom%%@*}"
-              dom="''${bus_dom#*@}"
-            else
-              bus="$bus_dom"
-            fi
-            [[ "$dom" =~ ^[0-9]+$ && "$bus" =~ ^[0-9]+$ && "$dev" =~ ^[0-9]+$ && "$fn" =~ ^[0-9]+$ ]] || return 1
-            printf '/sys/bus/pci/devices/%04x:%02x:%02x.%x\n' "$((10#$dom))" "$((10#$bus))" "$((10#$dev))" "$((10#$fn))"
-          }
-
           find_gpu_dir() {
             local target_vendor="$1"
-            local fast_path="" d cls vendor
-            case "$target_vendor" in
-              0x1002) fast_path=$(bus_id_to_sysfs "''${AMDGPU_BUS_ID:-}" || true) ;;
-              0x10de) fast_path=$(bus_id_to_sysfs "''${NVIDIA_BUS_ID:-}" || true) ;;
-            esac
-            if [[ -n "$fast_path" && -r "$fast_path/vendor" && -r "$fast_path/class" ]]; then
-              cls=$(<"$fast_path/class")
-              if [[ "$cls" == 0x03* && $(<"$fast_path/vendor") == "$target_vendor" ]]; then
-                printf '%s\n' "$fast_path"
-                return 0
-              fi
-            fi
+            local d cls vendor
             for d in /sys/bus/pci/devices/*; do
               [[ -r "$d/vendor" && -r "$d/class" ]] || continue
               cls=$(<"$d/class")
