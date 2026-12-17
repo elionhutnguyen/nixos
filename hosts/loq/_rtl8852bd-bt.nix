@@ -1,9 +1,9 @@
-# hosts/loq/_rtl8852bd-bt.nix
-# Declarative patched btrtl kernel module & firmware for RTL8852BD (0bda:b853, rom_version=3)
+# Declarative RTL8852BD (0bda:b853, rom_version=3 / eco4) Bluetooth driver & firmware for LOQ
 { inputs }:
 { config, pkgs, ... }:
 let
-  inherit (config.boot.kernelPackages) kernel;
+  kernel = config.boot.kernelPackages.kernel;
+  moduleBuildDir = "${kernel.dev}/lib/modules/${kernel.modDirVersion}/build";
 
   rtl8852bdModule = kernel.stdenv.mkDerivation {
     pname = "rtl8852bd-bt";
@@ -16,13 +16,21 @@ let
       "format"
     ];
 
-    buildPhase = ''
-      make -C ${kernel.dev}/lib/modules/${kernel.modDirVersion}/build M=$(pwd) modules
+    makeFlags = config.boot.kernelPackages.kernelModuleMakeFlags ++ [
+      "INSTALL_MOD_PATH=${placeholder "out"}"
+      "INSTALL_MOD_DIR=updates"
+      "DEPMOD=true"
+    ];
+
+    preBuild = ''
+      makeFlagsArray+=(
+        "-C" "${moduleBuildDir}"
+        "M=$PWD"
+      )
     '';
 
-    installPhase = ''
-      install -Dm644 btrtl.ko "$out/lib/modules/${kernel.modDirVersion}/updates/btrtl.ko"
-    '';
+    buildFlags = [ "modules" ];
+    installTargets = [ "modules_install" ];
   };
 
   driverExe = pkgs.fetchurl {
@@ -39,15 +47,15 @@ let
         ];
       }
       ''
-        mkdir -p work
         innoextract -s -d work "${driverExe}"
-        dat=$(find work -type f -name 'rtl8852bd_mp_chip_new.dat' -print -quit)
+        dat="$(find work -type f -iname 'rtl8852bd_mp_chip_new.dat' | head -n1)"
         if [ -z "$dat" ]; then
-          echo "rtl8852bd-bt-firmware: rtl8852bd_mp_chip_new.dat not found in extracted driver" >&2
+          echo "ERROR: rtl8852bd_mp_chip_new.dat not found in ${driverExe}" >&2
           exit 1
         fi
         mkdir -p "$out/lib/firmware/rtl_bt"
-        python3 ${inputs.rtl8852bd-bt}/extract-firmware.py "$dat" -o "$out/lib/firmware/rtl_bt/rtl8852bd_eco4.bin"
+        python3 "${inputs.rtl8852bd-bt}/extract-firmware.py" \
+          "$dat" -o "$out/lib/firmware/rtl_bt/rtl8852bd_eco4.bin"
       '';
 in
 {
