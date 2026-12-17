@@ -16,6 +16,8 @@
       nixos = {
         imports = [ ./_hardware-configuration.nix ];
 
+        system.stateVersion = "26.05";
+
         boot = {
           kernelModules = [ "asus_nb_wmi" ];
           extraModprobeConfig = ''
@@ -26,9 +28,13 @@
 
         networking.networkmanager.wifi.scanRandMacAddress = false; # Keep disabled for Realtek rtw88 scan stability
 
-        services.udev.extraRules = ''
-          ACTION=="add|change", SUBSYSTEM=="power_supply", ATTR{charge_control_end_threshold}!="", ATTR{charge_control_end_threshold}="80"
-        '';
+        services = {
+          displayManager.noctalia-greeter.settings.output.scales = "eDP-1:1";
+
+          udev.extraRules = ''
+            ACTION=="add|change", SUBSYSTEM=="power_supply", ATTR{charge_control_end_threshold}!="", ATTR{charge_control_end_threshold}="80"
+          '';
+        };
 
         hardware.nvidia.prime = {
           nvidiaBusId = "PCI:1:0:0";
@@ -36,21 +42,7 @@
         };
       };
 
-      includes = with den.aspects; [
-        system
-        nix-daemon
-        nvidia-prime
-        power-management
-        locale
-        storage
-        media
-        xdg
-        theming
-        desktop
-        waydroid
-        zsh
-        brave
-      ];
+      includes = [ den.aspects.laptop-base ];
     };
   };
 }

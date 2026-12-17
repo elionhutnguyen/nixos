@@ -16,7 +16,7 @@ If you are new to NixOS, you only need four concepts to navigate everything here
    - Files starting with `_` (like `hosts/tuf/_hardware-configuration.nix`) are skipped by `import-tree` and imported manually where needed.
 3. **Feature-Based Aspects (`den`):**
    - Each file in `aspects/` groups **one topic** (for example `desktop.nix`, `media.nix`, `zsh.nix`) in a single place—combining system-level NixOS rules (`nixos = ...`), user account rules (`user = ...`), and personal app configs (`homeManager = ...`).
-   - `hosts/tuf/default.nix` selects machine-wide aspects (13 host aspects) and host-specific hardware quirks; `users/elio.nix` selects personal workspace aspects (9 user aspects).
+   - `hosts/tuf/default.nix` includes the shared `laptop-base` aspect (13 host aspects defined in `aspects/defaults.nix`) plus host-specific hardware quirks; `users/elio.nix` selects personal workspace aspects (9 user aspects).
 4. **Live-Reloaded Configs (`mkOutOfStoreSymlink`) vs. Rebuilt Configs:**
    - **No rebuild needed (instant/app-reload):** `config/umbriel/config.toml`, `config/noctalia/config.toml`, `config/noctalia/plugins/` (loaded directly via `[[plugins.source]]`), `config/wezterm/wezterm.lua`, `config/nvim/init.lua`, `config/cheatsheet/*.toml`, and `config/gemini/GEMINI.md` are symlinked straight into `~/.config/` and `~/.gemini/` (or read directly from the repo by Noctalia). Edit and save them directly.
    - **Rebuild needed (`nh os switch`):** Any change inside `flake.nix`, `aspects/`, `hosts/`, `users/`, or `scripts/`.
@@ -33,7 +33,7 @@ nixos/
 ├── GEMINI.md                         # Project-level AI rules for ~/workspace/nixos
 ├── hosts/
 │   └── tuf/
-│       ├── default.nix               # Host entity: ASUS TUF module/Wi-Fi/battery quirks, GPU PCI IDs, user `elio`, 13 host aspects
+│       ├── default.nix               # Host entity: ASUS TUF module/Wi-Fi/battery quirks, GPU PCI IDs, greeter scale, user `elio` & `laptop-base`
 │       └── _hardware-configuration.nix # Auto-generated disk UUIDs (/, /boot, /home/data, swap) & AMD microcode
 ├── users/
 │   └── elio.nix                      # User entity: Git identity (`elionhutnguyen`) + 9 user aspects
@@ -56,14 +56,14 @@ nixos/
 │   ├── keys.py                       # Cheatsheet aggregator for `keys` / `cs` (`fzf` TSV emitter)
 │   └── secret-scan.sh                # Shared secret-detection helper for `ai` and `gcm`
 └── aspects/                          # 23 modular building blocks (auto-discovered by import-tree)
-    ├── defaults.nix                  # Baseline stateVersion ("26.05"), Home Manager integration & Den batteries
-    ├── system.nix                    # Kernel, systemd-boot (10 gens), sysctl hardening, zram (50% zstd), tmpfs /tmp, NetworkManager, 10.42.0.0/24 hotspot firewall, Bluetooth, DNS, earlyoom, fstrim, fwupd, journald caps & ananicy-cpp
+    ├── defaults.nix                  # Baseline stateVersion ("26.05"), Home Manager integration, Den batteries & shared `laptop-base` host aspect
+    ├── system.nix                    # Kernel, systemd-boot (10 gens), sysctl hardening, zram (50% zstd), tmpfs /tmp, NetworkManager, 10.42.0.0/24 hotspot + initial DHCP discovery firewall, Bluetooth, DNS, earlyoom, fstrim, fwupd, journald caps & ananicy-cpp
     ├── nix-daemon.nix                # Unfree packages, flakes, nixpkgs registry, nix-ld, nh helper, weekly GC & min/max-free GC guardrails
     ├── nvidia-prime.nix              # NVIDIA open driver, PRIME offload, VA-API, RTD3 power management & `gpu-status`
     ├── power-management.nix          # Power profiles, UPower & lid-switch logind policy (host-specific battery threshold lives in `hosts/tuf/default.nix`)
     ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), Blip file sharing, rclone, and /home/data permissions
     ├── locale.nix                    # Asia/Taipei timezone, `tzupdate`, en_GB/ja_JP/zh_TW locales & fcitx5 (VN/CN)
-    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell, Noctalia Greeter (`passwordlessSyncUsers`), `ddcutil`/`i2c` monitor brightness, dconf, keyring, WezTerm & `foot --server` (transient popups)
+    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell, Noctalia Greeter (`passwordlessSyncUsers`), `ddcutil`/`i2c` monitor brightness, `lid-handler` (clamshell-aware), dconf, keyring, WezTerm & `foot --server` (transient popups)
     ├── waydroid.nix                  # Waydroid Android container (waydroid-nftables) for mobile apps such as LINE
     ├── theming.nix                   # Fonts (Inter, JetBrainsMono Nerd Font + Noto/CJK), adw-gtk3/MoreWaita GTK & Bibata-Modern-Classic cursor
     ├── media.nix                     # PipeWire audio, rtkit, mpv (Wayland + uosc + sponsorblock), wiremix, playerctl/playerctld & ffmpeg
@@ -173,7 +173,7 @@ gcm
 - **Browsers (`aspects/brave.nix`, `aspects/xdg.nix`, `aspects/firefox.nix`):**
   - **Brave Origin** (`brave-origin.desktop`) is the default XDG web browser, configured with `--disable-accelerated-video-encode --enable-wayland-ime --wayland-text-input-version=3` and a managed enterprise policy forcing **Vimium C**.
   - **Firefox** is kept as a hardened secondary browser with enterprise policies: Brave as default search engine, strict tracking protection, HTTPS-Only, DNS-over-HTTPS (Cloudflare), Post-Quantum key agreement, telemetry/AI disabled, force-installed **Vimium C** + **uBlock Origin**, and automatic cache + form-data cleanup on shutdown (history, cookies, and sessions are preserved).
-- **Wi-Fi Hotspot Ready (`aspects/system.nix`):** Firewall ports **53 (TCP/UDP)** and **67 (UDP)** are opened **only** for the NetworkManager Wi-Fi hotspot subnet (`10.42.0.0/24`) so public Wi-Fi stays locked down while hotspot clients get DNS + DHCP.
+- **Wi-Fi Hotspot & Ethernet Sharing Ready (`aspects/system.nix`):** Firewall ports **53 (TCP/UDP)** and **67 (UDP)** are opened **only** for the NetworkManager sharing subnet (`10.42.0.0/24`), plus initial DHCP discovery (`0.0.0.0:68 -> 255.255.255.255:67/udp`), so public Wi-Fi stays locked down while hotspot and shared-Ethernet clients get DNS + DHCP.
 - **Privacy-Respecting DNS (`aspects/system.nix`):** `systemd-resolved` uses **Cloudflare (`1.1.1.1`)** and **Quad9 (`9.9.9.9`)** as fallback resolvers with opportunistic DNS-over-TLS.
 - **Blip (`aspects/storage.nix`):** Installed system-wide (`inputs.blip.nixosModules.default`, `programs.blip.enable = true`) for fast LAN/cross-device file transfers.
 - **Downloads (`aspects/cli-tools.nix`, `aspects/zsh.nix`):** `dl <url>` offers fast multi-connection CLI downloads via `aria2c`.
@@ -191,7 +191,7 @@ gcm
   - `aspects/gaming.nix` — Gaming launchers & runtimes
   - `aspects/research.nix` — Academic PDF/reference/typesetting tools
   - `aspects/python.nix` — Global Python/SQL/data CLI tools
-- **Add a new aspect file:** Create `aspects/<topic>.nix` defining `den.aspects.<topic> = { ... };`, include it in `hosts/tuf/default.nix` (system-wide) or `users/elio.nix` (user-only), stage the new file with `git add aspects/<topic>.nix` (Git-tracked flakes only see tracked files!), and run `nh os build && nh os switch`.
+- **Add a new aspect file:** Create `aspects/<topic>.nix` defining `den.aspects.<topic> = { ... };`, include it in `aspects/defaults.nix` (`laptop-base`, all hosts), `hosts/<host>/default.nix` (one host), or `users/elio.nix` (user-only), stage the new file with `git add aspects/<topic>.nix` (Git-tracked flakes only see tracked files!), and run `nh os build && nh os switch`.
 
 ---
 

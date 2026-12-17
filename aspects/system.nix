@@ -41,11 +41,13 @@ _: {
             iptables -A nixos-fw -s 10.42.0.0/24 -p udp --dport 53 -j nixos-fw-accept
             iptables -A nixos-fw -s 10.42.0.0/24 -p udp --dport 67 -j nixos-fw-accept
             iptables -A nixos-fw -s 10.42.0.0/24 -p tcp --dport 53 -j nixos-fw-accept
+            iptables -A nixos-fw -s 0.0.0.0/32 -d 255.255.255.255/32 -p udp --sport 68 --dport 67 -j nixos-fw-accept
           '';
           extraStopCommands = ''
             iptables -D nixos-fw -s 10.42.0.0/24 -p udp --dport 53 -j nixos-fw-accept 2>/dev/null || true
             iptables -D nixos-fw -s 10.42.0.0/24 -p udp --dport 67 -j nixos-fw-accept 2>/dev/null || true
             iptables -D nixos-fw -s 10.42.0.0/24 -p tcp --dport 53 -j nixos-fw-accept 2>/dev/null || true
+            iptables -D nixos-fw -s 0.0.0.0/32 -d 255.255.255.255/32 -p udp --sport 68 --dport 67 -j nixos-fw-accept 2>/dev/null || true
           '';
         };
       };

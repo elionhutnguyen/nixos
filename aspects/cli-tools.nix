@@ -126,6 +126,7 @@ _: {
           deadnix
           ruff
           shellcheck
+          shfmt
           stylua
           coreutils
         ];
@@ -135,7 +136,7 @@ _: {
           Usage: repo-check [repo-dir] [-h|--help]
 
           Run all non-mutating static checks across the NixOS repository:
-            nixfmt --check, statix, deadnix, ruff, shellcheck, stylua, and umbriel config validate.
+            nixfmt --check, statix, deadnix, ruff check, ruff format --check, shellcheck, shfmt -d, stylua, and umbriel config validate.
           EOF
           }
 
@@ -163,8 +164,10 @@ _: {
           run_step "statix check ." statix check .
           run_step "deadnix ." deadnix .
           run_step "ruff check" ruff check --no-cache scripts/
+          run_step "ruff format --check" ruff format --check --no-cache scripts/
           run_step "shellcheck" shellcheck scripts/*.sh
-          run_step "stylua --check" stylua --check config/nvim/init.lua config/wezterm/wezterm.lua
+          run_step "shfmt -d" shfmt -d scripts/*.sh
+          run_step "stylua --check" stylua --check config/nvim/init.lua config/wezterm/wezterm.lua config/noctalia/plugins/*.luau
           if command -v umbriel >/dev/null 2>&1; then
             run_step "umbriel config validate" umbriel config validate
           fi

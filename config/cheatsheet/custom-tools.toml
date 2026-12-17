@@ -27,7 +27,14 @@ cat = "Custom"
 cmd = "gpu-status [igpu|dgpu]"
 desc = "Read AMD iGPU busy % (with pp_dpm_sclk fallback) or NVIDIA dGPU state without waking RTD3 D3cold"
 example = "gpu-status dgpu"
-tip = "Defined in aspects/nvidia-prime.nix with PCI sysfs fast-paths (0000:05:00.0 / 0000:01:00.0). Powers the local Noctalia Luau plugin ('elio/laptop' in config/noctalia/plugins/: iGPU/dGPU/Layout); prints '0%' via sysfs when suspended and queries nvidia-smi only when already active."
+tip = "Defined in aspects/nvidia-prime.nix with dynamic PCI sysfs fast-paths derived from hardware.nvidia.prime.*BusId (plus sysfs scan fallback). Powers the local Noctalia Luau plugin ('elio/laptop' in config/noctalia/plugins/: iGPU/dGPU/Layout, 30s dGPU poll interval); prints '0%' via sysfs when suspended and queries nvidia-smi only when already active."
+
+[[entry]]
+cat = "Custom"
+cmd = "lid-handler <close|open>"
+desc = "Clamshell-aware Umbriel lid event handler (disables eDP when docked; locks & DPMS-off otherwise)"
+example = "lid-handler close"
+tip = "Defined in aspects/desktop.nix and wired to [events] lid_close/lid_open in config/umbriel/config.toml."
 
 [[entry]]
 cat = "Custom"
@@ -46,7 +53,7 @@ tip = "Defined in aspects/cli-tools.nix with mtime-based TSV caching (~/.cache/k
 [[entry]]
 cat = "Custom"
 cmd = "repo-check [repo-dir]"
-desc = "Run all non-mutating static repo checks (nixfmt, statix, deadnix, ruff, shellcheck, stylua, umbriel)"
+desc = "Run all non-mutating static repo checks (nixfmt, statix, deadnix, ruff check/format, shellcheck, shfmt, stylua, umbriel)"
 example = "repo-check"
 tip = "Defined in aspects/cli-tools.nix. Runs every linter/validator in one pass without modifying files."
 

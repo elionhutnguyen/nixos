@@ -21,7 +21,7 @@ local function refresh()
 end
 
 function update()
-	noctalia.setUpdateInterval(12000)
+	noctalia.setUpdateInterval(30000)
 	barWidget.setGlyph("bolt")
 	refresh()
 end

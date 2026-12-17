@@ -76,6 +76,11 @@ _: {
             exit 1
           fi
 
+          if [[ -z "''${WAYLAND_DISPLAY:-}" ]]; then
+            printf '%s\n' "gcm: no Wayland display detected (WAYLAND_DISPLAY unset)" >&2
+            exit 1
+          fi
+
           config_file="''${XDG_CONFIG_HOME:-$HOME/.config}/ai/env"
           if [[ -f "$config_file" ]]; then
             # shellcheck source=/dev/null
@@ -104,7 +109,7 @@ _: {
           prompt_trimmed=""
           if (( ! apply_only )); then
             stat=$(git diff --staged --stat)
-            full_diff=$(git diff --staged -- ':!flake.lock' ':!uv.lock' ':!package-lock.json' || true)
+            full_diff=$(git diff --staged -- ':(top,exclude)flake.lock' ':(top,exclude)uv.lock' ':(top,exclude)package-lock.json' || true)
             if printf '%s\n%s\n' "$stat" "$full_diff" | bash ${../scripts/secret-scan.sh}; then
               printf '%s\n' "gcm: possible secret/API key/private key detected in staged changes; aborting" >&2
               exit 1

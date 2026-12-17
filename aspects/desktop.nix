@@ -52,7 +52,6 @@ _: {
             settings = {
               session.default = "umbriel";
               user.default = "elio";
-              output.scales = "eDP-1:1";
               appearance = {
                 scheme = "Catppuccin";
                 theme_mode = "dark";
@@ -253,10 +252,70 @@ _: {
             esac
           '';
         };
+
+        lidHandler = pkgs.writeShellApplication {
+          name = "lid-handler";
+          runtimeInputs = [
+            pkgs.jq
+            pkgs.wlr-randr
+            pkgs.coreutils
+          ];
+          text = ''
+            usage() {
+              cat <<'EOF'
+            Usage: lid-handler <close|open|-h|--help>
+
+            Clamshell-aware lid event handler for Umbriel:
+              close  Disable internal display when an external output is enabled; otherwise lock & DPMS-off
+              open   Re-enable and DPMS-on the internal display
+            EOF
+            }
+
+            case "''${1:-}" in
+              -h|--help)
+                usage
+                exit 0
+                ;;
+              close|open)
+                action="$1"
+                ;;
+              *)
+                usage >&2
+                exit 1
+                ;;
+            esac
+
+            outputs_json=$(wlr-randr --json 2>/dev/null || printf '[]')
+            internal=$(printf '%s\n' "$outputs_json" | jq -r '[.[] | select(.name | startswith("eDP")) | .name][0] // ""')
+            ext_enabled=$(printf '%s\n' "$outputs_json" | jq -r '[.[] | select((.name | startswith("eDP") | not) and .enabled == true)] | length')
+
+            case "$action" in
+              close)
+                if (( ext_enabled >= 1 )); then
+                  if [[ -n "$internal" ]]; then
+                    wlr-randr --output "$internal" --off || true
+                  fi
+                else
+                  noctalia msg session lock || true
+                  if [[ -n "$internal" ]]; then
+                    umbriel msg dpms-off "$internal" || true
+                  fi
+                fi
+                ;;
+              open)
+                if [[ -n "$internal" ]]; then
+                  wlr-randr --output "$internal" --on || true
+                  umbriel msg dpms-on "$internal" || true
+                fi
+                ;;
+            esac
+          '';
+        };
       in
       {
         home.packages = [
           displayMode
+          lidHandler
         ];
 
         home.sessionVariables.TERMINAL = "wezterm";

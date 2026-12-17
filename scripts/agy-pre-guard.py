@@ -73,6 +73,8 @@ def is_sensitive_path(path):
         return None
     norm = os.path.normpath(path)
     base = os.path.basename(norm)
+    if norm == "/home/data" or norm.startswith("/home/data/"):
+        return norm
     if norm.endswith("/ai/env") or norm == "ai/env":
         return norm
     if norm.endswith("/gh/hosts.yml") or norm == "gh/hosts.yml":
@@ -351,18 +353,7 @@ def check_command(cmdline):
         if prog == "gh" and pos[:2] == ["auth", "token"]:
             return "deny", "Blocked gh auth token exposure"
 
-        if prog in {"sh", "bash", "zsh", "dash", "fish"} and (
-            "-c" in rest
-            or "-s" in rest
-            or any(
-                t.startswith("-")
-                and not t.startswith("--")
-                and ("c" in t[1:] or "s" in t[1:])
-                for t in rest
-            )
-            or any("<" in t for t in rest)
-            or bool(pos)
-        ):
+        if prog in {"sh", "bash", "zsh", "dash", "fish"}:
             ask_reason = ask_reason or f"Confirm nested shell execution: {prog}"
         elif prog == "find" and any(
             t in {"-delete", "-exec", "-execdir"} for t in rest

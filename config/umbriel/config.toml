@@ -5,6 +5,7 @@
 [include.optional]
 files = [
   "/home/elio/.config/umbriel/noctalia.toml",
+  "/home/elio/.config/umbriel/host.toml",
   "/run/current-system/sw/share/umbriel/effects/animation/workspace_wipe/effect.toml",
 ]
 
@@ -21,8 +22,8 @@ back_and_forth = true
 
 # Lid events
 [events]
-lid_close = "sh -c 'noctalia msg session lock; umbriel msg dpms-off eDP-1'"
-lid_open = "umbriel msg dpms-on eDP-1"
+lid_close = "lid-handler close"
+lid_open = "lid-handler open"
 
 # Inputs
 [input.keyboard]
