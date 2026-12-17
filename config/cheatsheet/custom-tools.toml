@@ -38,10 +38,10 @@ tip = "Defined in aspects/desktop.nix and wired to [events] lid_close/lid_open i
 
 [[entry]]
 cat = "Custom"
-cmd = "display-mode [extend|mirror|external|laptop|status]"
-desc = "Umbriel multi-monitor switcher via wlr-randr & wl-mirror (interactive fzf picker with no args)"
-example = "display-mode extend"
-tip = "Defined in aspects/desktop.nix and bound to Mod+P in config/umbriel/config.toml."
+cmd = "display-mode [extend|mirror|external|laptop|144-sdr|144-hdr|120-sdr|120-hdr|120-auto|status]"
+desc = "Umbriel multi-monitor & zero-rebuild Xiaomi 144Hz/120Hz SDR/HDR switcher (fzf picker with no args)"
+example = "display-mode 144-hdr"
+tip = "Defined in aspects/desktop.nix and bound to Mod+P in config/umbriel/config.toml. Layout modes use wlr-randr/wl-mirror; Xiaomi presets write ~/.config/umbriel/display-profile.toml and run 'umbriel msg config-reload' for live refresh/HDR switching."
 
 [[entry]]
 cat = "Custom"

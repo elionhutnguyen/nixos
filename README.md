@@ -61,9 +61,9 @@ nixos/
     ├── nix-daemon.nix                # Unfree packages, flakes, nixpkgs registry, nix-ld, nh helper, weekly GC & min/max-free GC guardrails
     ├── nvidia-prime.nix              # NVIDIA open driver, PRIME offload, VA-API, RTD3 power management & `gpu-status`
     ├── power-management.nix          # Power profiles, UPower & lid-switch logind policy (host-specific battery threshold lives in `hosts/tuf/default.nix`)
-    ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), Blip file sharing, rclone, and /home/data permissions
+    ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), Blip file sharing (manual launch, autostart disabled), rclone, and /home/data permissions
     ├── locale.nix                    # Asia/Taipei timezone, `tzupdate`, en_GB/ja_JP/zh_TW locales & fcitx5 (VN/CN)
-    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell, Noctalia Greeter (`passwordlessSyncUsers`), `ddcutil`/`i2c` monitor brightness, `lid-handler` (clamshell-aware), dconf, keyring, WezTerm & `foot --server` (transient popups)
+    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell, Noctalia Greeter (`passwordlessSyncUsers`), `ddcutil`/`i2c` monitor brightness, `display-mode` (`Mod+P`, incl. live Xiaomi HDR/refresh profiles), `lid-handler` (clamshell-aware), dconf, keyring, WezTerm & `foot --server` (transient popups)
     ├── waydroid.nix                  # Waydroid Android container (waydroid-nftables) for mobile apps such as LINE
     ├── theming.nix                   # Fonts (Inter, JetBrainsMono Nerd Font + Noto/CJK), adw-gtk3/MoreWaita GTK & Bibata-Modern-Classic cursor
     ├── media.nix                     # PipeWire audio, rtkit, mpv (Wayland + uosc + sponsorblock), wiremix, playerctl/playerctld & ffmpeg
@@ -147,7 +147,8 @@ gcm
   ```bash
   nvidia-offload <command>
   ```
-- **Battery protection:** Charging automatically stops at **80%** on `tuf` (`hosts/tuf/default.nix`).
+- **Battery protection:** Charging automatically stops at **80%** on `tuf` (`hosts/tuf/default.nix`) and via `loq-battery-conservation` (`Long_Life`) on `loq` (`hosts/loq/default.nix`).
+- **Lenovo `loq` RTL8852BD Bluetooth (`hosts/loq/_rtl8852bd-bt.nix`):** Declaratively builds the patched `btrtl` kernel module and extracts `rtl8852bd_eco4.bin` firmware from the Lenovo driver package.
 - **XDG Home Cleanup (`aspects/xdg.nix`):** Only lowercase `documents`, `downloads`, `pictures`, `videos`, and `gdsync` (for `rclone bisync ~/gdsync gehrman:sync`) live directly in `~` (ensured via `systemd.user.tmpfiles.rules`); `Desktop`, `Music`, `Templates`, and `Public` are routed to `~/.local/share/xdg-unused`, and dev tool caches/configs (`cargo`, `rustup`, `go`, `npm`, `node`, `gnupg`, `docker`, `dotnet`, NVIDIA/CUDA shader caches) are steered into `~/.config`, `~/.local/share`, `~/.local/state`, and `~/.cache`.
 
 ### Python, Data & Academic Research Workflows (`uv`, `visidata`, `research.nix`)
@@ -176,7 +177,8 @@ gcm
 - **Wi-Fi Hotspot & Ethernet Sharing Ready (`aspects/system.nix`):** Firewall ports **53 (TCP/UDP)** and **67 (UDP)** are opened **only** for the NetworkManager sharing subnet (`10.42.0.0/24`), plus initial DHCP discovery (`0.0.0.0:68 -> 255.255.255.255:67/udp`), so public Wi-Fi stays locked down while hotspot and shared-Ethernet clients get DNS + DHCP.
 - **Privacy-Respecting DNS (`aspects/system.nix`):** `systemd-resolved` uses **Cloudflare (`1.1.1.1`)** and **Quad9 (`9.9.9.9`)** as fallback resolvers with opportunistic DNS-over-TLS (`MulticastDNS = "no"` to avoid conflicting with Avahi).
 - **Key-Only OpenSSH & Avahi mDNS (`aspects/system.nix`):** Passwordless key-only SSH (`ssh loq.local` / `ssh tuf.local`) with `.local` mDNS discovery over Wi-Fi, Ethernet, or hotspot.
-- **Blip (`aspects/storage.nix`):** Installed system-wide (`inputs.blip.nixosModules.default`, `programs.blip.enable = true`) for fast LAN/cross-device file transfers.
+- **Blip (`aspects/storage.nix`):** Installed system-wide (`inputs.blip.nixosModules.default`, `programs.blip.enable = true`, XDG autostart disabled for manual launch) for fast LAN/cross-device file transfers.
+- **Display Mode & Live Xiaomi HDR/Refresh (`aspects/desktop.nix`, `Mod+P`):** `display-mode` switches multi-monitor layouts (`extend`, `mirror`, `external`, `laptop`) and zero-rebuild Xiaomi G Pro 27i presets (`144-sdr`, `144-hdr`, `120-sdr`, `120-hdr`, `120-auto`) via `~/.config/umbriel/display-profile.toml` + `umbriel msg config-reload`.
 - **Downloads (`aspects/cli-tools.nix`, `aspects/zsh.nix`):** `dl <url>` offers fast multi-connection CLI downloads via `aria2c`.
 - **Gaming (`aspects/gaming.nix`):** Includes `faugus-launcher`, `gamescope`, `steam-run`, and `mangohud` (`Shift_R+F12` toggle, intentionally without `gamemode` so it never conflicts with `ananicy-cpp` or `power-profiles-daemon`).
 

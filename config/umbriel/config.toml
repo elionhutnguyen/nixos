@@ -6,6 +6,7 @@
 files = [
   "/home/elio/.config/umbriel/noctalia.toml",
   "/home/elio/.config/umbriel/host.toml",
+  "/home/elio/.config/umbriel/display-profile.toml",
   "/run/current-system/sw/share/umbriel/effects/animation/workspace_wipe/effect.toml",
 ]
 

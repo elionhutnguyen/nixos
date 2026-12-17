@@ -15,6 +15,8 @@
 
         programs.blip.enable = true;
 
+        environment.etc."xdg/autostart/net.blip.Blip.desktop".enable = lib.mkForce false;
+
         systemd.tmpfiles.rules = lib.mkIf (config.fileSystems ? "/home/data") [
           "d /home/data 0775 root users -"
         ];

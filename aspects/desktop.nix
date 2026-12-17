@@ -82,10 +82,22 @@ _: {
     homeManager =
       {
         config,
+        lib,
         pkgs,
         ...
       }:
       let
+        defaultDisplayProfile = pkgs.writeText "display-profile.toml" ''
+          # profile: 144-sdr
+          [output."Xiaomi Corporation Mi Monitor 5745300001023"]
+          mode = "2560x1440@143.981"
+          bit_depth = 8
+          hdr = "off"
+          vrr = "fullscreen"
+          scale = 1.0
+          cyclic_workspaces = true
+        '';
+
         displayMode = pkgs.writeShellApplication {
           name = "display-mode";
           runtimeInputs = with pkgs; [
@@ -101,7 +113,7 @@ _: {
           text = ''
             usage() {
               cat <<'EOF'
-            Usage: display-mode [extend|mirror|external|laptop|status|-h|--help]
+            Usage: display-mode [extend|mirror|external|laptop|144-sdr|144-hdr|120-sdr|120-hdr|120-auto|status|-h|--help]
 
             Interactive fzf picker opens when no argument is given.
             EOF
@@ -124,6 +136,15 @@ _: {
             if [[ -z "''${WAYLAND_DISPLAY:-}" ]]; then
               notify_err "No Wayland display detected (WAYLAND_DISPLAY unset)."
               exit 1
+            fi
+
+            profile_file="''${XDG_CONFIG_HOME:-$HOME/.config}/umbriel/display-profile.toml"
+            current_profile=""
+            if [[ -r "$profile_file" ]]; then
+              first_line=$(head -n 1 "$profile_file" || true)
+              if [[ "$first_line" == "# profile: "* ]]; then
+                current_profile="''${first_line#\# profile: }"
+              fi
             fi
 
             outputs_json=$(wlr-randr --json)
@@ -163,20 +184,50 @@ _: {
               wlr-randr --output "$1" --off
             }
 
+            apply_profile() {
+              local profile_name="$1"
+              local body="$2"
+              local profile_dir tmp_file
+              profile_dir=$(dirname "$profile_file")
+              mkdir -p "$profile_dir"
+              tmp_file=$(mktemp "$profile_dir/.display-profile.XXXXXX")
+              {
+                printf '# profile: %s\n' "$profile_name"
+                printf '[output."Xiaomi Corporation Mi Monitor 5745300001023"]\n'
+                printf '%s\n' "$body"
+              } > "$tmp_file"
+              chmod 644 "$tmp_file"
+              mv -f "$tmp_file" "$profile_file"
+              if ! umbriel msg config-reload >/dev/null 2>&1; then
+                notify_err "Saved $profile_name, but failed to reload Umbriel config."
+                exit 1
+              fi
+              notify_ok "Xiaomi profile: $profile_name"
+            }
+
             if (( $# == 0 )); then
+              header="Compositor: Umbriel | Internal: $int_display | External: $ext_display"
+              if [[ -n "$current_profile" ]]; then
+                header="$header | Profile: $current_profile"
+              fi
               choice="$(
                 printf '%s\n' \
                   $'extend\tExtend    (Internal + External)' \
                   $'mirror\tMirror    (Clone Internal -> External)' \
                   $'external\tExternal  (External Only, Laptop Off)' \
-                  $'laptop\tLaptop    (Internal Only, External Off)' |
+                  $'laptop\tLaptop    (Internal Only, External Off)' \
+                  $'144-sdr\t144Hz SDR (Xiaomi 8-bit, HDR off, VRR fullscreen)' \
+                  $'144-hdr\t144Hz HDR (Xiaomi HDR on, gamma22, no direct scanout)' \
+                  $'120-sdr\t120Hz SDR (Xiaomi 10-bit, HDR off, no direct scanout)' \
+                  $'120-hdr\t120Hz HDR (Xiaomi 10-bit, HDR on, gamma22)' \
+                  $'120-auto\t120Hz Auto (Xiaomi 10-bit, HDR auto, gamma22)' |
                   fzf --delimiter=$'\t' \
                     --with-nth=2 \
                     --layout=reverse \
                     --border=rounded \
                     --height=100% \
                     --prompt="Display Mode > " \
-                    --header="Compositor: Umbriel | Internal: $int_display | External: $ext_display" |
+                    --header="$header" |
                   cut -f1 || true
               )"
               if [[ -z "$choice" ]]; then
@@ -189,7 +240,8 @@ _: {
 
             case "$mode" in
               status)
-                printf 'Compositor: Umbriel\nInternal:   %s\nExternal:   %s\n' "$int_display" "$ext_display"
+                printf 'Compositor: Umbriel\nInternal:   %s\nExternal:   %s\nProfile:    %s\n' \
+                  "$int_display" "$ext_display" "''${current_profile:-none}"
                 ;;
               extend)
                 kill_mirror
@@ -243,6 +295,21 @@ _: {
                   done
                 fi
                 notify_ok "Laptop Only ($internal)"
+                ;;
+              144-sdr)
+                apply_profile "144-sdr" $'mode = "2560x1440@143.981"\nbit_depth = 8\nhdr = "off"\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
+                ;;
+              144-hdr)
+                apply_profile "144-hdr" $'mode = "2560x1440@143.981"\nhdr = "on"\nsdr_transfer = "gamma22"\ndirect_scanout = false\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
+                ;;
+              120-sdr)
+                apply_profile "120-sdr" $'mode = "2560x1440@119.998"\nbit_depth = 10\nhdr = "off"\ndirect_scanout = false\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
+                ;;
+              120-hdr)
+                apply_profile "120-hdr" $'mode = "2560x1440@119.998"\nbit_depth = 10\nhdr = "on"\nsdr_transfer = "gamma22"\ndirect_scanout = false\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
+                ;;
+              120-auto)
+                apply_profile "120-auto" $'mode = "2560x1440@119.998"\nbit_depth = 10\nhdr = "auto"\nsdr_transfer = "gamma22"\ndirect_scanout = false\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
                 ;;
               *)
                 notify_err "Unknown mode: $mode"
@@ -313,12 +380,21 @@ _: {
         };
       in
       {
-        home.packages = [
-          displayMode
-          lidHandler
-        ];
+        home = {
+          packages = [
+            displayMode
+            lidHandler
+          ];
 
-        home.sessionVariables.TERMINAL = "wezterm";
+          activation.initUmbrielDisplayProfile = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+            profile_file="''${XDG_CONFIG_HOME:-$HOME/.config}/umbriel/display-profile.toml"
+            if [ ! -e "$profile_file" ]; then
+              ${pkgs.coreutils}/bin/install -Dm644 ${defaultDisplayProfile} "$profile_file"
+            fi
+          '';
+
+          sessionVariables.TERMINAL = "wezterm";
+        };
 
         programs.wezterm = {
           enable = true;

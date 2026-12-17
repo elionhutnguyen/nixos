@@ -21,6 +21,10 @@
       url = "github:blip-net/nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    rtl8852bd-bt = {
+      url = "github:mihaits/rtl8852bd-bt-linux";
+      flake = false;
+    };
   };
 
   outputs =
