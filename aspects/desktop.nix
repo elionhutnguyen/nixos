@@ -169,7 +169,7 @@ _: {
                 else
                   path="$raw"
                 fi
-                if [[ "$path" == "~/"* ]]; then
+                if [[ "$path" == \~/* ]]; then
                   path="$HOME/''${path#\~/}"
                 fi
                 if [[ -z "$path" ]]; then

@@ -129,17 +129,10 @@ tip = "Defined in aspects/vcs.nix (also bound to Ctrl+G inside LazyGit). Scans s
 
 [[entry]]
 cat = "Custom"
-cmd = "dl [eth|wifi|net|net on|net off] <url>"
-desc = "Fast aria2c downloader with optional dual-network source routing (dl eth + dl wifi simultaneously)"
-example = "sudo dl net on && dl eth https://example.com/a.iso"
-tip = "Defined in aspects/system.nix (with rp_filter = 2) so 'sudo dl net on/off' works in root's PATH. 'dl net' shows eth (en*, table 201) & wifi (wl*, table 200) status; 'dl eth' / 'dl wifi' bind aria2c --interface to saturate both links."
-
-[[entry]]
-cat = "Custom"
-cmd = "rayburst"
-desc = "GUI download manager with aria2-next engine, Rayburst Connect browser integration, torrents & HLS/DASH"
-example = "rayburst"
-tip = "Installed in aspects/gui-apps.nix (pkgs.rayburst)."
+cmd = "plexo"
+desc = "GUI download manager with multi-network Ethernet + Phone 5G Hotspot combining & browser cookie extension"
+example = "plexo"
+tip = "Wrapped in aspects/gui-apps.nix via pkgs.appimageTools.wrapType2 (v1.0.0, Wayland --ozone-platform-hint=auto). Pairs with net.ipv4.conf.*.rp_filter = 2 in aspects/system.nix to combine Ethernet + Phone 5G Hotspot links."
 
 [[entry]]
 cat = "Custom"

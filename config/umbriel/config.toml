@@ -4,7 +4,6 @@
 # Includes
 [include.optional]
 files = [
-  "/home/elio/.config/umbriel/noctalia.toml",
   "/home/elio/.config/umbriel/host.toml",
   "/home/elio/.config/umbriel/display-profile.toml",
   "/run/current-system/sw/share/umbriel/effects/animation/workspace_wipe/effect.toml",
@@ -48,7 +47,7 @@ sensitivity = 0.0
 
 # Layout & Appearance
 [layout]
-mode = "scrolling"
+mode = "master"
 gap = 2
 extent_presets = [0.333, 0.5, 0.667]
 
@@ -116,7 +115,7 @@ duration_ms = 200
 curve = "easeout"
 
 [animation.dim_unfocused]
-enabled = true
+enabled = false
 dim = 0.05
 
 [animation.dialogs]
@@ -169,10 +168,6 @@ match.is_only_window = true
 border_width = 0
 
 [[window_rule]]
-match.is_alone = true
-default_maximize = true
-
-[[window_rule]]
 match.is_scratchpad = true
 border_color_focused = "#f9e2af"
 border_color_unfocused = "#fab387"
@@ -187,11 +182,6 @@ border_color_unfocused = "#a6e3a1"
 match.app_id = '^org\.wezfurlong\.wezterm$'
 blur = true
 default_scrolling_extent = 0.5
-
-[[window_rule]]
-match.app_id = '^org\.wezfurlong\.wezterm$'
-match.is_focused = false
-opacity = 0.92
 
 [[window_rule]]
 match.app_id = '^dev\.elio\.(cheatsheet|display-mode|ai-check|scrollback)$'
@@ -232,10 +222,6 @@ default_floating_size = { width = 0.82, height = 0.78 }
 [[window_rule]]
 match.app_id = '^obsidian$'
 default_floating_size = { width = 0.80, height = 0.82 }
-
-[[window_rule]]
-match.app_id = '^(brave-browser|brave-origin|firefox|code|DesktopEditors)$'
-default_scrolling_extent = 0.667
 
 [[window_rule]]
 match.app_id = '^(mpv|sioyek)$'

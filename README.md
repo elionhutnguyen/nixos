@@ -57,7 +57,7 @@ nixos/
 │   └── secret-scan.sh                # Shared secret-detection helper for `ai` and `gcm`
 └── aspects/                          # 23 modular building blocks (auto-discovered by import-tree)
     ├── defaults.nix                  # Baseline stateVersion ("26.05"), Home Manager integration, Den batteries & shared `laptop-base` host aspect
-    ├── system.nix                    # Kernel, systemd-boot (10 gens), sysctl hardening (`rp_filter = 2`), dual-network `dl` (`eth`/`wifi`/`net`), zram (50% zstd), tmpfs /tmp, NetworkManager, 10.42.0.0/24 hotspot + initial DHCP discovery firewall, Bluetooth, DNS, Avahi mDNS (`.local`), key-only OpenSSH, earlyoom, fstrim, fwupd, journald caps & ananicy-cpp
+    ├── system.nix                    # Kernel, systemd-boot (10 gens), sysctl hardening (`rp_filter = 2` for multi-interface combining), zram (50% zstd), tmpfs /tmp, NetworkManager, 10.42.0.0/24 hotspot + initial DHCP discovery firewall, Bluetooth, DNS, Avahi mDNS (`.local`), key-only OpenSSH, earlyoom, fstrim, fwupd, journald caps & ananicy-cpp
     ├── nix-daemon.nix                # Unfree packages, flakes, nixpkgs registry, nix-ld, nh helper, weekly GC & min/max-free GC guardrails
     ├── nvidia-prime.nix              # NVIDIA open driver, PRIME offload, VA-API, RTD3 power management & `gpu-status`
     ├── power-management.nix          # Power profiles, UPower & lid-switch logind policy (host-specific battery threshold lives in `hosts/tuf/default.nix`)
@@ -69,7 +69,7 @@ nixos/
     ├── media.nix                     # PipeWire audio, rtkit, mpv (Wayland + uosc + sponsorblock), wiremix, playerctl/playerctld & ffmpeg
     ├── gaming.nix                    # faugus-launcher, gamescope, steam-run & mangohud (Shift_R+F12)
     ├── zsh.nix                       # Zsh (native Vi-mode + text objects/surround, 24h compinit cache), minimal plugin-free tmux, atuin (`Ctrl+R`), fzf-tab, nix-index/comma, tealdeer, zoxide, starship, `tm`/`ns`/`lg`/`cs`/`gpatch`
-    ├── cli-tools.nix                 # ripgrep, fd, btop, glow, yazi (media previews + `c a`/`c A` `ai pack` + `c c` `ai check add` + Noctalia annotate), cached `keys`, `repo-check`, `repomix`, `xh`, `tokei`, rsync, aria2, trash-cli, nix-search-tv, formatters/linters & HW diagnostics
+    ├── cli-tools.nix                 # ripgrep, fd, btop, glow, yazi (media previews + `c a`/`c A` `ai pack` + `c c` `ai check add` + Noctalia annotate), cached `keys`, `repo-check`, `repomix`, `xh`, `tokei`, rsync, trash-cli, nix-search-tv, formatters/linters & HW diagnostics
     ├── neovim.nix                    # Neovim (`vi`/`vim`/`vimdiff` aliases), 21 Treesitter grammars, render-markdown.nvim & Nix/Lua/Bash/Markdown/TOML/YAML/JSON LSPs
     ├── vcs.nix                       # Git (SSH commit signing, delta diffs, zdiff3), SSH agent, GitHub CLI (`gh`), `lazygit` (`delta` + `Ctrl+G` `gcm`) & standalone `gcm` (Gemini Web)
     ├── python.nix                    # Python 3, uv, ruff, basedpyright, sqlite, duckdb, visidata & `UV_PYTHON_PREFERENCE=only-managed`
@@ -77,7 +77,7 @@ nixos/
     ├── antigravity.nix               # Google Antigravity CLI (`agy`, `agentMode = "accept-edits"`), `ai` CLI wrapper (`scripts/ai.sh` + `scripts/aisys.py`), live `GEMINI.md`, hooks (`hooks.json` -> `scripts/agy-pre-guard.py`), MCP (`nixos`, `context7`), sandbox & permissions
     ├── brave.nix                     # Brave Origin with Wayland IME flags & managed enterprise policy forcing Vimium C
     ├── firefox.nix                   # Hardened secondary Firefox (Brave default search, DoH, HTTPS-Only, strict tracking protection, AI/telemetry disabled, Vimium C & uBlock Origin)
-    ├── gui-apps.nix                  # Anki, Materialgram, Rayburst, OnlyOffice & VS Code
+    ├── gui-apps.nix                  # Anki, Materialgram, Plexo, OnlyOffice & VS Code
     └── xdg.nix                       # Keeps `~` clean (lowercase `documents`/`downloads`/`pictures`/`videos`/`gdsync` + Brave Origin & `nvim-wezterm`/`yazi-wezterm` default openers)
 ```
 
@@ -180,7 +180,7 @@ gcm
 - **Key-Only OpenSSH & Avahi mDNS (`aspects/system.nix`):** Passwordless key-only SSH (`ssh loq.local` / `ssh tuf.local`) with `.local` mDNS discovery over Wi-Fi, Ethernet, or hotspot.
 - **Blip (`aspects/storage.nix`):** Installed system-wide (`inputs.blip.nixosModules.default`, `programs.blip.enable = true`, XDG autostart disabled for manual launch) for fast LAN/cross-device file transfers.
 - **Display Mode, Wake & Live HDR/Refresh (`aspects/desktop.nix`, `Mod+P` / `Mod+Alt+P`):** `display-mode` provides a 2-step Layout → Signal picker (`extend`, `external`, `mirror`, `laptop`, plus `keep`, dynamic `180-*`/`144-sdr`/`120-*` presets from `umbriel outputs`, or transient `safe-1080p` projector mode) and CLI support (`display-mode <layout> [signal]`). `display-wake` recovers stuck external displays after DPMS/screen-off via Noctalia's `resume_command` or `Mod+Alt+P`.
-- **Downloads (`aspects/system.nix`, `aspects/gui-apps.nix`):** `dl <url>` offers fast multi-connection CLI downloads via `aria2c`, plus `sudo dl net on` / `dl eth` / `dl wifi` / `dl net` (`rp_filter = 2`) for simultaneous dual-network downloading; `rayburst` provides a GUI download manager (`aria2-next` + `Rayburst Connect` + torrents + HLS/DASH).
+- **Downloads (`aspects/gui-apps.nix`, `aspects/system.nix`):** `plexo` (AppImage v1.0.0 wrapped via `appimageTools.wrapType2`) provides multi-network Ethernet + Phone 5G Hotspot download combining (paired with `net.ipv4.conf.*.rp_filter = 2` in `aspects/system.nix`) and browser cookie extension support.
 - **Gaming (`aspects/gaming.nix`):** Includes `faugus-launcher`, `gamescope`, `steam-run`, and `mangohud` (`Shift_R+F12` toggle, intentionally without `gamemode` so it never conflicts with `ananicy-cpp` or `power-profiles-daemon`).
 
 ### Adding or Removing Software

@@ -628,7 +628,6 @@ _: {
           glow
           ripdrag
           rsync
-          aria2
           repomix
           xh
           tokei

@@ -20,6 +20,23 @@
           pkgs,
           ...
         }:
+        let
+          startUmbrielNvidia = pkgs.writeShellApplication {
+            name = "start-umbriel-nvidia";
+            runtimeInputs = [
+              pkgs.coreutils
+              pkgs.systemd
+            ];
+            text = ''
+              nv="$(readlink -f /dev/dri/by-path/pci-0000:01:00.0-card)"
+              export WLR_DRM_DEVICES="$nv"
+              rc=0
+              ${lib.getExe' config.programs.umbriel.package "start-umbriel"} || rc=$?
+              systemctl --user unset-environment WLR_DRM_DEVICES 2>/dev/null || true
+              exit "$rc"
+            '';
+          };
+        in
         {
           imports = [
             ./_hardware-configuration.nix
@@ -39,7 +56,7 @@
                   [Desktop Entry]
                   Name=Umbriel (NVIDIA Primary)
                   Comment=Umbriel compositor with RTX 5060 primary renderer for external HDMI
-                  Exec=env WLR_DRM_DEVICES=/dev/dri/by-path/pci-0000:01:00.0-card:/dev/dri/by-path/pci-0000:64:00.0-card ${lib.getExe' config.programs.umbriel.package "start-umbriel"}
+                  Exec=${lib.getExe startUmbrielNvidia}
                   Type=Application
                   DesktopNames=Umbriel
                 '';
