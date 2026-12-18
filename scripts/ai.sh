@@ -11,7 +11,7 @@ Subcommands:
                            Multi-source compose/edit & cross-model verifier (default: deep)
   instructions [-p|--print] [global|project|dir|file]...
                            Combine GEMINI.md / Markdown instructions and copy
-  pack [-f|--file] [path...] [-- repomix-flags...]
+  pack [-f|--file] [-a|--all] [path...] [-- repomix-flags...]
                            Pack files/folders via repomix into /tmp/ai-pack-*.md
 
 Options:
@@ -57,19 +57,41 @@ EOF
 
 usage_pack() {
 	cat <<'EOF'
-Usage: ai pack [-f|--file] [path...] [-- repomix-flags...]
+Usage: ai pack [-f|--file] [-a|--all|--no-aiignore] [path...] [-- repomix-flags...]
 
 Pack directories or files via repomix into /tmp/ai-pack-*.md and copy raw
-Markdown text to the Wayland clipboard by default.
+Markdown text to the Wayland clipboard by default. Directory walks respect
+.gitignore and .aiignore; explicitly passed files always bypass .aiignore.
 
 Options:
-  -f, --file   Copy a file:// URI list (text/uri-list) instead of raw Markdown text
-  -h, --help   Show this help message
-  --           Forward remaining flags directly to repomix
+  -f, --file             Copy a file:// URI list (text/uri-list) instead of raw Markdown text
+  -a, --all, --no-aiignore
+                         Bypass .aiignore and include all non-gitignored files
+  -h, --help             Show this help message
+  --                     Forward remaining flags directly to repomix
 EOF
 }
 
+find_aiignore_root() {
+	local dir="$1"
+	while true; do
+		if [[ -f "$dir/.aiignore" ]]; then
+			printf '%s\n' "$dir"
+			return 0
+		fi
+		if [[ -e "$dir/.git" || "$dir" == "/" ]]; then
+			return 1
+		fi
+		dir=$(dirname -- "$dir")
+	done
+}
+
 pack_paths_to_file() {
+	local ignore_aiignore=0
+	if [[ "${1:-}" == "--no-aiignore" ]]; then
+		ignore_aiignore=1
+		shift
+	fi
 	local out="$1"
 	shift
 	local paths=()
@@ -84,11 +106,21 @@ pack_paths_to_file() {
 		shift
 	done
 
-	local p
+	local p abs_p aiignore_root rel_p
 	{
 		for p in "${paths[@]}"; do
 			if [[ -d "$p" ]]; then
-				fd --hidden --exclude .git --type f --absolute-path . "$p"
+				if [[ "$ignore_aiignore" -eq 0 ]]; then
+					abs_p=$(realpath -- "$p")
+					if aiignore_root=$(find_aiignore_root "$abs_p"); then
+						rel_p=$(realpath --relative-to="$aiignore_root" -- "$abs_p")
+						(cd "$aiignore_root" && fd --hidden --exclude .git --ignore-file "$aiignore_root/.aiignore" --type f --absolute-path . "$rel_p")
+					else
+						fd --hidden --exclude .git --type f --absolute-path . "$p"
+					fi
+				else
+					fd --hidden --exclude .git --type f --absolute-path . "$p"
+				fi
 			else
 				realpath -- "$p"
 			fi
@@ -724,12 +756,17 @@ cmd_instructions() {
 cmd_pack() {
 	umask 077
 	local file_uri_mode=0
+	local ignore_aiignore=0
 	local paths=()
 	local extra_flags=()
 	while [[ $# -gt 0 ]]; do
 		case "$1" in
 		-f | --file)
 			file_uri_mode=1
+			shift
+			;;
+		-a | --all | --no-aiignore)
+			ignore_aiignore=1
 			shift
 			;;
 		-h | --help)
@@ -778,7 +815,11 @@ cmd_pack() {
 		out=$(mktemp "/tmp/ai-pack-multi-${ts}-XXXXXX.md")
 	fi
 
-	pack_paths_to_file "$out" "${paths[@]}" -- "${extra_flags[@]}"
+	if [[ "$ignore_aiignore" -eq 1 ]]; then
+		pack_paths_to_file --no-aiignore "$out" "${paths[@]}" -- "${extra_flags[@]}"
+	else
+		pack_paths_to_file "$out" "${paths[@]}" -- "${extra_flags[@]}"
+	fi
 
 	if [[ "$file_uri_mode" -eq 1 ]]; then
 		python3 -c 'import pathlib, sys; sys.stdout.write(pathlib.Path(sys.argv[1]).resolve().as_uri() + "\r\n")' "$out" |

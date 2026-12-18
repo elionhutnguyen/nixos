@@ -57,18 +57,18 @@ nixos/
 │   └── secret-scan.sh                # Shared secret-detection helper for `ai` and `gcm`
 └── aspects/                          # 23 modular building blocks (auto-discovered by import-tree)
     ├── defaults.nix                  # Baseline stateVersion ("26.05"), Home Manager integration, Den batteries & shared `laptop-base` host aspect
-    ├── system.nix                    # Kernel, systemd-boot (10 gens), sysctl hardening, zram (50% zstd), tmpfs /tmp, NetworkManager, 10.42.0.0/24 hotspot + initial DHCP discovery firewall, Bluetooth, DNS, Avahi mDNS (`.local`), key-only OpenSSH, earlyoom, fstrim, fwupd, journald caps & ananicy-cpp
+    ├── system.nix                    # Kernel, systemd-boot (10 gens), sysctl hardening (`rp_filter = 2`), dual-network `dl` (`eth`/`wifi`/`net`), zram (50% zstd), tmpfs /tmp, NetworkManager, 10.42.0.0/24 hotspot + initial DHCP discovery firewall, Bluetooth, DNS, Avahi mDNS (`.local`), key-only OpenSSH, earlyoom, fstrim, fwupd, journald caps & ananicy-cpp
     ├── nix-daemon.nix                # Unfree packages, flakes, nixpkgs registry, nix-ld, nh helper, weekly GC & min/max-free GC guardrails
     ├── nvidia-prime.nix              # NVIDIA open driver, PRIME offload, VA-API, RTD3 power management & `gpu-status`
     ├── power-management.nix          # Power profiles, UPower & lid-switch logind policy (host-specific battery threshold lives in `hosts/tuf/default.nix`)
     ├── storage.nix                   # USB/removable auto-mounting (udisks2/gvfs/udiskie), Blip file sharing (manual launch, autostart disabled), rclone, and /home/data permissions
     ├── locale.nix                    # Asia/Taipei timezone, `tzupdate`, en_GB/ja_JP/zh_TW locales & fcitx5 (VN/CN)
-    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell, Noctalia Greeter (`passwordlessSyncUsers`), `ddcutil`/`i2c` monitor brightness, universal `display-mode` (`Mod+P`, layouts, `safe-1080p` projector mode & dynamic HDR/refresh presets), `lid-handler` (clamshell-aware), dconf, keyring, WezTerm & `foot --server` (transient popups)
+    ├── desktop.nix                   # Umbriel compositor, Noctalia v5 shell, Noctalia Greeter (`passwordlessSyncUsers`), `ddcutil`/`i2c` monitor brightness, `evtest` + `input` group (for Bongo Cat), Everything Launcher helpers (`noctalia-file-search`, `noctalia-launcher-action`), 2-step `display-mode` (`Mod+P`), `display-wake` (`Mod+Alt+P` + screen-off `resume_command`), `lid-handler` (clamshell-aware), dconf, keyring, WezTerm & `foot --server` (transient popups)
     ├── waydroid.nix                  # Waydroid Android container (waydroid-nftables) for mobile apps such as LINE
     ├── theming.nix                   # Fonts (Inter, JetBrainsMono Nerd Font + Noto/CJK), adw-gtk3/MoreWaita GTK & Bibata-Modern-Classic cursor
     ├── media.nix                     # PipeWire audio, rtkit, mpv (Wayland + uosc + sponsorblock), wiremix, playerctl/playerctld & ffmpeg
     ├── gaming.nix                    # faugus-launcher, gamescope, steam-run & mangohud (Shift_R+F12)
-    ├── zsh.nix                       # Zsh (native Vi-mode + text objects/surround, 24h compinit cache), minimal plugin-free tmux, atuin (`Ctrl+R`), fzf-tab, nix-index/comma, tealdeer, zoxide, starship, `tm`/`ns`/`lg`/`cs`/`dl`/`gpatch`
+    ├── zsh.nix                       # Zsh (native Vi-mode + text objects/surround, 24h compinit cache), minimal plugin-free tmux, atuin (`Ctrl+R`), fzf-tab, nix-index/comma, tealdeer, zoxide, starship, `tm`/`ns`/`lg`/`cs`/`gpatch`
     ├── cli-tools.nix                 # ripgrep, fd, btop, glow, yazi (media previews + `c a`/`c A` `ai pack` + `c c` `ai check add` + Noctalia annotate), cached `keys`, `repo-check`, `repomix`, `xh`, `tokei`, rsync, aria2, trash-cli, nix-search-tv, formatters/linters & HW diagnostics
     ├── neovim.nix                    # Neovim (`vi`/`vim`/`vimdiff` aliases), 21 Treesitter grammars, render-markdown.nvim & Nix/Lua/Bash/Markdown/TOML/YAML/JSON LSPs
     ├── vcs.nix                       # Git (SSH commit signing, delta diffs, zdiff3), SSH agent, GitHub CLI (`gh`), `lazygit` (`delta` + `Ctrl+G` `gcm`) & standalone `gcm` (Gemini Web)
@@ -77,7 +77,7 @@ nixos/
     ├── antigravity.nix               # Google Antigravity CLI (`agy`, `agentMode = "accept-edits"`), `ai` CLI wrapper (`scripts/ai.sh` + `scripts/aisys.py`), live `GEMINI.md`, hooks (`hooks.json` -> `scripts/agy-pre-guard.py`), MCP (`nixos`, `context7`), sandbox & permissions
     ├── brave.nix                     # Brave Origin with Wayland IME flags & managed enterprise policy forcing Vimium C
     ├── firefox.nix                   # Hardened secondary Firefox (Brave default search, DoH, HTTPS-Only, strict tracking protection, AI/telemetry disabled, Vimium C & uBlock Origin)
-    ├── gui-apps.nix                  # Anki, Materialgram, OnlyOffice & VS Code
+    ├── gui-apps.nix                  # Anki, Materialgram, Rayburst, OnlyOffice & VS Code
     └── xdg.nix                       # Keeps `~` clean (lowercase `documents`/`downloads`/`pictures`/`videos`/`gdsync` + Brave Origin & `nvim-wezterm`/`yazi-wezterm` default openers)
 ```
 
@@ -100,8 +100,8 @@ git add aspects/<new-file>.nix scripts/<new-script>
 # 3. If you added a NEW input to flake.nix, lock only the new input first
 nix flake lock
 
-# 4. Optional: zero-pollution static checks before building (`repo-check` runs all of these)
-repo-check
+# 4. Optional: zero-pollution static checks before building (`repo-check --fix` auto-formats first; `repo-check --full` also evals all hosts offline)
+repo-check --full
 
 # 5. Test-build WITHOUT modifying your running system or boot menu
 nh os build
@@ -179,8 +179,8 @@ gcm
 - **Privacy-Respecting DNS (`aspects/system.nix`):** `systemd-resolved` uses **Cloudflare (`1.1.1.1`)** and **Quad9 (`9.9.9.9`)** as fallback resolvers with opportunistic DNS-over-TLS (`MulticastDNS = "no"` to avoid conflicting with Avahi).
 - **Key-Only OpenSSH & Avahi mDNS (`aspects/system.nix`):** Passwordless key-only SSH (`ssh loq.local` / `ssh tuf.local`) with `.local` mDNS discovery over Wi-Fi, Ethernet, or hotspot.
 - **Blip (`aspects/storage.nix`):** Installed system-wide (`inputs.blip.nixosModules.default`, `programs.blip.enable = true`, XDG autostart disabled for manual launch) for fast LAN/cross-device file transfers.
-- **Display Mode & Live HDR/Refresh (`aspects/desktop.nix`, `Mod+P`):** `display-mode` works across any connected external monitor, TV, or projector—switching layouts (`extend`, `mirror`, `external`, `laptop`), transient projector compatibility (`safe-1080p` at 1920x1080@60 without touching `display-profile.toml`), and dynamic signal presets detected from `umbriel outputs` (`clean-3` HDMI: `144-sdr`, `120-auto`, `120-hdr`; DP 1.4: `180-auto`, `180-hdr`, `180-sdr`) via `~/.config/umbriel/display-profile.toml` + `umbriel msg config-reload`.
-- **Downloads (`aspects/cli-tools.nix`, `aspects/zsh.nix`):** `dl <url>` offers fast multi-connection CLI downloads via `aria2c`.
+- **Display Mode, Wake & Live HDR/Refresh (`aspects/desktop.nix`, `Mod+P` / `Mod+Alt+P`):** `display-mode` provides a 2-step Layout → Signal picker (`extend`, `external`, `mirror`, `laptop`, plus `keep`, dynamic `180-*`/`144-sdr`/`120-*` presets from `umbriel outputs`, or transient `safe-1080p` projector mode) and CLI support (`display-mode <layout> [signal]`). `display-wake` recovers stuck external displays after DPMS/screen-off via Noctalia's `resume_command` or `Mod+Alt+P`.
+- **Downloads (`aspects/system.nix`, `aspects/gui-apps.nix`):** `dl <url>` offers fast multi-connection CLI downloads via `aria2c`, plus `sudo dl net on` / `dl eth` / `dl wifi` / `dl net` (`rp_filter = 2`) for simultaneous dual-network downloading; `rayburst` provides a GUI download manager (`aria2-next` + `Rayburst Connect` + torrents + HLS/DASH).
 - **Gaming (`aspects/gaming.nix`):** Includes `faugus-launcher`, `gamescope`, `steam-run`, and `mangohud` (`Shift_R+F12` toggle, intentionally without `gamemode` so it never conflicts with `ananicy-cpp` or `power-profiles-daemon`).
 
 ### Adding or Removing Software
@@ -215,7 +215,7 @@ gcm
    - Configured in `aspects/locale.nix` with `fcitx5-bamboo` (Vietnamese) and `fcitx5-chinese-addons` (Traditional/Simplified Chinese), auto-started via systemd XDG autostart under Umbriel (`Ctrl+Alt+E` / `V` / `C` switch directly between English / Bamboo / Pinyin). `fcitx5/profile` and `fcitx5/conf/*.conf` are declaratively managed by `aspects/locale.nix`; run `fcitx5-configtool` only to adjust writable `~/.config/fcitx5/config` global hotkeys/behavior.
 5. **Umbriel Layouts (`Mod+Alt+Space`), Noctalia Greeter Wallpaper & Waydroid First-Time Init:**
    - Inside Umbriel, press `Mod+Alt+Space` to cycle active layouts (`scrolling`, `dwindle`, `master`, `stacking`), and run `umbriel config validate` to syntax-check `config.toml`.
-   - Noctalia v5 (`config/noctalia/config.toml`) enables the Catppuccin auto light/dark + nightlight schedule (`07:00`/`20:00`) with `shell_mode = "dark"`, fixed Taoyuan coordinates (`auto_locate = false`, `25.05`, `121.38`), wallpaper lockscreen (`blurred_desktop = false`), built-in `umbriel`/`gtk3`/`gtk4` color templates, native `sysmon` (`cpu`/`ram`) + local `elio/laptop` Luau plugin (`igpu`/`dgpu`/`layout`) in `config/noctalia/plugins/` (loaded via `[[plugins.source]]`), native `[wallpaper.automation]` daily rotation from `~/pictures/wallpapers`, built-in Polkit agent & weather widget, and `[shell.greeter_sync] auto_sync = true` paired with `services.displayManager.noctalia-greeter.passwordlessSyncUsers = [ "elio" ]` in `aspects/desktop.nix` so desktop theme & wallpaper changes sync automatically to the greeter.
+   - Noctalia v5 (`config/noctalia/config.toml`) enables the Catppuccin auto light/dark + nightlight schedule (`07:00`/`20:00`) with `shell_mode = "dark"`, fixed Taoyuan coordinates (`auto_locate = false`, `25.05`, `121.38`), wallpaper lockscreen (`blurred_desktop = false`), built-in `umbriel`/`gtk3`/`gtk4` color templates, native `sysmon` (`cpu_temp`/`ram`) + animated top-bar cats (`noctalia/bongocat` via `evtest` + `input` group and `dotnetrob/cat` replacing the CPU text widget) + local `elio/laptop` Luau plugin (`igpu`/`dgpu`/`layout`) in `config/noctalia/plugins/` (loaded via `[[plugins.source]]` alongside `official`/`community` git sources), Everything Launcher providers (`/f` via `noctalia-file-search` + `~/.config/noctalia/file-ignore`, `/g`, `/nix`, `/cmd`), native `[wallpaper.automation]` daily rotation from `~/pictures/wallpapers`, built-in Polkit agent & weather widget, and `[shell.greeter_sync] auto_sync = true` paired with `services.displayManager.noctalia-greeter.passwordlessSyncUsers = [ "elio" ]` in `aspects/desktop.nix` so desktop theme & wallpaper changes sync automatically to the greeter.
    - After your first `nh os switch` with `aspects/waydroid.nix`, run `sudo waydroid init` once before launching `waydroid show-full-ui`.
 6. **Home Manager `.backup` File Collisions (`aspects/defaults.nix`):**
    - `home-manager.backupFileExtension = "backup"` safely renames existing unmanaged dotfiles to `<file>.backup` instead of aborting on first switch.

@@ -29,36 +29,84 @@
           system.stateVersion = "26.05";
 
           # Lag-free external HDMI session using RTX 5060 as primary DRM renderer (no BIOS change needed)
-          services.displayManager.sessionPackages = [
-            (pkgs.writeTextFile {
-              name = "umbriel-nvidia";
-              destination = "/share/wayland-sessions/umbriel-nvidia.desktop";
-              derivationArgs.passthru.providedSessions = [ "umbriel-nvidia" ];
-              text = ''
-                [Desktop Entry]
-                Name=Umbriel (NVIDIA Primary)
-                Comment=Umbriel compositor with RTX 5060 primary renderer for external HDMI
-                Exec=env WLR_DRM_DEVICES=/dev/dri/by-path/pci-0000:01:00.0-card:/dev/dri/by-path/pci-0000:64:00.0-card ${lib.getExe' config.programs.umbriel.package "start-umbriel"}
-                Type=Application
-                DesktopNames=Umbriel
-              '';
-            })
-          ];
+          services = {
+            displayManager.sessionPackages = [
+              (pkgs.writeTextFile {
+                name = "umbriel-nvidia";
+                destination = "/share/wayland-sessions/umbriel-nvidia.desktop";
+                derivationArgs.passthru.providedSessions = [ "umbriel-nvidia" ];
+                text = ''
+                  [Desktop Entry]
+                  Name=Umbriel (NVIDIA Primary)
+                  Comment=Umbriel compositor with RTX 5060 primary renderer for external HDMI
+                  Exec=env WLR_DRM_DEVICES=/dev/dri/by-path/pci-0000:01:00.0-card:/dev/dri/by-path/pci-0000:64:00.0-card ${lib.getExe' config.programs.umbriel.package "start-umbriel"}
+                  Type=Application
+                  DesktopNames=Umbriel
+                '';
+              })
+            ];
 
-          # Lenovo LOQ 15AHP11 battery conservation (~75-80% cap via modern charge_types sysfs)
-          systemd.services.loq-battery-conservation = {
-            description = "Enable Lenovo battery conservation mode (Long_Life ~80% cap)";
-            wantedBy = [ "multi-user.target" ];
-            after = [ "systemd-udev-settle.service" ];
-            serviceConfig = {
-              Type = "oneshot";
-              RemainAfterExit = true;
-            };
-            script = ''
-              if [ -w /sys/class/power_supply/BAT0/charge_types ]; then
-                echo Long_Life > /sys/class/power_supply/BAT0/charge_types
-              fi
+            # Event-driven Fn+Q platform-profile -> power-profiles-daemon sync (no polling)
+            udev.extraRules = ''
+              ACTION=="change", SUBSYSTEM=="platform-profile", KERNEL=="platform-profile-0", TAG+="systemd", ENV{SYSTEMD_WANTS}="loq-power-sync.service"
             '';
+          };
+
+          systemd.services = {
+            # Lenovo LOQ 15AHP11 battery conservation (~75-80% cap via modern charge_types sysfs)
+            loq-battery-conservation = {
+              description = "Enable Lenovo battery conservation mode (Long_Life ~80% cap)";
+              wantedBy = [ "multi-user.target" ];
+              after = [ "systemd-udev-settle.service" ];
+              serviceConfig = {
+                Type = "oneshot";
+                RemainAfterExit = true;
+              };
+              script = ''
+                if [ -w /sys/class/power_supply/BAT0/charge_types ]; then
+                  echo Long_Life > /sys/class/power_supply/BAT0/charge_types
+                fi
+              '';
+            };
+
+            loq-power-sync = {
+              description = "Sync Lenovo Fn+Q platform-profile changes with power-profiles-daemon";
+              path = [ pkgs.power-profiles-daemon ];
+              serviceConfig.Type = "oneshot";
+              script = ''
+                if [ ! -r /sys/class/platform-profile/platform-profile-0/profile ]; then
+                  exit 0
+                fi
+                read -r p0 < /sys/class/platform-profile/platform-profile-0/profile || exit 0
+                p1=""
+                if [ -r /sys/class/platform-profile/platform-profile-1/profile ]; then
+                  read -r p1 < /sys/class/platform-profile/platform-profile-1/profile || true
+                fi
+
+                case "$p0" in
+                  low-power)
+                    target_ppd="power-saver"
+                    target_p1="low-power"
+                    ;;
+                  balanced)
+                    target_ppd="balanced"
+                    target_p1="balanced"
+                    ;;
+                  balanced-performance | performance)
+                    target_ppd="performance"
+                    target_p1="performance"
+                    ;;
+                  *)
+                    exit 0
+                    ;;
+                esac
+
+                cur_ppd="$(powerprofilesctl get 2>/dev/null || true)"
+                if [ "$cur_ppd" != "$target_ppd" ] || [ "$p1" != "$target_p1" ]; then
+                  powerprofilesctl set "$target_ppd"
+                fi
+              '';
+            };
           };
 
           hardware.nvidia.prime = {

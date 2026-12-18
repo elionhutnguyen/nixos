@@ -3,17 +3,17 @@
 
 [[entry]]
 cat = "Custom"
-cmd = "ai pack [path...] [-- flags]"
+cmd = "ai pack [-a] [path...] [-- flags]"
 desc = "Pack 1+ folders or files via repomix --stdin into /tmp/ai-pack-*.md & copy raw Markdown text"
 example = "ai pack ~/workspace/nixos ~/workspace/career -- --compress"
-tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix). Unified repomix --stdin pipeline supports 1 folder, multiple folders, files, or mixed paths; excludes **/GEMINI.md via repomix.config.json (use 'ai instructions'). Copies raw Markdown text by default; in Yazi press 'c a'."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix). Unified repomix --stdin pipeline supports 1 folder, multiple folders, files, or mixed paths; directory walks respect .gitignore and .aiignore (use '-a'/'--all'/'--no-aiignore' to bypass .aiignore, or pass a file path directly) and exclude **/GEMINI.md via repomix.config.json (use 'ai instructions'). Copies raw Markdown text by default; in Yazi press 'c a'."
 
 [[entry]]
 cat = "Custom"
-cmd = "ai pack -f [path...] [-- flags]"
+cmd = "ai pack -f [-a] [path...] [-- flags]"
 desc = "Pack 1+ folders or files via repomix --stdin & copy file:// URI (text/uri-list) for attachment paste"
 example = "ai pack -f aspects/xdg.nix aspects/storage.nix"
-tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix). Same unified repomix --stdin pipeline as 'ai pack', but copies a file:// URI for file-upload attachment paste; in Yazi press 'c A'."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix). Same unified repomix --stdin pipeline as 'ai pack' (respects .aiignore on directory walks unless '-a'/'--all' is passed), but copies a file:// URI for file-upload attachment paste; in Yazi press 'c A'."
 
 [[entry]]
 cat = "Custom"
@@ -38,10 +38,17 @@ tip = "Defined in aspects/desktop.nix and wired to [events] lid_close/lid_open i
 
 [[entry]]
 cat = "Custom"
-cmd = "display-mode [extend|mirror|external|laptop|safe-1080p|144-sdr|120-auto|120-hdr|180-auto|180-hdr|180-sdr|status]"
-desc = "Universal Umbriel display, projector & HDR/refresh switcher (fzf picker with no args)"
-example = "display-mode 120-auto"
-tip = "Defined in aspects/desktop.nix and bound to Mod+P in config/umbriel/config.toml. Layout modes (extend/mirror/external/laptop) & projector safe-1080p use wlr-randr/wl-mirror without touching display-profile.toml; signal presets dynamically inspect 'umbriel outputs' for the connected monitor's Config name & supported rates (clean-3 HDMI: 144-sdr, 120-auto, 120-hdr; DP 1.4: 180-auto, 180-hdr, 180-sdr), write ~/.config/umbriel/display-profile.toml, and run 'umbriel msg config-reload'."
+cmd = "display-mode [layout] [signal]"
+desc = "2-step Umbriel Layout -> Signal switcher (extend/external/mirror/laptop + dynamic HDR/refresh or safe-1080p)"
+example = "display-mode external 144-sdr"
+tip = "Defined in aspects/desktop.nix and bound to Mod+P in config/umbriel/config.toml. Interactive fzf picks Layout first (laptop skips Step 2), then Signal (keep, DP 1.4 180-*, HDMI 144-sdr/120-auto/120-hdr, or transient safe-1080p projector mode). Applies Signal then Layout and sends one combined toast."
+
+[[entry]]
+cat = "Custom"
+cmd = "display-wake"
+desc = "Recover any Umbriel output stuck in Enabled: yes + Power: off after screen-off (Mod+Alt+P)"
+example = "display-wake"
+tip = "Defined in aspects/desktop.nix, wired to [idle.behavior.screen-off] resume_command in config/noctalia/config.toml, and bound to Mod+Alt+P in config/umbriel/config.toml. Exits 0 immediately without flicker if no outputs are stuck."
 
 [[entry]]
 cat = "Custom"
@@ -52,10 +59,10 @@ tip = "Defined in aspects/cli-tools.nix with mtime-based TSV caching (~/.cache/k
 
 [[entry]]
 cat = "Custom"
-cmd = "repo-check [repo-dir]"
-desc = "Run all non-mutating static repo checks (nixfmt, statix, deadnix, ruff check/format, shellcheck, shfmt, stylua, umbriel)"
-example = "repo-check"
-tip = "Defined in aspects/cli-tools.nix. Runs every linter/validator in one pass without modifying files."
+cmd = "repo-check [-f|--fix] [-a|--full] [repo-dir]"
+desc = "Zero-pollution formatter, linter & offline flake evaluator (nixfmt, statix, deadnix, ruff, shellcheck, shfmt, stylua, TOML, keys.py, umbriel)"
+example = "repo-check --fix --full"
+tip = "Defined in aspects/cli-tools.nix. Strictly read-only by default (PYTHONDONTWRITEBYTECODE=1, ruff --no-cache, zero temp files). Pass '-f'/'--fix' to auto-format before checking, and '-a'/'--full' to run offline '--read-only' nix eval across all discovered nixosConfigurations."
 
 [[entry]]
 cat = "Custom"
@@ -122,10 +129,17 @@ tip = "Defined in aspects/vcs.nix (also bound to Ctrl+G inside LazyGit). Scans s
 
 [[entry]]
 cat = "Custom"
-cmd = "dl <url>"
-desc = "Download files fast with 16 parallel resumable connections (aria2c)"
-example = 'dl "https://example.com/dataset.tar.gz"'
-tip = "Defined in aspects/zsh.nix (wraps 'aria2c -c -x 16 -s 16 -k 1M --file-allocation=falloc')."
+cmd = "dl [eth|wifi|net|net on|net off] <url>"
+desc = "Fast aria2c downloader with optional dual-network source routing (dl eth + dl wifi simultaneously)"
+example = "sudo dl net on && dl eth https://example.com/a.iso"
+tip = "Defined in aspects/system.nix (with rp_filter = 2) so 'sudo dl net on/off' works in root's PATH. 'dl net' shows eth (en*, table 201) & wifi (wl*, table 200) status; 'dl eth' / 'dl wifi' bind aria2c --interface to saturate both links."
+
+[[entry]]
+cat = "Custom"
+cmd = "rayburst"
+desc = "GUI download manager with aria2-next engine, Rayburst Connect browser integration, torrents & HLS/DASH"
+example = "rayburst"
+tip = "Installed in aspects/gui-apps.nix (pkgs.rayburst)."
 
 [[entry]]
 cat = "Custom"
@@ -147,6 +161,13 @@ cmd = "tm"
 desc = "Attach to or create the persistent 'main' tmux session"
 example = "tm"
 tip = "Defined in aspects/zsh.nix (shellAliases.tm = \"tmux new-session -A -s main\")."
+
+[[entry]]
+cat = "Custom"
+cmd = "noctalia-file-search / noctalia-launcher-action"
+desc = "Everything Launcher providers in Noctalia (/f files, /g Google, /nix NixOS packages, /cmd shell)"
+example = "/f desktop.nix"
+tip = "Defined in aspects/desktop.nix & wired under [shell.launcher] in config/noctalia/config.toml. '/f' runs noctalia-file-search (fd under $HOME respecting ~/.config/noctalia/file-ignore, seeded once on activation); '/g', '/nix', and '/cmd' run noctalia-launcher-action web/sh."
 
 [[entry]]
 cat = "Custom"

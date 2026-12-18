@@ -220,14 +220,6 @@
                 bindkey -M viins '^[[B' down-line-or-beginning-search
                 bindkey -M viins '^[OB' down-line-or-beginning-search
 
-                dl() {
-                  if (( $# == 0 )); then
-                    print -u2 "Usage: dl <url> [aria2c-args...]"
-                    return 1
-                  fi
-                  aria2c -c -x 16 -s 16 -k 1M --file-allocation=falloc "$@"
-                }
-
                 gpatch() {
                   local dry_run=0
                   local -a rsync_opts=(

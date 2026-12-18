@@ -8,6 +8,7 @@ files = [
   "/home/elio/.config/umbriel/host.toml",
   "/home/elio/.config/umbriel/display-profile.toml",
   "/run/current-system/sw/share/umbriel/effects/animation/workspace_wipe/effect.toml",
+  "noctalia.toml",
 ]
 
 # General
@@ -301,6 +302,7 @@ blur_optimized = true
 "Mod+W" = "spawn brave-origin"                                              # Open Browser (Brave Origin)
 "Mod+E" = "spawn wezterm start -- yazi"                                     # File Manager (Yazi)
 "Mod+P" = "spawn footclient --app-id=dev.elio.display-mode -- display-mode" # Display Mode (Extend/Mirror/Only)
+"Mod+Alt+P" = "spawn display-wake"                                          # Emergency wake stuck external display
 
 # AI Check (Stage -> Edit & Pick -> Reconcile)
 "Mod+Alt+A" = "spawn ai check add"                                           # Stage clipboard for ai check

@@ -7,6 +7,7 @@ _: {
       home.packages = [
         pkgs.anki-bin
         pkgs.materialgram
+        pkgs.rayburst
       ];
 
       programs = {

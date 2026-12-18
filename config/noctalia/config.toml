@@ -14,6 +14,45 @@ auto_sync = true
 style = "carousel"
 mru = true
 
+[shell.launcher]
+provider_prefix = "/"
+show_icons = true
+show_app_actions = true
+track_usage = true
+sort_by_usage = true
+
+[shell.launcher.dmenu.entry.files]
+label = "Files"
+prefix = "f"
+glyph = "file-search"
+global = false
+command = "noctalia-file-search"
+exec = "noctalia-launcher-action open {selection}"
+
+[shell.launcher.dmenu.entry.google]
+label = "Google"
+prefix = "g"
+glyph = "search"
+global = false
+freeform = true
+exec = "noctalia-launcher-action web google {query}"
+
+[shell.launcher.dmenu.entry.nix]
+label = "Nix Packages"
+prefix = "nix"
+glyph = "package"
+global = false
+freeform = true
+exec = "noctalia-launcher-action web nix {query}"
+
+[shell.launcher.dmenu.entry.cmd]
+label = "Run Command"
+prefix = "cmd"
+glyph = "terminal"
+global = false
+freeform = true
+exec = "sh -lc {query}"
+
 [system.monitor]
 gpu_poll_seconds = 0
 
@@ -47,6 +86,12 @@ enabled = true
 
 [brightness]
 enable_ddcutil = true
+sync_all_monitors = false
+minimum_brightness = 0.35
+
+[brightness.monitor."Xiaomi Corporation Mi Monitor 5745300001023"]
+scheduled_day_brightness = 0.85
+scheduled_night_brightness = 0.65
 
 [wallpaper]
 enabled = true
@@ -70,8 +115,109 @@ tint_intensity = 0.3
 dnd = true
 grace_period_seconds = 5
 
+[lockscreen_widgets]
+enabled = false
+schema_version = 2
+widget_order = [
+  "lockscreen-login-box@eDP-1",
+  "lockscreen-login-box@eDP-2",
+  "lockscreen-login-box@HDMI-A-1",
+]
+
+[lockscreen_widgets.grid]
+cell_size = 16
+major_interval = 4
+visible = true
+
+[lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
+type = "login_box"
+output = "eDP-1"
+cx = 960.0
+cy = 1018.0
+box_width = 810.0
+box_height = 196.0
+placement_width = 1920.0
+placement_height = 1200.0
+rotation = 0.0
+
+[lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]
+background_color = "surface_container"
+background_opacity = 0.88
+background_radius = 12.0
+center_password_text = false
+input_opacity = 1.0
+input_radius = 6.0
+layout = "regular"
+show_caps_lock = true
+show_keyboard_layout = true
+show_login_button = true
+show_media = false
+show_media_controls = false
+show_password_reveal = true
+show_session_buttons = true
+show_unlock_hint = true
+show_weather = true
+
+[lockscreen_widgets.widget."lockscreen-login-box@eDP-2"]
+type = "login_box"
+output = "eDP-2"
+cx = 960.0
+cy = 1018.0
+box_width = 810.0
+box_height = 196.0
+placement_width = 1920.0
+placement_height = 1200.0
+rotation = 0.0
+
+[lockscreen_widgets.widget."lockscreen-login-box@eDP-2".settings]
+background_color = "surface_container"
+background_opacity = 0.88
+background_radius = 12.0
+center_password_text = false
+input_opacity = 1.0
+input_radius = 6.0
+layout = "regular"
+show_caps_lock = true
+show_keyboard_layout = true
+show_login_button = true
+show_media = false
+show_media_controls = false
+show_password_reveal = true
+show_session_buttons = true
+show_unlock_hint = true
+show_weather = true
+
+[lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1"]
+type = "login_box"
+output = "HDMI-A-1"
+cx = 1280.0
+cy = 1258.0
+box_width = 810.0
+box_height = 196.0
+placement_width = 2560.0
+placement_height = 1440.0
+rotation = 0.0
+
+[lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1".settings]
+background_color = "surface_container"
+background_opacity = 0.88
+background_radius = 12.0
+center_password_text = false
+input_opacity = 1.0
+input_radius = 6.0
+layout = "regular"
+show_caps_lock = true
+show_keyboard_layout = true
+show_login_button = true
+show_media = false
+show_media_controls = false
+show_password_reveal = true
+show_session_buttons = true
+show_unlock_hint = true
+show_weather = true
+
 [plugins]
-enabled = ["elio/laptop"]
+enabled = ["elio/laptop", "dotnetrob/cat", "noctalia/bongocat"]
 
 [[plugins.source]]
 name = "elio"
@@ -79,12 +225,24 @@ kind = "path"
 location = "~/workspace/nixos/config/noctalia"
 enabled = true
 
+[[plugins.source]]
+name = "official"
+kind = "git"
+location = "https://github.com/noctalia-dev/official-plugins"
+enabled = true
+
+[[plugins.source]]
+name = "community"
+kind = "git"
+location = "https://github.com/noctalia-dev/community-plugins"
+enabled = true
+
 [bar]
 order = ["default"]
 
 [bar.default]
 position = "top"
-thickness = 34
+thickness = 40
 margin_ends = 8
 padding = 8
 widget_spacing = 4
@@ -95,19 +253,25 @@ capsule_border = "outline_variant"
 capsule_border_width = 1.0
 capsule_opacity = 0.88
 start = ["launcher", "elio/laptop:layout", "workspaces", "active_window"]
-center = ["media", "clock", "weather"]
+center = ["media", "clock", "weather", "bongocat"]
 end = ["privacy", "tray", "group:hw", "group:quick", "group:system"]
 
 [[bar.default.capsule_group]]
 id = "hw"
-members = ["cpu", "cpu_temp", "ram", "elio/laptop:igpu", "elio/laptop:dgpu"]
+members = [
+  "running_cat",
+  "cpu_temp",
+  "ram",
+  "elio/laptop:igpu",
+  "elio/laptop:dgpu",
+]
 padding = 6
 widget_spacing = 8
 accordion = false
 
 [[bar.default.capsule_group]]
 id = "quick"
-members = ["network", "bluetooth", "volume"]
+members = ["network", "bluetooth", "volume", "brightness"]
 padding = 6
 widget_spacing = 8
 
@@ -117,13 +281,27 @@ members = ["notifications", "battery", "control-center"]
 padding = 6
 widget_spacing = 8
 
-[widget.cpu]
-type = "sysmon"
-stat = "cpu_usage"
-visualization = "none"
+[widget.bongocat]
+type = "noctalia/bongocat:cat"
+scale = 1.9
+executable_path = "evtest"
+input_devices = ["/dev/input/by-path/*-event-kbd", "/dev/input/by-id/*-event-*"]
+audio_spectrum = true
+tappy_mode = true
+rave_mode = true
+use_mpris_filter = false
 
-[widget.cpu.actions]
-left = "exec footclient --app-id=dev.elio.sysmon -- btop"
+[widget.running_cat]
+type = "dotnetrob/cat:cat"
+cat_size = 38
+show_cpu_percent = true
+walk_threshold = 5
+run_threshold = 25
+poll_interval = 1
+bounce = true
+cat_color_mode = "custom"
+cat_color = "#E8A24C"
+
 [widget.cpu_temp]
 type = "sysmon"
 stat = "cpu_temp"
@@ -163,6 +341,10 @@ hide_inactive = true
 [widget.volume]
 peek = false
 
+[widget.brightness]
+show_glyph = true
+show_label = true
+
 [widget.network]
 peek = true
 
@@ -179,6 +361,7 @@ timeout = 300.0
 enabled = true
 action = "screen_off"
 timeout = 600.0
+resume_command = "display-wake"
 
 [notification]
 max_visible = 4
