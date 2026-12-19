@@ -86,17 +86,13 @@ refresh_minutes = 30
 unit = "metric"
 
 [nightlight]
-enabled = true
-temperature_night = 5000
+enabled = false
+temperature_night = 4500
 
 [brightness]
 enable_ddcutil = true
 sync_all_monitors = false
-minimum_brightness = 0.35
-
-[brightness.monitor."Xiaomi Corporation Mi Monitor 5745300001023"]
-scheduled_day_brightness = 0.85
-scheduled_night_brightness = 0.65
+minimum_brightness = 0.05
 
 [wallpaper]
 enabled = true
@@ -125,7 +121,6 @@ enabled = false
 schema_version = 2
 widget_order = [
   "lockscreen-login-box@eDP-1",
-  "lockscreen-login-box@eDP-2",
   "lockscreen-login-box@HDMI-A-1",
 ]
 
@@ -146,35 +141,6 @@ placement_height = 1200.0
 rotation = 0.0
 
 [lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]
-background_color = "surface_container"
-background_opacity = 0.88
-background_radius = 12.0
-center_password_text = false
-input_opacity = 1.0
-input_radius = 6.0
-layout = "regular"
-show_caps_lock = true
-show_keyboard_layout = true
-show_login_button = true
-show_media = false
-show_media_controls = false
-show_password_reveal = true
-show_session_buttons = true
-show_unlock_hint = true
-show_weather = true
-
-[lockscreen_widgets.widget."lockscreen-login-box@eDP-2"]
-type = "login_box"
-output = "eDP-2"
-cx = 960.0
-cy = 1018.0
-box_width = 810.0
-box_height = 196.0
-placement_width = 1920.0
-placement_height = 1200.0
-rotation = 0.0
-
-[lockscreen_widgets.widget."lockscreen-login-box@eDP-2".settings]
 background_color = "surface_container"
 background_opacity = 0.88
 background_radius = 12.0

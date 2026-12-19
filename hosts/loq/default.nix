@@ -28,8 +28,26 @@
               pkgs.systemd
             ];
             text = ''
-              nv="$(readlink -f /dev/dri/by-path/pci-0000:01:00.0-card)"
-              export WLR_DRM_DEVICES="$nv"
+              hdmi_connected=0
+              for status_file in /sys/class/drm/card*-HDMI-A-*/status; do
+                if [[ -r "$status_file" ]]; then
+                  status=""
+                  read -r status < "$status_file" || true
+                  if [[ "$status" == "connected" ]]; then
+                    hdmi_connected=1
+                    break
+                  fi
+                fi
+              done
+
+              if (( hdmi_connected )); then
+                nv="$(readlink -f /dev/dri/by-path/pci-0000:01:00.0-card)"
+                export WLR_DRM_DEVICES="$nv"
+              else
+                unset WLR_DRM_DEVICES
+                printf 'start-umbriel-nvidia: no external HDMI display connected; falling back to default Umbriel session.\n' >&2
+              fi
+
               rc=0
               ${lib.getExe' config.programs.umbriel.package "start-umbriel"} || rc=$?
               systemctl --user unset-environment WLR_DRM_DEVICES 2>/dev/null || true
@@ -126,9 +144,17 @@
             };
           };
 
-          hardware.nvidia.prime = {
-            nvidiaBusId = "PCI:1:0:0"; # 01:00.0 (NVIDIA RTX 5060 Mobile)
-            amdgpuBusId = "PCI:100:0:0"; # 64:00.0 (AMD Radeon 780M, 0x64 = 100)
+          hardware.nvidia = {
+            # Keep nvidia-powerd enabled on LOQ RTX 5060 (Blackwell): disabling it caps
+            # Current Power Limit at 45 W across all modes, whereas dynamicBoost scales
+            # dynamically (60 W Balanced -> up to 115 W Performance) while RTD3 D3cold
+            # still suspends cleanly (the boot-time JPAC log line is harmless).
+            dynamicBoost.enable = true;
+
+            prime = {
+              nvidiaBusId = "PCI:1:0:0"; # 01:00.0 (NVIDIA RTX 5060 Mobile)
+              amdgpuBusId = "PCI:100:0:0"; # 64:00.0 (AMD Radeon 780M, 0x64 = 100)
+            };
           };
         };
 

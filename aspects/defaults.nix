@@ -29,6 +29,7 @@
       locale
       storage
       media
+      gaming
       xdg
       theming
       desktop

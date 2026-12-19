@@ -87,6 +87,7 @@ def _format_umbriel_key(chord):
         "Comma": ",",
         "Period": ".",
         "BackSpace": "Backspace",
+        "BackSlash": "\\",
         "Escape": "Esc",
         "Print": "Print",
     }
@@ -121,6 +122,38 @@ def parse_umbriel():
     keybinds = data.get("keybinds", {})
     comments = _extract_umbriel_comments(raw_text)
 
+    ws_groups = {}
+    for chord, action_val in keybinds.items():
+        action = (
+            action_val
+            if isinstance(action_val, str)
+            else str(action_val.get("action", ""))
+        )
+        if not action:
+            continue
+        parts = action.split(None, 1)
+        verb = parts[0]
+        arg = parts[1].strip() if len(parts) > 1 else ""
+        if verb in {"workspace-switch", "window-move-to-workspace"}:
+            m_ws = re.match(r"^(--index\s+)?(\d+)$", arg)
+            if m_ws:
+                mods = "+".join(chord.split("+")[:-1])
+                group_key = (mods, verb)
+                entry = ws_groups.setdefault(
+                    group_key, {"indices": set(), "has_index_flag": False}
+                )
+                entry["indices"].add(int(m_ws.group(2)))
+                if m_ws.group(1):
+                    entry["has_index_flag"] = True
+
+    def _format_ws_span(indices):
+        ordered = sorted(indices)
+        if len(ordered) == 1:
+            return str(ordered[0])
+        if ordered == list(range(ordered[0], ordered[-1] + 1)):
+            return f"{ordered[0]}..{ordered[-1]}"
+        return ",".join(str(i) for i in ordered)
+
     rows = []
     seen_ws_groups = set()
     source = "~/workspace/nixos/config/umbriel/config.toml"
@@ -135,22 +168,29 @@ def parse_umbriel():
             continue
         parts = action.split(None, 1)
         verb = parts[0]
-        arg = parts[1] if len(parts) > 1 else ""
+        arg = parts[1].strip() if len(parts) > 1 else ""
 
-        if verb in {"workspace-switch", "window-move-to-workspace"} and arg in set(
-            "123456789"
+        if verb in {"workspace-switch", "window-move-to-workspace"} and re.match(
+            r"^(?:--index\s+)?\d+$", arg
         ):
             mods = "+".join(chord.split("+")[:-1])
             group_key = (mods, verb)
             if group_key in seen_ws_groups:
                 continue
             seen_ws_groups.add(group_key)
-            combo = _format_umbriel_key(f"{mods}+1..9" if mods else "1..9")
+            group = ws_groups[group_key]
+            span = _format_ws_span(group["indices"])
+            combo = _format_umbriel_key(f"{mods}+{span}" if mods else span)
             desc_map = {
-                "workspace-switch": "Switch to workspace 1..9",
-                "window-move-to-workspace": "Move window to workspace 1..9",
+                "workspace-switch": f"Switch to workspace {span}",
+                "window-move-to-workspace": f"Move window to workspace {span}",
             }
-            rows.append(("Umbriel", combo, desc_map[verb], f"{verb} 1..9", source))
+            example = (
+                f"{verb} --index {span}"
+                if group["has_index_flag"]
+                else f"{verb} {span}"
+            )
+            rows.append(("Umbriel", combo, desc_map[verb], example, source))
             continue
 
         combo = _format_umbriel_key(chord)

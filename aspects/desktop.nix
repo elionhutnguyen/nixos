@@ -390,6 +390,12 @@ _: {
               wlr-randr --output "$1" --off
             }
 
+            is_output_enabled() {
+              local name="$1"
+              local json="$2"
+              [[ $(printf '%s\n' "$json" | jq -r --arg name "$name" '[.[] | select(.name == $name and .enabled == true)] | length') == "1" ]]
+            }
+
             apply_profile() {
               local profile_name="$1"
               local required_mode="$2"
@@ -422,6 +428,7 @@ _: {
                 notify_err "Saved $profile_name, but failed to reload Umbriel config."
                 exit 1
               fi
+              did_config_reload=1
             }
 
             apply_signal() {
@@ -445,7 +452,7 @@ _: {
                   ;;
                 180-auto)
                   apply_profile "180-auto" "$mode_180" \
-                    $'mode = "'"$mode_180"$'"\nbit_depth = 10\nhdr = "auto"\nsdr_transfer = "gamma22"\nsdr_white = 350\ndirect_scanout = false\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
+                    $'mode = "'"$mode_180"$'"\nbit_depth = 10\nhdr = "auto"\nsdr_transfer = "srgb"\nsdr_white = 350\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
                   signal_label="180 Hz Auto HDR"
                   ;;
                 180-hdr)
@@ -465,7 +472,7 @@ _: {
                   ;;
                 120-auto)
                   apply_profile "120-auto" "$mode_120" \
-                    $'mode = "'"$mode_120"$'"\nbit_depth = 10\nhdr = "auto"\nsdr_transfer = "gamma22"\nsdr_white = 350\ndirect_scanout = false\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
+                    $'mode = "'"$mode_120"$'"\nbit_depth = 10\nhdr = "auto"\nsdr_transfer = "srgb"\nsdr_white = 350\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
                   signal_label="120 Hz Auto HDR"
                   ;;
                 120-hdr)
@@ -511,24 +518,33 @@ _: {
             }
 
             apply_layout() {
+              local live_json
+              rm -f -- "''${XDG_RUNTIME_DIR:-/tmp}/lid-disabled-internal"
+              live_json=$(wlr-randr --json 2>/dev/null || printf '[]')
               case "$1" in
                 extend)
                   kill_mirror
-                  if [[ -n "$internal" ]]; then
+                  if [[ -n "$internal" ]] && ! is_output_enabled "$internal" "$live_json"; then
                     enable_output "$internal"
                   fi
                   if (( ''${#ext_list[@]} > 0 )); then
                     for ext in "''${ext_list[@]}"; do
-                      enable_output "$ext"
+                      if ! is_output_enabled "$ext" "$live_json"; then
+                        enable_output "$ext"
+                      fi
                     done
                   fi
                   layout_label="Extend"
                   ;;
                 mirror)
                   kill_mirror
-                  enable_output "$internal"
+                  if ! is_output_enabled "$internal" "$live_json"; then
+                    enable_output "$internal"
+                  fi
                   for ext in "''${ext_list[@]}"; do
-                    enable_output "$ext"
+                    if ! is_output_enabled "$ext" "$live_json"; then
+                      enable_output "$ext"
+                    fi
                   done
                   setsid -f wl-mirror --fullscreen-output "$ext_primary" "$internal" </dev/null >/dev/null 2>&1
                   layout_label="Mirror"
@@ -536,7 +552,9 @@ _: {
                 external)
                   kill_mirror
                   for ext in "''${ext_list[@]}"; do
-                    enable_output "$ext"
+                    if ! is_output_enabled "$ext" "$live_json"; then
+                      enable_output "$ext"
+                    fi
                   done
                   if [[ -n "$internal" ]]; then
                     disable_output "$internal"
@@ -545,7 +563,9 @@ _: {
                   ;;
                 laptop)
                   kill_mirror
-                  enable_output "$internal"
+                  if ! is_output_enabled "$internal" "$live_json"; then
+                    enable_output "$internal"
+                  fi
                   if (( ''${#ext_list[@]} > 0 )); then
                     for ext in "''${ext_list[@]}"; do
                       disable_output "$ext"
@@ -575,6 +595,7 @@ _: {
             signal=""
             signal_label=""
             layout_label=""
+            did_config_reload=0
 
             if (( $# == 0 )); then
               header="Internal: $int_display | External: ''${ext_config_name:-$ext_display}"
@@ -659,8 +680,18 @@ _: {
               exit 1
             fi
 
+            if [[ "$layout" == "extend" || "$layout" == "external" || "$layout" == "mirror" ]] \
+              && [[ -n "$signal" && "$signal" != "keep" ]] \
+              && [[ -n "$ext_primary" ]] \
+              && ! is_output_enabled "$ext_primary" "$outputs_json"; then
+              enable_output "$ext_primary"
+              sleep 0.2
+            fi
             if [[ -n "$signal" && "$signal" != "keep" ]]; then
               apply_signal "$signal"
+            fi
+            if (( did_config_reload )) && [[ -n "$layout" ]]; then
+              sleep 0.3
             fi
             if [[ -n "$layout" ]]; then
               apply_layout "$layout"
@@ -771,15 +802,19 @@ _: {
                 ;;
             esac
 
+            flag_file="''${XDG_RUNTIME_DIR:-/tmp}/lid-disabled-internal"
             outputs_json=$(wlr-randr --json 2>/dev/null || printf '[]')
             internal=$(printf '%s\n' "$outputs_json" | jq -r '[.[] | select(.name | startswith("eDP")) | .name][0] // ""')
             ext_enabled=$(printf '%s\n' "$outputs_json" | jq -r '[.[] | select((.name | startswith("eDP") | not) and .enabled == true)] | length')
+            internal_enabled=$(printf '%s\n' "$outputs_json" | jq -r --arg internal "$internal" '[.[] | select(.name == $internal and .enabled == true)] | length')
+            total_enabled=$(printf '%s\n' "$outputs_json" | jq -r '[.[] | select(.enabled == true)] | length')
 
             case "$action" in
               close)
                 if (( ext_enabled >= 1 )); then
-                  if [[ -n "$internal" ]]; then
+                  if [[ -n "$internal" ]] && (( internal_enabled == 1 )); then
                     wlr-randr --output "$internal" --off || true
+                    touch "$flag_file"
                   fi
                 else
                   noctalia msg session lock || true
@@ -789,7 +824,8 @@ _: {
                 fi
                 ;;
               open)
-                if [[ -n "$internal" ]]; then
+                if [[ -n "$internal" ]] && { [[ -f "$flag_file" ]] || (( total_enabled == 0 )); }; then
+                  rm -f -- "$flag_file"
                   wlr-randr --output "$internal" --on || true
                   umbriel msg dpms-on "$internal" || true
                 fi
