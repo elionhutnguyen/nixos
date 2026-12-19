@@ -313,7 +313,7 @@ cat = "System"
 cmd = "umbriel config validate"
 desc = "Validate ~/.config/umbriel/config.toml syntax and action names"
 example = "umbriel config validate"
-tip = "Run after editing config/umbriel/config.toml before reloading with Mod+Shift+C."
+tip = "Run after editing config/umbriel/config.toml (Umbriel hot-reloads saved changes)."
 
 [[entry]]
 cat = "System"

@@ -6,7 +6,7 @@ cat = "Custom"
 cmd = "ai pack [-a] [path...] [-- flags]"
 desc = "Pack 1+ folders or files via repomix --stdin into /tmp/ai-pack-*.md & copy raw Markdown text"
 example = "ai pack ~/workspace/nixos ~/workspace/career -- --compress"
-tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix). Unified repomix --stdin pipeline supports 1 folder, multiple folders, files, or mixed paths; directory walks respect .gitignore and .aiignore (use '-a'/'--all'/'--no-aiignore' to bypass .aiignore, or pass a file path directly) and exclude **/GEMINI.md via repomix.config.json (use 'ai instructions'). Copies raw Markdown text by default; in Yazi press 'c a'."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix). Unified repomix --stdin pipeline supports 1 folder, multiple folders, files, or mixed paths; directory walks respect .gitignore and .aiignore (use '-a'/'--all'/'--no-aiignore' to bypass .aiignore, or pass a file path directly) and exclude **/GEMINI.md via repomix.config.json (use 'ai inst'). Copies raw Markdown text by default; in Yazi press 'c a'."
 
 [[entry]]
 cat = "Custom"
@@ -17,17 +17,17 @@ tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix). Same unifi
 
 [[entry]]
 cat = "Custom"
-cmd = "ai instructions [-p] [global|project|dir|file]..."
-desc = "Combine selected GEMINI.md / Markdown files (default: global) & copy to clipboard"
-example = "ai instructions global nixos"
-tip = "Defined in scripts/ai.sh + scripts/aisys.py (wrapped in aspects/antigravity.nix). 0 args = global only; pass 'global', project names (nixos, career), dirs (reads <dir>/GEMINI.md), or files in order. '-p' prints to stdout; override global via AISYS_GLOBAL."
+cmd = "ai inst [-p] [core|project|dir|file]..."
+desc = "Combine selected GEMINI.md / Markdown files (default: core) & copy to clipboard"
+example = "ai inst core nixos"
+tip = "Defined in scripts/ai.sh + scripts/aisys.py (wrapped in aspects/antigravity.nix). 0 args = core only; pass 'core', project names (nixos, career), dirs (reads <dir>/GEMINI.md), or files in order. '-p' prints to stdout; override core via AISYS_CORE."
 
 [[entry]]
 cat = "Custom"
 cmd = "gpu-status [igpu|dgpu]"
 desc = "Read AMD iGPU busy % (with pp_dpm_sclk fallback) or NVIDIA dGPU state without waking RTD3 D3cold"
 example = "gpu-status dgpu"
-tip = "Defined in aspects/nvidia-prime.nix via a zero-config /sys/bus/pci/devices/* vendor-ID scan (0x1002 AMD / 0x10de NVIDIA). Powers the local Noctalia Luau plugin ('elio/laptop' in config/noctalia/plugins/: iGPU/dGPU/Layout, 30s dGPU poll interval); prints '0%' via sysfs when suspended and queries nvidia-smi only when already active."
+tip = "Defined in aspects/nvidia-prime.nix via a zero-config /sys/bus/pci/devices/* vendor-ID scan (0x1002 AMD / 0x10de NVIDIA). Powers the local Noctalia Luau plugin ('elio/laptop' in config/noctalia/plugins/: iGPU/dGPU/Layout/Display, 30s dGPU poll interval); prints '0%' via sysfs when suspended and queries nvidia-smi only when already active."
 
 [[entry]]
 cat = "Custom"
@@ -39,9 +39,9 @@ tip = "Defined in aspects/desktop.nix and wired to [events] lid_close/lid_open i
 [[entry]]
 cat = "Custom"
 cmd = "display-mode [layout] [signal]"
-desc = "2-step Umbriel Layout -> Signal switcher (extend/external/mirror/laptop + dynamic HDR/refresh or safe-1080p)"
-example = "display-mode external 144-sdr"
-tip = "Defined in aspects/desktop.nix and bound to Mod+P in config/umbriel/config.toml. Interactive fzf picks Layout first (laptop skips Step 2), then Signal (keep, DP 1.4 180-*, HDMI 144-sdr/120-auto/120-hdr, or transient safe-1080p projector mode). Applies Signal then Layout and sends one combined toast."
+desc = "2-step Umbriel Layout -> Signal switcher (extend/external/mirror/laptop + auto sdr/hdr; safe-1080p CLI-only)"
+example = "display-mode external sdr"
+tip = "Defined in aspects/desktop.nix and bound to Mod+P in config/umbriel/config.toml. Interactive fzf picks Layout first (laptop skips Step 2), then Signal (keep, sdr, hdr — auto-picking Hz & bit depth for DP vs HDMI). safe-1080p remains available via CLI. Applies Signal then Layout and sends one combined toast."
 
 [[entry]]
 cat = "Custom"

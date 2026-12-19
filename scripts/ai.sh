@@ -2,14 +2,14 @@
 
 usage() {
 	cat <<'EOF'
-Usage: ai <check|instructions|pack> [args...]
+Usage: ai <check|inst|pack> [args...]
 
 Unified AI workflow CLI.
 
 Subcommands:
   check [add|clear|edit|fast|deep|send|back] [args...]
                            Multi-source compose/edit & cross-model verifier (default: deep)
-  instructions [-p|--print] [global|project|dir|file]...
+  inst [-p|--print] [core|project|dir|file]...
                            Combine GEMINI.md / Markdown instructions and copy
   pack [-f|--file] [-a|--all] [path...] [-- repomix-flags...]
                            Pack files/folders via repomix into /tmp/ai-pack-*.md
@@ -42,11 +42,11 @@ Options:
 EOF
 }
 
-usage_instructions() {
+usage_inst() {
 	cat <<'EOF'
-Usage: ai instructions [-p|--print] [global|project|dir|file]...
+Usage: ai inst [-p|--print] [core|project|dir|file]...
 
-Combine selected GEMINI.md / Markdown files (default: global) in order into
+Combine selected GEMINI.md / Markdown files (default: core) in order into
 plain system-prompt Markdown and copy to the Wayland clipboard (or print with -p).
 
 Options:
@@ -713,7 +713,7 @@ EOF
 	esac
 }
 
-cmd_instructions() {
+cmd_inst() {
 	local print_mode=0
 	local targets=()
 	while [[ $# -gt 0 ]]; do
@@ -723,7 +723,7 @@ cmd_instructions() {
 			shift
 			;;
 		-h | --help)
-			usage_instructions
+			usage_inst
 			exit 0
 			;;
 		--)
@@ -732,8 +732,8 @@ cmd_instructions() {
 			break
 			;;
 		-*)
-			printf 'ai instructions: unknown option: %s\n' "$1" >&2
-			usage_instructions >&2
+			printf 'ai inst: unknown option: %s\n' "$1" >&2
+			usage_inst >&2
 			exit 1
 			;;
 		*)
@@ -743,13 +743,13 @@ cmd_instructions() {
 		esac
 	done
 
-	local global_file="${AISYS_GLOBAL:-$HOME/workspace/nixos/config/gemini/GEMINI.md}"
+	local core_file="${AISYS_CORE:-$HOME/workspace/nixos/config/gemini/GEMINI.md}"
 	if [[ "$print_mode" -eq 1 ]]; then
-		exec python3 "$AISYS_SCRIPT" --global "$global_file" -- "${targets[@]}"
+		exec python3 "$AISYS_SCRIPT" --core "$core_file" -- "${targets[@]}"
 	fi
 
 	local compiled
-	compiled=$(python3 "$AISYS_SCRIPT" --global "$global_file" -- "${targets[@]}")
+	compiled=$(python3 "$AISYS_SCRIPT" --core "$core_file" -- "${targets[@]}")
 	printf '%s\n' "$compiled" | wl-copy >/dev/null 2>&1
 }
 
@@ -851,9 +851,9 @@ check)
 	shift
 	cmd_check "$@"
 	;;
-instructions)
+inst)
 	shift
-	cmd_instructions "$@"
+	cmd_inst "$@"
 	;;
 pack)
 	shift

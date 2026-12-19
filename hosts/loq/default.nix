@@ -28,24 +28,24 @@
               pkgs.systemd
             ];
             text = ''
-              hdmi_connected=0
-              for status_file in /sys/class/drm/card*-HDMI-A-*/status; do
+              ext_connected=0
+              for status_file in /sys/class/drm/card*-HDMI-A-*/status /sys/class/drm/card*-DP-*/status; do
                 if [[ -r "$status_file" ]]; then
                   status=""
                   read -r status < "$status_file" || true
                   if [[ "$status" == "connected" ]]; then
-                    hdmi_connected=1
+                    ext_connected=1
                     break
                   fi
                 fi
               done
 
-              if (( hdmi_connected )); then
+              if (( ext_connected )); then
                 nv="$(readlink -f /dev/dri/by-path/pci-0000:01:00.0-card)"
                 export WLR_DRM_DEVICES="$nv"
               else
                 unset WLR_DRM_DEVICES
-                printf 'start-umbriel-nvidia: no external HDMI display connected; falling back to default Umbriel session.\n' >&2
+                printf 'start-umbriel-nvidia: no external HDMI/DP display connected; falling back to default Umbriel session.\n' >&2
               fi
 
               rc=0
@@ -63,7 +63,7 @@
 
           system.stateVersion = "26.05";
 
-          # Lag-free external HDMI session using RTX 5060 as primary DRM renderer (no BIOS change needed)
+          # Lag-free external HDMI/DP session using RTX 5060 as primary DRM renderer (no BIOS change needed)
           services = {
             displayManager.sessionPackages = [
               (pkgs.writeTextFile {
@@ -73,7 +73,7 @@
                 text = ''
                   [Desktop Entry]
                   Name=Umbriel (NVIDIA Primary)
-                  Comment=Umbriel compositor with RTX 5060 primary renderer for external HDMI
+                  Comment=Umbriel compositor with RTX 5060 primary renderer for external HDMI/DP
                   Exec=${lib.getExe startUmbrielNvidia}
                   Type=Application
                   DesktopNames=Umbriel

@@ -61,7 +61,7 @@ exec = "sh -lc {query}"
 gpu_poll_seconds = 0
 
 [theme]
-mode = "auto"
+mode = "dark"
 shell_mode = "dark"
 source = "builtin"
 builtin = "Catppuccin"
@@ -70,6 +70,24 @@ sync_color_scheme = true
 [theme.templates]
 enable_builtin_templates = true
 builtin_ids = ["umbriel", "gtk3", "gtk4"]
+
+[[control_center.shortcuts]]
+type = "wifi"
+
+[[control_center.shortcuts]]
+type = "bluetooth"
+
+[[control_center.shortcuts]]
+type = "dark_mode"
+
+[[control_center.shortcuts]]
+type = "caffeine"
+
+[[control_center.shortcuts]]
+type = "notification"
+
+[[control_center.shortcuts]]
+type = "power_profile"
 
 [location]
 auto_locate = false
@@ -87,7 +105,7 @@ unit = "metric"
 
 [nightlight]
 enabled = false
-temperature_night = 4500
+temperature_night = 5000
 
 [brightness]
 enable_ddcutil = true
@@ -119,10 +137,7 @@ grace_period_seconds = 5
 [lockscreen_widgets]
 enabled = false
 schema_version = 2
-widget_order = [
-  "lockscreen-login-box@eDP-1",
-  "lockscreen-login-box@HDMI-A-1",
-]
+widget_order = ["lockscreen-login-box@eDP-1", "lockscreen-login-box@HDMI-A-1"]
 
 [lockscreen_widgets.grid]
 cell_size = 16
@@ -222,7 +237,7 @@ capsule = true
 capsule_padding = 5
 capsule_border = "outline_variant"
 capsule_border_width = 1.0
-capsule_opacity = 0.88
+capsule_opacity = 0.95
 start = ["launcher", "elio/laptop:layout", "workspaces", "active_window"]
 center = ["media", "clock", "weather", "bongocat"]
 end = ["privacy", "tray", "group:hw", "group:quick", "group:system"]
@@ -242,7 +257,7 @@ accordion = false
 
 [[bar.default.capsule_group]]
 id = "quick"
-members = ["network", "bluetooth", "volume", "brightness"]
+members = ["network", "bluetooth", "volume", "brightness", "elio/laptop:display"]
 padding = 6
 widget_spacing = 8
 

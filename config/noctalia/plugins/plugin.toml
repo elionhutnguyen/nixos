@@ -16,3 +16,7 @@ entry = "dgpu.luau"
 [[widget]]
 id = "layout"
 entry = "layout.luau"
+
+[[widget]]
+id = "display"
+entry = "display.luau"

@@ -18,20 +18,23 @@ in
             noto-fonts-cjk-serif
             nerd-fonts.jetbrains-mono
           ];
-          fontconfig.defaultFonts = {
-            serif = [
-              "Noto Serif"
-              "Noto Serif CJK TC"
-              "Noto Serif CJK SC"
-            ];
-            sansSerif = [
-              "Inter"
-              "Noto Sans"
-              "Noto Sans CJK TC"
-              "Noto Sans CJK SC"
-            ];
-            monospace = [ monoFont ];
-            emoji = [ "Noto Color Emoji" ];
+          fontconfig = {
+            subpixel.rgba = "rgb";
+            defaultFonts = {
+              serif = [
+                "Noto Serif"
+                "Noto Serif CJK TC"
+                "Noto Serif CJK SC"
+              ];
+              sansSerif = [
+                "Inter"
+                "Noto Sans"
+                "Noto Sans CJK TC"
+                "Noto Sans CJK SC"
+              ];
+              monospace = [ monoFont ];
+              emoji = [ "Noto Color Emoji" ];
+            };
           };
         };
       };

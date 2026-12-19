@@ -4,9 +4,9 @@ local config = wezterm.config_builder()
 
 local function appearance_settings(appearance)
 	if appearance and appearance:find("Dark") then
-		return "Catppuccin Mocha", 0.78
+		return "Catppuccin Mocha", 1.0
 	end
-	return "Catppuccin Latte", 0.92
+	return "Catppuccin Latte", 1.0
 end
 
 -- Make Catppuccin Latte's ANSI color 8 (zsh-autosuggestions) readable

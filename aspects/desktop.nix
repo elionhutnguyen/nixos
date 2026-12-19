@@ -73,6 +73,11 @@ _: {
             + "${lib.getExe' config.services.displayManager.noctalia-greeter.package "noctalia-greeter-session"} "
             + "${lib.escapeShellArgs config.services.displayManager.noctalia-greeter.extraArgs}"
           );
+
+          # Give Bluetooth keyboards stable symlinks for BongoCat (60-persistent-input.rules skips BT)
+          udev.extraRules = ''
+            ACTION=="add|change", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_BUS}=="bluetooth", ENV{ID_INPUT_KEYBOARD}=="1", SYMLINK+="input/by-id/bt-%k-event-kbd"
+          '';
         };
       };
 
@@ -209,7 +214,7 @@ _: {
         };
 
         defaultDisplayProfile = pkgs.writeText "display-profile.toml" ''
-          # profile: 144-sdr
+          # profile: sdr
           [output."Xiaomi Corporation Mi Monitor 5745300001023"]
           mode = "2560x1440@143.981"
           bit_depth = 8
@@ -237,8 +242,8 @@ _: {
               cat <<'EOF'
             Usage:
               display-mode
-              display-mode <extend|external|mirror|laptop> [keep|safe-1080p|144-sdr|120-auto|120-hdr|180-auto|180-hdr|180-sdr]
-              display-mode <safe-1080p|144-sdr|120-auto|120-hdr|180-auto|180-hdr|180-sdr|status|-h|--help>
+              display-mode <extend|external|mirror|laptop> [keep|sdr|hdr|safe-1080p]
+              display-mode <sdr|hdr|safe-1080p|status|-h|--help>
 
             2-step interactive fzf picker (Layout -> Signal) opens when no argument is given.
             EOF
@@ -301,9 +306,9 @@ _: {
             ext_config_name=""
             ext_live_mode=""
             ext_live_hdr=""
-            mode_180=""
-            mode_144=""
-            mode_120=""
+            mode_max=""
+            mode_hdmi_sdr=""
+            mode_hdmi_hdr=""
 
             if [[ -n "$ext_primary" ]]; then
               umbriel_outputs=$(umbriel outputs 2>/dev/null || true)
@@ -315,9 +320,8 @@ _: {
                       cfg_name = ""
                       live_mode = ""
                       live_hdr = ""
-                      best180_px = -1; best180_hz = -1; mode180 = ""
-                      best144_px = -1; best144_hz = -1; mode144 = ""
-                      best120_px = -1; best120_hz = -1; mode120 = ""
+                      count = 0
+                      max_px = -1
                     }
                     /^[^[:space:]]/ {
                       tok = $1
@@ -347,36 +351,73 @@ _: {
                         hz_str = m[3]
                         hz = hz_str + 0
                         px = w * h
-                        if (index($0, "(current)") > 0) {
+                        mode = w "x" h "@" hz_str
+                        if (index($0, "current)") > 0) {
                           live_mode = w "x" h " @ " hz_str " Hz"
                         }
-                        if (hz >= 178 && hz <= 182 && (px > best180_px || (px == best180_px && hz > best180_hz))) {
-                          best180_px = px; best180_hz = hz; mode180 = w "x" h "@" hz_str
-                        }
-                        if (hz >= 142 && hz <= 145 && (px > best144_px || (px == best144_px && hz > best144_hz))) {
-                          best144_px = px; best144_hz = hz; mode144 = w "x" h "@" hz_str
-                        }
-                        if (hz >= 118 && hz <= 122 && (px > best120_px || (px == best120_px && hz > best120_hz))) {
-                          best120_px = px; best120_hz = hz; mode120 = w "x" h "@" hz_str
-                        }
+                        count++
+                        mode_px[count] = px
+                        mode_hz_val[count] = hz
+                        mode_str[count] = mode
+                        if (px > max_px) max_px = px
                       }
                     }
                     END {
                       if (cfg_name == "") cfg_name = target
-                      printf "%s\n%s\n%s\n%s\n%s\n%s\n", cfg_name, live_mode, live_hdr, mode180, mode144, mode120
+                      best_max_hz = -1; best_max = ""
+                      best_sdr_hz = -1; best_sdr = ""
+                      best_100_hz = -1; best_100 = ""
+                      best_120_hz = -1; best_120 = ""
+                      best_60_hz = -1; best_60 = ""
+                      for (i = 1; i <= count; i++) {
+                        if (mode_px[i] != max_px) continue
+                        hz = mode_hz_val[i]
+                        ms = mode_str[i]
+                        if (hz > best_max_hz) { best_max_hz = hz; best_max = ms }
+                        if (hz <= 145 && hz > best_sdr_hz) { best_sdr_hz = hz; best_sdr = ms }
+                        if (hz >= 95 && hz <= 105 && hz > best_100_hz) { best_100_hz = hz; best_100 = ms }
+                        if (hz >= 115 && hz <= 125 && hz > best_120_hz) { best_120_hz = hz; best_120 = ms }
+                        if (hz >= 55 && hz <= 65 && hz > best_60_hz) { best_60_hz = hz; best_60 = ms }
+                      }
+                      if (best_sdr == "") best_sdr = best_max
+                      best_hdr = (best_100 != "") ? best_100 : ((best_120 != "") ? best_120 : ((best_60 != "") ? best_60 : best_max))
+                      printf "%s\n%s\n%s\n%s\n%s\n%s\n", cfg_name, live_mode, live_hdr, best_max, best_sdr, best_hdr
                     }
                   '
                 )
                 ext_config_name="''${umbriel_info[0]:-$ext_primary}"
                 ext_live_mode="''${umbriel_info[1]:-}"
                 ext_live_hdr="''${umbriel_info[2]:-}"
-                mode_180="''${umbriel_info[3]:-}"
-                mode_144="''${umbriel_info[4]:-}"
-                mode_120="''${umbriel_info[5]:-}"
+                mode_max="''${umbriel_info[3]:-}"
+                mode_hdmi_sdr="''${umbriel_info[4]:-}"
+                mode_hdmi_hdr="''${umbriel_info[5]:-}"
               else
                 ext_config_name="$ext_primary"
               fi
             fi
+
+            case "$ext_primary" in
+              DP-*)
+                sdr_mode="$mode_max"
+                sdr_bits=10
+                hdr_mode="$mode_max"
+                hdr_bits=10
+                ;;
+              *)
+                sdr_mode="$mode_hdmi_sdr"
+                sdr_bits=8
+                hdr_mode="$mode_hdmi_hdr"
+                hdr_bits=10
+                ;;
+            esac
+
+            mode_hz() {
+              if [[ -z "$1" ]]; then
+                printf '?'
+                return
+              fi
+              LC_ALL=C awk -v hz="''${1#*@}" 'BEGIN { printf "%.0f", hz + 0 }'
+            }
 
             kill_mirror() {
               pkill -x wl-mirror >/dev/null 2>&1 || true
@@ -450,35 +491,15 @@ _: {
                   fi
                   signal_label="Safe 1080p60"
                   ;;
-                180-auto)
-                  apply_profile "180-auto" "$mode_180" \
-                    $'mode = "'"$mode_180"$'"\nbit_depth = 10\nhdr = "auto"\nsdr_transfer = "srgb"\nsdr_white = 350\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
-                  signal_label="180 Hz Auto HDR"
+                sdr)
+                  apply_profile "sdr" "$sdr_mode" \
+                    $'mode = "'"$sdr_mode"$'"\nbit_depth = '"$sdr_bits"$'\nhdr = "off"\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
+                  signal_label="SDR ($(mode_hz "$sdr_mode") Hz · ''${sdr_bits}-bit)"
                   ;;
-                180-hdr)
-                  apply_profile "180-hdr" "$mode_180" \
-                    $'mode = "'"$mode_180"$'"\nbit_depth = 10\nhdr = "on"\nsdr_transfer = "srgb"\nsdr_white = 350\ndirect_scanout = false\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
-                  signal_label="180 Hz HDR On"
-                  ;;
-                180-sdr)
-                  apply_profile "180-sdr" "$mode_180" \
-                    $'mode = "'"$mode_180"$'"\nbit_depth = 10\nhdr = "off"\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
-                  signal_label="180 Hz SDR"
-                  ;;
-                144-sdr)
-                  apply_profile "144-sdr" "$mode_144" \
-                    $'mode = "'"$mode_144"$'"\nbit_depth = 8\nhdr = "off"\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
-                  signal_label="144 Hz SDR"
-                  ;;
-                120-auto)
-                  apply_profile "120-auto" "$mode_120" \
-                    $'mode = "'"$mode_120"$'"\nbit_depth = 10\nhdr = "auto"\nsdr_transfer = "srgb"\nsdr_white = 350\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
-                  signal_label="120 Hz Auto HDR"
-                  ;;
-                120-hdr)
-                  apply_profile "120-hdr" "$mode_120" \
-                    $'mode = "'"$mode_120"$'"\nbit_depth = 10\nhdr = "on"\nsdr_transfer = "srgb"\nsdr_white = 350\ndirect_scanout = false\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
-                  signal_label="120 Hz HDR On"
+                hdr)
+                  apply_profile "hdr" "$hdr_mode" \
+                    $'mode = "'"$hdr_mode"$'"\nbit_depth = '"$hdr_bits"$'\nhdr = "on"\nsdr_transfer = "gamma22"\nsdr_white = 203\ndirect_scanout = false\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
+                  signal_label="HDR ($(mode_hz "$hdr_mode") Hz · ''${hdr_bits}-bit)"
                   ;;
                 *)
                   notify_err "Unknown signal: $sig"
@@ -619,29 +640,12 @@ _: {
               validate_layout "$layout"
 
               if [[ "$layout" != "laptop" ]]; then
+                sdr_hz=$(mode_hz "$sdr_mode")
+                hdr_hz=$(mode_hz "$hdr_mode")
                 signal_rows=(
                   $'keep\tSignal    | Keep Current Signal (no change)'
-                )
-                if [[ -n "$mode_180" ]]; then
-                  signal_rows+=(
-                    $'180-auto\tSignal    | 180 Hz · 10-bit · Auto HDR  (DP 1.4 — Best All-Round)'
-                    $'180-hdr\tSignal    | 180 Hz · 10-bit · HDR On    (DP 1.4 — Always-On HDR)'
-                    $'180-sdr\tSignal    | 180 Hz · 10-bit · SDR       (DP 1.4 — Pure SDR)'
-                  )
-                fi
-                if [[ -n "$mode_144" ]]; then
-                  signal_rows+=(
-                    $'144-sdr\tSignal    | 144 Hz · 8-bit  · SDR       (HDMI — Smoothest Everyday & SDR Games)'
-                  )
-                fi
-                if [[ -n "$mode_120" ]]; then
-                  signal_rows+=(
-                    $'120-auto\tSignal    | 120 Hz · 10-bit · Auto HDR  (HDMI — SDR Desktop + Auto HDR Video/Games)'
-                    $'120-hdr\tSignal    | 120 Hz · 10-bit · HDR On    (HDMI — Always-On HDR, Bright Desktop)'
-                  )
-                fi
-                signal_rows+=(
-                  $'safe-1080p\tProjector | Safe Compatibility (1920x1080 @ 60 Hz · 8-bit · SDR)'
+                  $'sdr\tSignal    | SDR ('"$sdr_hz"' Hz · '"$sdr_bits"'-bit · Direct Scanout)'
+                  $'hdr\tSignal    | HDR ('"$hdr_hz"' Hz · '"$hdr_bits"'-bit · Always-On HDR)'
                 )
                 signal=$(pick_fzf "Step 2/2 Signal > " "$header | Layout: $layout" "''${signal_rows[@]}")
                 if [[ -z "$signal" ]]; then
@@ -651,10 +655,10 @@ _: {
             elif (( $# == 1 )); then
               case "$1" in
                 status)
-                  printf 'Compositor:  Umbriel\nInternal:    %s\nExternal:    %s\nConfig name: %s\nLive mode:   %s\nLive HDR:    %s\nModes:       180=%s | 144=%s | 120=%s\nProfile:     %s\n' \
+                  printf 'Compositor:  Umbriel\nInternal:    %s\nExternal:    %s\nConfig name: %s\nLive mode:   %s\nLive HDR:    %s\nTargets:     sdr=%s (%s-bit) | hdr=%s (%s-bit)\nProfile:     %s\n' \
                     "$int_display" "$ext_display" "''${ext_config_name:-none}" \
                     "''${ext_live_mode:-n/a}" "''${ext_live_hdr:-n/a}" \
-                    "''${mode_180:-n/a}" "''${mode_144:-n/a}" "''${mode_120:-n/a}" \
+                    "''${sdr_mode:-n/a}" "$sdr_bits" "''${hdr_mode:-n/a}" "$hdr_bits" \
                     "''${current_profile:-none}"
                   exit 0
                   ;;
@@ -662,7 +666,7 @@ _: {
                   layout="$1"
                   validate_layout "$layout"
                   ;;
-                safe-1080p|180-auto|180-hdr|180-sdr|144-sdr|120-auto|120-hdr)
+                sdr|hdr|safe-1080p)
                   signal="$1"
                   ;;
                 *)

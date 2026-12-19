@@ -8,7 +8,6 @@ files = [
   "/home/elio/.config/umbriel/display-profile.toml",
   "/run/current-system/sw/share/umbriel/effects/animation/workspace_wipe/effect.toml",
   "/home/elio/.config/umbriel/noctalia.toml",
-  "noctalia.toml",
 ]
 
 # General
@@ -71,7 +70,7 @@ opaque_fullscreen = true
 drag_opacity = 0.85
 
 [appearance.blur]
-enabled = true
+enabled = false
 optimized = true
 passes = 1
 radius = 3
@@ -130,7 +129,7 @@ dim = 0.35
 enabled = true
 curve = "spring:1,850"
 dim = 0.45
-blur = true
+blur = false
 
 # Keep layer animations disabled per Noctalia docs
 [animation.layers]
@@ -188,7 +187,6 @@ default_fullscreen = true
 
 [[window_rule]]
 match.app_id = '^org\.wezfurlong\.wezterm$'
-blur = true
 default_scrolling_extent = 0.5
 
 [[window_rule]]
@@ -223,7 +221,6 @@ default_floating_size = { width = 0.85, height = 0.85 }
 
 [[window_rule]]
 match.app_id = '^dev\.elio\.scratch-term$'
-blur = true
 default_floating = true
 default_floating_size = { width = 0.82, height = 0.78 }
 
@@ -275,18 +272,6 @@ default_pinned = true
 default_floating_size = { width = 0.28, height = 0.28 }
 default_position = { anchor = "bottom_right", x = 16, y = 16 }
 
-# Layer Rules (Noctalia Blur)
-[[layer_rule]]
-match.namespace = '^noctalia-bar-.+$'
-blur = true
-blur_ignore_alpha = 0.6
-blur_optimized = true
-
-[[layer_rule]]
-match.namespace = '^noctalia-(notification|dock|panel|attached-panel|osd)$'
-blur = true
-blur_ignore_alpha = 0.6
-blur_optimized = true
 # Keybindings
 # Note: Mod+Left-drag (move) and Mod+Right-drag (resize) are built-in.
 [keybinds]
@@ -313,7 +298,6 @@ blur_optimized = true
 "Mod+S" = "spawn noctalia msg panel-toggle control-center" # Control Center
 "Mod+I" = "spawn noctalia msg panel-toggle notifications"  # Toggle Notifications
 "Mod+B" = "spawn noctalia msg bar-toggle"                  # Toggle Top Bar
-"Mod+Shift+T" = "spawn noctalia msg theme-mode-toggle"     # Toggle Light/Dark Theme
 "Mod+Escape" = "spawn noctalia msg session lock"           # Lock the Screen
 "Mod+X" = "spawn noctalia msg panel-toggle session"        # Session Power Menu
 
@@ -341,9 +325,6 @@ blur_optimized = true
 "Mod+BracketLeft" = "window-consume-or-expel-left"                                # Stack/expel window left
 "Mod+BracketRight" = "window-consume-or-expel-right"                              # Stack/expel window right
 "Mod+T" = "column-toggle-tabbed"                                                  # Toggle column tabbed mode
-"Mod+Ctrl+T" = "column-toggle-tab-bar"                                            # Toggle column tab bar
-"Mod+Alt+BracketLeft" = "column-focus-tab-previous"                               # Focus previous tab in group
-"Mod+Alt+BracketRight" = "column-focus-tab-next"                                  # Focus next tab in group
 "Mod+Space" = "scratchpad-toggle term"                                            # Toggle terminal scratchpad
 "Mod+M" = "scratchpad-toggle notes"                                               # Toggle Obsidian notes scratchpad
 "Mod+Shift+Space" = "window-toggle-scratchpad stash"                              # Move window to/from stash scratchpad
@@ -351,11 +332,6 @@ blur_optimized = true
 "Mod+Minus" = "window-modify-primary-extent -0.1"                                 # Shrink column/master width
 "Mod+Equal" = "window-modify-primary-extent +0.1"                                 # Grow column/master width
 "Mod+Shift+Return" = "column-move-to-first"                                       # Promote focused window/column to master (first)
-"Mod+Ctrl+Equal" = "layout-master-count-increase"                                 # Increase master window count
-"Mod+Ctrl+Minus" = "layout-master-count-decrease"                                 # Decrease master window count
-"Mod+Ctrl+H" = "spawn umbriel config set layout.master.position left"             # Move master area to left
-"Mod+Ctrl+L" = "spawn umbriel config set layout.master.position right"            # Move master area to right
-"Mod+BackSlash" = "layout-toggle-split"                                           # Toggle dwindle horizontal/vertical split
 
 # Focus
 "Mod+H" = "window-focus-previous"                                   # Cycle focus backward (loop)
@@ -368,21 +344,16 @@ blur_optimized = true
 "Mod+Up" = "window-focus-up"                                        # Focus window up
 "Alt+Tab" = "spawn noctalia msg window-switcher hold"               # Window switcher forward
 "Alt+Shift+Tab" = "spawn noctalia msg window-switcher hold reverse" # Window switcher backward
-"Mod+Grave" = "window-focus-last"                                   # Focus last active window
 
-# Swap, Move & Resize Windows
-"Mod+Shift+H" = "window-move-left"              # Move window left
-"Mod+Shift+Left" = "window-move-left"           # Move window left
-"Mod+Shift+L" = "window-move-right"             # Move window right
-"Mod+Shift+Right" = "window-move-right"         # Move window right
-"Mod+Shift+J" = "window-move-down"              # Move window down
-"Mod+Shift+Down" = "window-move-down"           # Move window down
-"Mod+Shift+K" = "window-move-up"                # Move window up
-"Mod+Shift+Up" = "window-move-up"               # Move window up
-"Mod+Alt+H" = "window-modify-width-right -0.05" # Resize window narrower
-"Mod+Alt+J" = "window-modify-height-down +0.05" # Resize window taller
-"Mod+Alt+K" = "window-modify-height-down -0.05" # Resize window shorter
-"Mod+Alt+L" = "window-modify-width-right +0.05" # Resize window wider
+# Swap & Move Windows
+"Mod+Shift+H" = "window-move-left"      # Move window left
+"Mod+Shift+Left" = "window-move-left"   # Move window left
+"Mod+Shift+L" = "window-move-right"     # Move window right
+"Mod+Shift+Right" = "window-move-right" # Move window right
+"Mod+Shift+J" = "window-move-down"      # Move window down
+"Mod+Shift+Down" = "window-move-down"   # Move window down
+"Mod+Shift+K" = "window-move-up"        # Move window up
+"Mod+Shift+Up" = "window-move-up"       # Move window up
 
 # Monitors
 "Mod+Tab" = "output-focus-next"                # Focus next monitor
@@ -395,8 +366,3 @@ blur_optimized = true
 "Mod+Shift+1" = "window-move-to-workspace --index 1" # Move window to workspace 1
 "Mod+Shift+2" = "window-move-to-workspace --index 2" # Move window to workspace 2
 "Mod+Shift+3" = "window-move-to-workspace --index 3" # Move window to workspace 3
-"Mod+Comma" = "workspace-previous"                   # Switch to previous workspace
-"Mod+Period" = "workspace-next"                      # Switch to next workspace
-
-# Session
-"Mod+Shift+C" = "config-reload" # Reload Umbriel config
