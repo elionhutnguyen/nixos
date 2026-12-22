@@ -84,7 +84,7 @@ type = "dark_mode"
 type = "caffeine"
 
 [[control_center.shortcuts]]
-type = "notification"
+type = "nightlight"
 
 [[control_center.shortcuts]]
 type = "power_profile"
@@ -129,7 +129,7 @@ pause_on_fullscreen = true
 [lockscreen]
 enabled = true
 blurred_desktop = false
-blur_intensity = 0.55
+blur_intensity = 0.0
 tint_intensity = 0.3
 dnd = true
 grace_period_seconds = 5
@@ -257,7 +257,13 @@ accordion = false
 
 [[bar.default.capsule_group]]
 id = "quick"
-members = ["network", "bluetooth", "volume", "brightness", "elio/laptop:display"]
+members = [
+  "network",
+  "bluetooth",
+  "volume",
+  "brightness",
+  "elio/laptop:display",
+]
 padding = 6
 widget_spacing = 8
 
@@ -270,10 +276,10 @@ widget_spacing = 8
 [widget.bongocat]
 type = "noctalia/bongocat:cat"
 scale = 1.9
-executable_path = "evtest"
-input_devices = ["/dev/input/by-path/*-event-kbd", "/dev/input/by-id/*-event-*"]
+executable_path = "bongocat-watch"
+input_devices = ["/dev/input/event0"]
 audio_spectrum = true
-tappy_mode = true
+tappy_mode = false
 rave_mode = true
 use_mpris_filter = false
 

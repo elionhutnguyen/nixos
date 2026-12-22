@@ -171,8 +171,15 @@ example = "lg"
 tip = "Zsh alias for lazygit; use Space to stage, c to commit, and P/p to push/pull."
 
 # ==============================================================================
-# Files (rclone Sync)
+# Files (rclone & Syncthing)
 # ==============================================================================
+
+[[entry]]
+cat = "Files"
+cmd = "http://127.0.0.1:8384"
+desc = "Open Syncthing Web UI for free Linux + Android (Syncthing-Fork) Obsidian vault sync"
+example = "xdg-open http://127.0.0.1:8384"
+tip = "Enabled in aspects/storage.nix (dataDir = ~/documents, --no-default-folder). Pair loq, tuf, and Android (Syncthing-Fork), and add .stignore for .obsidian/workspace*.json."
 
 [[entry]]
 cat = "Files"

@@ -12,6 +12,22 @@ _: {
           support32Bit = true;
         };
         pulse.enable = true;
+        extraConfig.pipewire-pulse."90-block-source-volume" = {
+          "pulse.rules" = [
+            {
+              matches = [
+                { "application.name" = "Brave input"; }
+                { "application.name" = "Chromium input"; }
+                { "application.name" = "Google Chrome input"; }
+                { "application.name" = "WEBRTC VoiceEngine"; }
+                { "application.process.binary" = "~.*(brave|chromium|firefox|materialgram|electron).*"; }
+              ];
+              actions = {
+                quirks = [ "block-source-volume" ];
+              };
+            }
+          ];
+        };
       };
     };
 

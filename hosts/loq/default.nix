@@ -26,6 +26,7 @@
             runtimeInputs = [
               pkgs.coreutils
               pkgs.systemd
+              pkgs.wlr-randr
             ];
             text = ''
               ext_connected=0
@@ -42,7 +43,43 @@
 
               if (( ext_connected )); then
                 nv="$(readlink -f /dev/dri/by-path/pci-0000:01:00.0-card)"
-                export WLR_DRM_DEVICES="$nv"
+                amd="$(readlink -f /dev/dri/by-path/pci-0000:64:00.0-card 2>/dev/null || true)"
+                if [[ -n "$amd" && -e "$amd" && "$amd" != "$nv" ]]; then
+                  export WLR_DRM_DEVICES="$nv:$amd"
+                else
+                  export WLR_DRM_DEVICES="$nv"
+                fi
+
+                edp_off_pid=""
+                # shellcheck disable=SC2329
+                cleanup_edp_off() {
+                  if [[ -n "$edp_off_pid" ]]; then
+                    kill "$edp_off_pid" 2>/dev/null || true
+                    wait "$edp_off_pid" 2>/dev/null || true
+                    edp_off_pid=""
+                  fi
+                }
+                trap cleanup_edp_off EXIT INT TERM
+
+                (
+                  trap - EXIT INT TERM
+                  for (( i = 0; i < 30; i++ )); do
+                    if systemctl --user is-active --quiet umbriel.service 2>/dev/null; then
+                      wd=""
+                      while IFS='=' read -r k v; do
+                        if [[ "$k" == "WAYLAND_DISPLAY" ]]; then
+                          wd="$v"
+                          break
+                        fi
+                      done < <(systemctl --user show-environment 2>/dev/null || true)
+                      if [[ -n "$wd" ]] && WAYLAND_DISPLAY="$wd" wlr-randr --output eDP-1 --off >/dev/null 2>&1; then
+                        break
+                      fi
+                    fi
+                    sleep 0.5
+                  done
+                ) &
+                edp_off_pid=$!
               else
                 unset WLR_DRM_DEVICES
                 printf 'start-umbriel-nvidia: no external HDMI/DP display connected; falling back to default Umbriel session.\n' >&2

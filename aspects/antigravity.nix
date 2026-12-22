@@ -12,35 +12,6 @@ _: {
       globalGemini = "${config.home.homeDirectory}/workspace/nixos/config/gemini/GEMINI.md";
       jq = lib.getExe pkgs.jq;
 
-      statusLineScript = pkgs.writeShellScript "agy-statusline" ''
-        exec ${jq} -r '
-          (if .agent_state then
-            (if .agent_state == "idle" or .agent_state == "READY" then "\u001b[32m● " + .agent_state + "\u001b[0m"
-             elif .agent_state == "working" or .agent_state == "WORKING" or .agent_state == "THINKING" or .agent_state == "TOOL" then "\u001b[35m● " + .agent_state + "\u001b[0m"
-             else "\u001b[33m● " + .agent_state + "\u001b[0m" end)
-           else null end) as $st |
-          (if .context_window.used_percentage != null then
-            "\u001b[36mctx " + (.context_window.used_percentage | round | tostring) + "%\u001b[0m"
-           else null end) as $ctx |
-          (if .vcs.branch then
-            "\u001b[34m" + .vcs.branch + (if .vcs.dirty then "*" else "" end) + "\u001b[0m"
-           else null end) as $git |
-          (if .sandbox.enabled == true then "\u001b[32msandbox\u001b[0m"
-           elif .sandbox.enabled == false then "\u001b[31munsandboxed\u001b[0m"
-           else null end) as $sb |
-          [$st, $ctx, $git, $sb] | map(select(. != null)) | join(" │ ")
-        '
-      '';
-
-      titleScript = pkgs.writeShellScript "agy-title" ''
-        exec ${jq} -r '
-          (.agent_state // "idle") as $st |
-          ((.workspace.current_dir // .cwd // "~") | split("/") | map(select(length > 0)) | last // "/") as $dir |
-          (if ($st | ascii_downcase) == "idle" or ($st | ascii_downcase) == "ready" then "🟢" else "🟣" end) as $icon |
-          "\($icon) agy: \($dir) (\($st | ascii_downcase))"
-        '
-      '';
-
       preGuardScript = pkgs.writeShellScript "agy-pre-guard" ''
         exec ${lib.getExe pkgs.python3} ${../scripts/agy-pre-guard.py}
       '';
@@ -224,7 +195,6 @@ _: {
         };
 
         settings = {
-          # TODO(agy >= 1.5.23): add colorScheme = "adaptive";
           agentMode = "accept-edits";
           enableTerminalSandbox = true;
           toolPermission = "proceed-in-sandbox";
@@ -237,15 +207,18 @@ _: {
           pickerGrouping = "grouped";
           editor = "nvim";
           useTerminalCursor = true;
-          statusLine = {
-            type = "command";
-            command = "${statusLineScript}";
-            stack_with_default = true;
-          };
-          title = {
-            type = "command";
-            command = "${titleScript}";
-          };
+          colorScheme = "terminal";
+          usageIndicators = [
+            "context"
+            "quota"
+            "reset"
+          ];
+          editorMode = "vim";
+          vimInsertFirst = true;
+          verbosity = "medium";
+          useG1Credits = false;
+          runningLightSpeed = "off";
+          copyOnSelect = false;
         };
       };
     };

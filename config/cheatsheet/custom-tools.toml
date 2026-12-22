@@ -3,17 +3,17 @@
 
 [[entry]]
 cat = "Custom"
-cmd = "ai pack [-a] [path...] [-- flags]"
+cmd = "ai pack [-c] [path...] [-- flags]"
 desc = "Pack 1+ folders or files via repomix --stdin into /tmp/ai-pack-*.md & copy raw Markdown text"
 example = "ai pack ~/workspace/nixos ~/workspace/career -- --compress"
-tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix). Unified repomix --stdin pipeline supports 1 folder, multiple folders, files, or mixed paths; directory walks respect .gitignore and .aiignore (use '-a'/'--all'/'--no-aiignore' to bypass .aiignore, or pass a file path directly) and exclude **/GEMINI.md via repomix.config.json (use 'ai inst'). Copies raw Markdown text by default; in Yazi press 'c a'."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix). Docs & cheatsheets are included by default (respects .gitignore; excludes **/GEMINI.md via repomix.config.json — use 'ai inst'). Pass '-c'/'--code' to apply .aiignore and pack codebase only. Copies raw Markdown text by default; in Yazi press 'c a'."
 
 [[entry]]
 cat = "Custom"
-cmd = "ai pack -f [-a] [path...] [-- flags]"
+cmd = "ai pack -f [-c] [path...] [-- flags]"
 desc = "Pack 1+ folders or files via repomix --stdin & copy file:// URI (text/uri-list) for attachment paste"
 example = "ai pack -f aspects/xdg.nix aspects/storage.nix"
-tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix). Same unified repomix --stdin pipeline as 'ai pack' (respects .aiignore on directory walks unless '-a'/'--all' is passed), but copies a file:// URI for file-upload attachment paste; in Yazi press 'c A'."
+tip = "Defined in scripts/ai.sh (wrapped in aspects/antigravity.nix). Same unified repomix --stdin pipeline as 'ai pack' (docs & cheatsheets included by default; pass '-c'/'--code' to apply .aiignore for codebase only), but copies a file:// URI for file-upload attachment paste; in Yazi press 'c A'."
 
 [[entry]]
 cat = "Custom"
@@ -27,42 +27,49 @@ cat = "Custom"
 cmd = "gpu-status [igpu|dgpu]"
 desc = "Read AMD iGPU busy % (with pp_dpm_sclk fallback) or NVIDIA dGPU state without waking RTD3 D3cold"
 example = "gpu-status dgpu"
-tip = "Defined in aspects/nvidia-prime.nix via a zero-config /sys/bus/pci/devices/* vendor-ID scan (0x1002 AMD / 0x10de NVIDIA). Powers the local Noctalia Luau plugin ('elio/laptop' in config/noctalia/plugins/: iGPU/dGPU/Layout/Display, 30s dGPU poll interval); prints '0%' via sysfs when suspended and queries nvidia-smi only when already active."
+tip = "Defined in scripts/gpu-status.sh (wrapped in aspects/nvidia-prime.nix) via a zero-config /sys/bus/pci/devices/* vendor-ID scan (0x1002 AMD / 0x10de NVIDIA). Powers the local Noctalia Luau plugin ('elio/laptop' in config/noctalia/plugins/: iGPU/dGPU/Layout/Display, 30s dGPU poll interval); prints '0%' via sysfs when suspended and queries nvidia-smi only when already active."
+
+[[entry]]
+cat = "Custom"
+cmd = "nvidia-drm-probe"
+desc = "Briefly wake RTD3-suspended NVIDIA dGPU, detect HDMI/DP connectors, and restore auto power control"
+example = "sudo -n /run/current-system/sw/bin/nvidia-drm-probe"
+tip = "Defined in scripts/nvidia-drm-probe.sh (wrapped in aspects/nvidia-prime.nix). Auto-triggered by udev on power_supply/drm change events and granted NOPASSWD to wheel for cold-plug recovery in display-mode and display-wake."
 
 [[entry]]
 cat = "Custom"
 cmd = "lid-handler <close|open>"
 desc = "Clamshell-aware Umbriel lid event handler (disables eDP when docked; locks & DPMS-off otherwise)"
 example = "lid-handler close"
-tip = "Defined in aspects/desktop.nix and wired to [events] lid_close/lid_open in config/umbriel/config.toml."
+tip = "Defined in scripts/lid-handler.sh (wrapped in aspects/desktop.nix) and wired to [events] lid_close/lid_open in config/umbriel/config.toml."
 
 [[entry]]
 cat = "Custom"
 cmd = "display-mode [layout] [signal]"
-desc = "2-step Umbriel Layout -> Signal switcher (extend/external/mirror/laptop + auto sdr/hdr; safe-1080p CLI-only)"
+desc = "2-step Umbriel Layout -> Signal switcher (extend/external/mirror/laptop + keep/safe-1080p/sdr/hdr)"
 example = "display-mode external sdr"
-tip = "Defined in aspects/desktop.nix and bound to Mod+P in config/umbriel/config.toml. Interactive fzf picks Layout first (laptop skips Step 2), then Signal (keep, sdr, hdr — auto-picking Hz & bit depth for DP vs HDMI). safe-1080p remains available via CLI. Applies Signal then Layout and sends one combined toast."
+tip = "Defined in scripts/display-mode.sh (wrapped in aspects/desktop.nix) and bound to Mod+P in config/umbriel/config.toml. Auto-probes cold-plugged HDMI/DP via nvidia-drm-probe when no external display is initially listed. Interactive fzf picks Layout first (laptop skips Step 2), then Signal (keep, safe-1080p, sdr, hdr — auto-picking Hz & bit depth for DP vs HDMI). Applies Signal then Layout, wakes stuck outputs on extend, and sends one combined toast."
 
 [[entry]]
 cat = "Custom"
 cmd = "display-wake"
-desc = "Recover any Umbriel output stuck in Enabled: yes + Power: off after screen-off (Mod+Alt+P)"
+desc = "Probe cold-plugged HDMI/DP and recover any Umbriel output stuck in Enabled: yes + Power: off (Mod+Alt+P)"
 example = "display-wake"
-tip = "Defined in aspects/desktop.nix, wired to [idle.behavior.screen-off] resume_command in config/noctalia/config.toml, and bound to Mod+Alt+P in config/umbriel/config.toml. Exits 0 immediately without flicker if no outputs are stuck."
+tip = "Defined in scripts/display-wake.sh (wrapped in aspects/desktop.nix), wired to [idle.behavior.screen-off] resume_command in config/noctalia/config.toml, and bound to Mod+Alt+P in config/umbriel/config.toml. Probes nvidia-drm-probe if available, then exits 0 immediately without flicker if no outputs are stuck."
 
 [[entry]]
 cat = "Custom"
 cmd = "keys"
 desc = "Launch interactive fzf cheatsheet across TOML catalogs and live configs"
 example = "keys"
-tip = "Defined in aspects/cli-tools.nix with mtime-based TSV caching (~/.cache/keys/entries.tsv) and launched via footclient on Mod+/. Enter copies cmd; Ctrl+Y copies example."
+tip = "Defined in scripts/keys.sh + scripts/keys.py (wrapped in aspects/cli-tools.nix) with mtime-based TSV caching (~/.cache/keys/entries.tsv) and launched via footclient on Mod+/. Enter copies cmd; Ctrl+Y copies example."
 
 [[entry]]
 cat = "Custom"
 cmd = "repo-check [-f|--fix] [-a|--full] [repo-dir]"
 desc = "Zero-pollution formatter, linter & offline flake evaluator (nixfmt, statix, deadnix, ruff, shellcheck, shfmt, stylua, TOML, keys.py, umbriel)"
 example = "repo-check --fix --full"
-tip = "Defined in aspects/cli-tools.nix. Strictly read-only by default (PYTHONDONTWRITEBYTECODE=1, ruff --no-cache, zero temp files). Pass '-f'/'--fix' to auto-format before checking, and '-a'/'--full' to run offline '--read-only' nix eval across all discovered nixosConfigurations."
+tip = "Defined in scripts/repo-check.sh (wrapped in aspects/cli-tools.nix). Strictly read-only by default (PYTHONDONTWRITEBYTECODE=1, ruff --no-cache, zero temp files). Pass '-f'/'--fix' to auto-format before checking, and '-a'/'--full' to run offline '--read-only' nix eval across all discovered nixosConfigurations."
 
 [[entry]]
 cat = "Custom"
@@ -125,7 +132,7 @@ cat = "Custom"
 cmd = "gcm [-n|-c|-a|-y]"
 desc = "Copy Conventional Commit prompt for Gemini Web, read reply from clipboard, preview, and commit after [Y/e/r/n]"
 example = "git add -A && gcm"
-tip = "Defined in aspects/vcs.nix (also bound to Ctrl+G inside LazyGit). Scans staged diff for secrets, copies prompt to clipboard & opens Gemini Web (zero Antigravity quota), strips accidental code fences, and prompts [Y/e/r/n]; use '-n' (no browser), '-c' (copy & exit), '-a' (apply clipboard directly), '-y' (skip confirm), or set GCM_URL in ~/.config/ai/env."
+tip = "Defined in scripts/gcm.sh (wrapped in aspects/vcs.nix; also bound to Ctrl+G inside LazyGit). Scans staged diff for secrets, copies prompt to clipboard & opens Gemini Web (zero Antigravity quota), strips accidental code fences, and prompts [Y/e/r/n]; use '-n' (no browser), '-c' (copy & exit), '-a' (apply clipboard directly), '-y' (skip confirm), or set GCM_URL in ~/.config/ai/env."
 
 [[entry]]
 cat = "Custom"
@@ -160,7 +167,7 @@ cat = "Custom"
 cmd = "noctalia-file-search / noctalia-launcher-action"
 desc = "Everything Launcher providers in Noctalia (/f files, /g Google, /nix NixOS packages, /cmd shell)"
 example = "/f desktop.nix"
-tip = "Defined in aspects/desktop.nix & wired under [shell.launcher] in config/noctalia/config.toml. '/f' runs noctalia-file-search (fd under $HOME respecting ~/.config/noctalia/file-ignore, seeded once on activation); '/g', '/nix', and '/cmd' run noctalia-launcher-action web/sh."
+tip = "Defined in scripts/noctalia-file-search.sh + scripts/noctalia-launcher-action.sh (wrapped in aspects/desktop.nix) & wired under [shell.launcher] in config/noctalia/config.toml. '/f' runs noctalia-file-search (fd under $HOME respecting ~/.config/noctalia/file-ignore, seeded once on activation); '/g', '/nix', and '/cmd' run noctalia-launcher-action web/sh."
 
 [[entry]]
 cat = "Custom"

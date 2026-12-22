@@ -1,5 +1,5 @@
 # aspects/storage.nix
-# Horizontal Aspect: Cross-class removable media mounting & virtual filesystems
+# Horizontal Aspect: Cross-class removable media mounting, virtual filesystems, Blip & Syncthing
 { inputs, ... }:
 {
   den.aspects.storage = {
@@ -11,6 +11,14 @@
         services = {
           udisks2.enable = true;
           gvfs.enable = true;
+          syncthing = {
+            enable = true;
+            user = "elio";
+            group = "users";
+            dataDir = "/home/elio/documents";
+            configDir = "/home/elio/.config/syncthing";
+            openDefaultPorts = true;
+          };
         };
 
         programs.blip.enable = true;

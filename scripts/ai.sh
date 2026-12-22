@@ -11,7 +11,7 @@ Subcommands:
                            Multi-source compose/edit & cross-model verifier (default: deep)
   inst [-p|--print] [core|project|dir|file]...
                            Combine GEMINI.md / Markdown instructions and copy
-  pack [-f|--file] [-a|--all] [path...] [-- repomix-flags...]
+  pack [-f|--file] [-c|--code] [path...] [-- repomix-flags...]
                            Pack files/folders via repomix into /tmp/ai-pack-*.md
 
 Options:
@@ -57,16 +57,16 @@ EOF
 
 usage_pack() {
 	cat <<'EOF'
-Usage: ai pack [-f|--file] [-a|--all|--no-aiignore] [path...] [-- repomix-flags...]
+Usage: ai pack [-f|--file] [-c|--code] [path...] [-- repomix-flags...]
 
 Pack directories or files via repomix into /tmp/ai-pack-*.md and copy raw
-Markdown text to the Wayland clipboard by default. Directory walks respect
-.gitignore and .aiignore; explicitly passed files always bypass .aiignore.
+Markdown text to the Wayland clipboard by default. Includes docs & cheatsheets
+by default (respects .gitignore); pass -c/--code to apply .aiignore for
+codebase-only packing. Explicitly passed files always bypass .aiignore.
 
 Options:
   -f, --file             Copy a file:// URI list (text/uri-list) instead of raw Markdown text
-  -a, --all, --no-aiignore
-                         Bypass .aiignore and include all non-gitignored files
+  -c, --code             Apply .aiignore to pack codebase only (exclude docs & cheatsheets)
   -h, --help             Show this help message
   --                     Forward remaining flags directly to repomix
 EOF
@@ -756,7 +756,7 @@ cmd_inst() {
 cmd_pack() {
 	umask 077
 	local file_uri_mode=0
-	local ignore_aiignore=0
+	local code_only=0
 	local paths=()
 	local extra_flags=()
 	while [[ $# -gt 0 ]]; do
@@ -765,8 +765,8 @@ cmd_pack() {
 			file_uri_mode=1
 			shift
 			;;
-		-a | --all | --no-aiignore)
-			ignore_aiignore=1
+		-c | --code)
+			code_only=1
 			shift
 			;;
 		-h | --help)
@@ -815,10 +815,10 @@ cmd_pack() {
 		out=$(mktemp "/tmp/ai-pack-multi-${ts}-XXXXXX.md")
 	fi
 
-	if [[ "$ignore_aiignore" -eq 1 ]]; then
-		pack_paths_to_file --no-aiignore "$out" "${paths[@]}" -- "${extra_flags[@]}"
-	else
+	if [[ "$code_only" -eq 1 ]]; then
 		pack_paths_to_file "$out" "${paths[@]}" -- "${extra_flags[@]}"
+	else
+		pack_paths_to_file --no-aiignore "$out" "${paths[@]}" -- "${extra_flags[@]}"
 	fi
 
 	if [[ "$file_uri_mode" -eq 1 ]]; then

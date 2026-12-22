@@ -41,7 +41,10 @@ _: {
       ];
 
       programs = {
-        onlyoffice.enable = true;
+        onlyoffice = {
+          enable = true;
+          settings.titlebar = "system";
+        };
         vscode.enable = true;
       };
     };

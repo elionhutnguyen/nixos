@@ -44,12 +44,18 @@ scroll_factor = 1.5
 natural_scroll = false
 accel_profile = "flat"
 sensitivity = 0.0
+scroll_factor = 1.5
 
 # Layout & Appearance
 [layout]
-mode = "master"
+mode = "scrolling"
 gap = 2
 extent_presets = [0.333, 0.5, 0.667]
+
+[layout.scrolling]
+default_extent_fraction = 0.5
+center_focused = "on_overflow"
+center_underfull_strip = true
 
 [layout.master]
 new_becomes_master = false
@@ -70,7 +76,7 @@ opaque_fullscreen = true
 drag_opacity = 0.85
 
 [appearance.blur]
-enabled = false
+enabled = true
 optimized = true
 passes = 1
 radius = 3
@@ -80,7 +86,7 @@ contrast = 0.95
 saturation = 1.1
 
 [appearance.shadow]
-enabled = false
+enabled = true
 
 [appearance.tab_bar]
 style = "titles"
@@ -119,7 +125,6 @@ curve = "easeout"
 
 [animation.dim_unfocused]
 enabled = false
-dim = 0.05
 
 [animation.dialogs]
 enabled = true
@@ -140,10 +145,6 @@ enabled = true
 duration_ms = 180
 curve = "easeout"
 
-[effects]
-border = ""
-border_unfocused = false
-
 # Outputs
 [output.eDP-1]
 cyclic_workspaces = true
@@ -154,6 +155,7 @@ name = "term"
 spawn_when_empty = "wezterm start --always-new-process --class dev.elio.scratch-term"
 hide_when_empty = true
 proportional_size = true
+capture_launches = false
 
 [[scratchpad]]
 name = "notes"
@@ -184,10 +186,6 @@ border_color_unfocused = "#a6e3a1"
 [[window_rule]]
 match.title = '^Red Dead Redemption 2$'
 default_fullscreen = true
-
-[[window_rule]]
-match.app_id = '^org\.wezfurlong\.wezterm$'
-default_scrolling_extent = 0.5
 
 [[window_rule]]
 match.app_id = '^dev\.elio\.(cheatsheet|display-mode|ai-check|scrollback)$'
@@ -225,7 +223,9 @@ default_floating = true
 default_floating_size = { width = 0.82, height = 0.78 }
 
 [[window_rule]]
-match.app_id = '^obsidian$'
+match.app_id = '^(obsidian|md\.obsidian\.Obsidian)$'
+default_scratchpad = "notes"
+default_floating = true
 default_floating_size = { width = 0.80, height = 0.82 }
 
 [[window_rule]]
@@ -277,9 +277,9 @@ default_position = { anchor = "bottom_right", x = 16, y = 16 }
 [keybinds]
 # Core Apps & Custom Tools
 "Mod+Slash" = "spawn footclient --app-id=dev.elio.cheatsheet -- keys"       # Keybindings CheatSheet
-"Mod+Return" = "spawn wezterm start"                                        # Open a Terminal
+"Mod+Return" = "spawn wezterm start --always-new-process"                   # Open a Terminal
 "Mod+W" = "spawn brave-origin"                                              # Open Browser (Brave Origin)
-"Mod+E" = "spawn wezterm start -- yazi"                                     # File Manager (Yazi)
+"Mod+E" = "spawn wezterm start --always-new-process -- yazi"                # File Manager (Yazi)
 "Mod+P" = "spawn footclient --app-id=dev.elio.display-mode -- display-mode" # Display Mode (Extend/Mirror/Only)
 "Mod+Alt+P" = "spawn display-wake"                                          # Emergency wake stuck external display
 
@@ -313,8 +313,9 @@ default_position = { anchor = "bottom_right", x = 16, y = 16 }
 "XF86AudioPrev" = "spawn playerctl previous"                     # Previous track
 "XF86AudioNext" = "spawn playerctl next"                         # Next track
 
-# Window, Tab & Scratchpad Management
+# Window, Column, Tab & Scratchpad Management
 "Mod+Q" = "window-close"                                                          # Close focused window
+"Mod+Shift+Q" = { action = "window-kill", repeat = false }                        # Force-kill focused app (ignores tray)
 "Mod+V" = "window-toggle-floating"                                                # Toggle window floating
 "Mod+Shift+P" = "window-toggle-pinned"                                            # Pin/unpin floating window
 "Mod+F" = "window-toggle-maximize"                                                # Maximize window / column
@@ -322,6 +323,7 @@ default_position = { anchor = "bottom_right", x = 16, y = 16 }
 "Mod+O" = "overview-toggle"                                                       # Toggle workspace overview
 "Mod+Alt+Space" = "workspace-set-layout toggle scrolling dwindle master stacking" # Cycle layout (scrolling/dwindle/master/stacking)
 "Mod+R" = "window-cycle-primary-extent"                                           # Cycle column width preset (0.333/0.5/0.667)
+"Mod+Shift+C" = "column-center"                                                   # Center focused column
 "Mod+BracketLeft" = "window-consume-or-expel-left"                                # Stack/expel window left
 "Mod+BracketRight" = "window-consume-or-expel-right"                              # Stack/expel window right
 "Mod+T" = "column-toggle-tabbed"                                                  # Toggle column tabbed mode
@@ -329,31 +331,35 @@ default_position = { anchor = "bottom_right", x = 16, y = 16 }
 "Mod+M" = "scratchpad-toggle notes"                                               # Toggle Obsidian notes scratchpad
 "Mod+Shift+Space" = "window-toggle-scratchpad stash"                              # Move window to/from stash scratchpad
 "Mod+Ctrl+Space" = "scratchpad-toggle stash"                                      # Toggle stash scratchpad
-"Mod+Minus" = "window-modify-primary-extent -0.1"                                 # Shrink column/master width
-"Mod+Equal" = "window-modify-primary-extent +0.1"                                 # Grow column/master width
-"Mod+Shift+Return" = "column-move-to-first"                                       # Promote focused window/column to master (first)
+"Mod+Minus" = "window-modify-primary-extent -0.1"                                 # Shrink column width
+"Mod+Equal" = "window-modify-primary-extent +0.1"                                 # Grow column width
+"Mod+Shift+Return" = "column-move-to-first"                                       # Move focused column to first
 
 # Focus
-"Mod+H" = "window-focus-previous"                                   # Cycle focus backward (loop)
-"Mod+Left" = "window-focus-previous"                                # Cycle focus backward (loop)
-"Mod+L" = "window-focus-next"                                       # Cycle focus forward (loop)
-"Mod+Right" = "window-focus-next"                                   # Cycle focus forward (loop)
-"Mod+J" = "window-focus-down"                                       # Focus window down
-"Mod+Down" = "window-focus-down"                                    # Focus window down
-"Mod+K" = "window-focus-up"                                         # Focus window up
-"Mod+Up" = "window-focus-up"                                        # Focus window up
+"Mod+H" = "window-focus-previous"                                   # Focus previous window (wraps)
+"Mod+Left" = "window-focus-previous"                                # Focus previous window (wraps)
+"Mod+L" = "window-focus-next"                                       # Focus next window (wraps)
+"Mod+Right" = "window-focus-next"                                   # Focus next window (wraps)
+"Mod+J" = "window-focus-down"                                       # Focus window/tab down
+"Mod+Down" = "window-focus-down"                                    # Focus window/tab down
+"Mod+K" = "window-focus-up"                                         # Focus window/tab up
+"Mod+Up" = "window-focus-up"                                        # Focus window/tab up
+"Mod+Home" = "column-focus-first"                                   # Focus first column
+"Mod+End" = "column-focus-last"                                     # Focus last column
 "Alt+Tab" = "spawn noctalia msg window-switcher hold"               # Window switcher forward
 "Alt+Shift+Tab" = "spawn noctalia msg window-switcher hold reverse" # Window switcher backward
+"Mod+Comma" = "column-focus-tab-previous"                           # Focus previous tab in column
+"Mod+Period" = "column-focus-tab-next"                              # Focus next tab in column
 
-# Swap & Move Windows
-"Mod+Shift+H" = "window-move-left"      # Move window left
-"Mod+Shift+Left" = "window-move-left"   # Move window left
-"Mod+Shift+L" = "window-move-right"     # Move window right
-"Mod+Shift+Right" = "window-move-right" # Move window right
-"Mod+Shift+J" = "window-move-down"      # Move window down
-"Mod+Shift+Down" = "window-move-down"   # Move window down
-"Mod+Shift+K" = "window-move-up"        # Move window up
-"Mod+Shift+Up" = "window-move-up"       # Move window up
+# Swap & Move Columns / Windows
+"Mod+Shift+H" = "column-move-left"      # Move column left
+"Mod+Shift+Left" = "column-move-left"   # Move column left
+"Mod+Shift+L" = "column-move-right"     # Move column right
+"Mod+Shift+Right" = "column-move-right" # Move column right
+"Mod+Shift+J" = "window-move-down"      # Move window down in column
+"Mod+Shift+Down" = "window-move-down"   # Move window down in column
+"Mod+Shift+K" = "window-move-up"        # Move window up in column
+"Mod+Shift+Up" = "window-move-up"       # Move window up in column
 
 # Monitors
 "Mod+Tab" = "output-focus-next"                # Focus next monitor
