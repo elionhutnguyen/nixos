@@ -98,8 +98,6 @@
             (import ./_rtl8852bd-bt.nix { inherit inputs; })
           ];
 
-          system.stateVersion = "26.05";
-
           # Lag-free external HDMI/DP session using RTX 5060 as primary DRM renderer (no BIOS change needed)
           services = {
             displayManager.sessionPackages = [

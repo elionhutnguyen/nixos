@@ -1,5 +1,5 @@
 # aspects/cli-tools.nix
-# Aspect: Core CLI search, Yazi file manager, system monitor, Nix linters & hardware diagnostics
+# Aspect: Core CLI search, Yazi, Python/uv/SQL/VisiData, system monitor, Nix linters & hardware diagnostics
 _: {
   den.aspects.cli-tools.homeManager =
     {
@@ -404,6 +404,7 @@ _: {
       home.sessionVariables = {
         MANROFFOPT = "-c";
         MANPAGER = "sh -c 'col -bx | bat -l man -p'";
+        UV_PYTHON_PREFERENCE = "only-managed";
       };
 
       home.packages =
@@ -426,6 +427,15 @@ _: {
           shellcheck
           shfmt
           nix-search-tv
+
+          # Python, static analysis & SQL/data CLI tools
+          python3
+          basedpyright
+          ruff
+          uv
+          sqlite
+          duckdb
+          visidata
 
           # Hardware & GPU diagnostics
           pciutils

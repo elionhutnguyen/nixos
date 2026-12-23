@@ -47,6 +47,10 @@
           trusted-users = [ "root" ];
           min-free = 5368709120; # 5 GiB
           max-free = 16106127360; # 15 GiB
+          extra-substituters = [ "https://cache.nixos-cuda.org" ];
+          extra-trusted-public-keys = [
+            "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
+          ];
         };
 
         optimise = {

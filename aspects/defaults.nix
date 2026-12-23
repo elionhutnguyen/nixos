@@ -25,7 +25,6 @@
       system
       nix-daemon
       nvidia-prime
-      power-management
       locale
       storage
       media
@@ -33,9 +32,8 @@
       xdg
       theming
       desktop
-      waydroid
       zsh
-      brave
+      browsers
     ];
 
     schema.user.includes = [ den.batteries.user-aspects ];

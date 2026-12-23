@@ -463,3 +463,49 @@ cmd = "Ctrl+Alt+E / V / C"
 desc = "Switch directly to English (E), Vietnamese Bamboo (V), or Chinese Pinyin (C)"
 example = "Ctrl+Alt+V"
 tip = "Configured declaratively via fcitx5/conf/imselector.conf in aspects/locale.nix."
+
+# ==============================================================================
+# Umbriel (1-hand mouse)
+# ==============================================================================
+
+[[entry]]
+cat = "Umbriel"
+cmd = "Hot corner: top-left"
+desc = "Toggle workspace overview (120ms delay)"
+example = "Move cursor to top-left corner"
+tip = "Configured in [hot_corners.top_left]; top-right intentionally omitted."
+
+[[entry]]
+cat = "Umbriel"
+cmd = "Hot corner: bottom-right"
+desc = "Toggle spread workspace overview (120ms delay)"
+example = "Move cursor to bottom-right corner"
+tip = "Same as Mod+Shift+O."
+
+[[entry]]
+cat = "Umbriel"
+cmd = "Hot corner: bottom-left"
+desc = "Toggle Noctalia app launcher (120ms delay)"
+example = "Move cursor to bottom-left corner"
+tip = "Same as bare Mod tap or Mod+D."
+
+[[entry]]
+cat = "Umbriel"
+cmd = "Drag tiled border"
+desc = "Resize tiled windows directly without holding Mod"
+example = "Drag border between tiled windows"
+tip = "Enabled via [input] tiled_edge_resize = true."
+
+[[entry]]
+cat = "Umbriel"
+cmd = "Overview: close / right-drag"
+desc = "Close windows via button or pan overview with right mouse drag"
+example = "Open overview -> click X or right-drag"
+tip = "Enabled via [overview] titles, close_buttons, right_button_pan."
+
+[[entry]]
+cat = "Umbriel"
+cmd = "Mod+Wheel / Mod+Shift+Wheel"
+desc = "Focus window left/right (Mod+Wheel) or move column left/right (Mod+Shift+Wheel)"
+example = "Mod+WheelUp / Mod+WheelDown"
+tip = "1-hand scrolling navigation across the Umbriel strip."

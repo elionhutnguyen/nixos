@@ -4,9 +4,7 @@
 # Includes
 [include.optional]
 files = [
-  "/home/elio/.config/umbriel/host.toml",
   "/home/elio/.config/umbriel/display-profile.toml",
-  "/run/current-system/sw/share/umbriel/effects/animation/workspace_wipe/effect.toml",
   "/home/elio/.config/umbriel/noctalia.toml",
 ]
 
@@ -27,6 +25,9 @@ lid_close = "lid-handler close"
 lid_open = "lid-handler open"
 
 # Inputs
+[input]
+tiled_edge_resize = true
+
 [input.keyboard]
 layout = "us"
 options = "caps:escape"
@@ -144,6 +145,27 @@ enabled = false
 enabled = true
 duration_ms = 180
 curve = "easeout"
+
+# Overview & Hot Corners (1-hand mouse; top_right omitted to avoid close/control-center misclicks)
+[overview]
+titles = true
+close_buttons = true
+right_button_pan = true
+
+[hot_corners.top_left]
+enabled = true
+delay_ms = 120
+action = "overview-toggle"
+
+[hot_corners.bottom_right]
+enabled = true
+delay_ms = 120
+action = "overview-toggle spread"
+
+[hot_corners.bottom_left]
+enabled = true
+delay_ms = 120
+action = "spawn noctalia msg panel-toggle launcher"
 
 # Outputs
 [output.eDP-1]
@@ -272,103 +294,126 @@ default_pinned = true
 default_floating_size = { width = 0.28, height = 0.28 }
 default_position = { anchor = "bottom_right", x = 16, y = 16 }
 
+[[window_rule]]
+match.app_id = '^(Waydroid|waydroid\..*)$'
+default_floating = true
+
 # Keybindings
 # Note: Mod+Left-drag (move) and Mod+Right-drag (resize) are built-in.
 [keybinds]
 # Core Apps & Custom Tools
-"Mod+Slash" = "spawn footclient --app-id=dev.elio.cheatsheet -- keys"       # Keybindings CheatSheet
-"Mod+Return" = "spawn wezterm start --always-new-process"                   # Open a Terminal
-"Mod+W" = "spawn brave-origin"                                              # Open Browser (Brave Origin)
-"Mod+E" = "spawn wezterm start --always-new-process -- yazi"                # File Manager (Yazi)
-"Mod+P" = "spawn footclient --app-id=dev.elio.display-mode -- display-mode" # Display Mode (Extend/Mirror/Only)
-"Mod+Alt+P" = "spawn display-wake"                                          # Emergency wake stuck external display
+"Mod+Slash" = { action = "spawn footclient --app-id=dev.elio.cheatsheet -- keys", repeat = false }       # Keybindings CheatSheet
+"Mod+Return" = { action = "spawn wezterm start --always-new-process", repeat = false }                   # Open a Terminal
+"Mod+W" = { action = "spawn brave-origin", repeat = false }                                              # Open Browser (Brave Origin)
+"Mod+E" = { action = "spawn wezterm start --always-new-process -- yazi", repeat = false }                # File Manager (Yazi)
+"Mod+P" = { action = "spawn footclient --app-id=dev.elio.display-mode -- display-mode", repeat = false } # Display Mode (Extend/Mirror/Only)
+"Mod+Alt+P" = { action = "spawn display-wake", repeat = false }                                          # Emergency wake stuck external display
 
 # AI Check (Stage -> Edit & Pick -> Reconcile)
-"Mod+Alt+A" = "spawn ai check add"                                           # Stage clipboard for ai check
-"Mod+Alt+E" = "spawn footclient --app-id=dev.elio.ai-check -- ai check edit" # Edit ai check staging buffer & pick target
-"Mod+Alt+R" = "spawn ai check back"                                          # AI Check Reconcile (Back)
+"Mod+Alt+A" = { action = "spawn ai check add", repeat = false }                                           # Stage clipboard for ai check
+"Mod+Alt+E" = { action = "spawn footclient --app-id=dev.elio.ai-check -- ai check edit", repeat = false } # Edit ai check staging buffer & pick target
+"Mod+Alt+R" = { action = "spawn ai check back", repeat = false }                                          # AI Check Reconcile (Back)
 
 # Noctalia Native Screenshots
-"Mod+Shift+S" = "spawn noctalia msg screenshot-region --annotate"                                    # Screenshot & Annotate (Noctalia)
-"Print" = "spawn noctalia msg screenshot-region --no-annotate --copy-to-clipboard --no-save-to-file" # Quick Screenshot to Clipboard
+"Mod+Shift+S" = { action = "spawn noctalia msg screenshot-region --annotate", repeat = false }                                    # Screenshot & Annotate (Noctalia)
+"Print" = { action = "spawn noctalia msg screenshot-region --no-annotate --copy-to-clipboard --no-save-to-file", repeat = false } # Quick Screenshot to Clipboard
 
 # Noctalia Shell IPC
-"Mod+D" = "spawn noctalia msg panel-toggle launcher"       # App Launcher
-"Mod+C" = "spawn noctalia msg panel-toggle clipboard"      # Clipboard History
-"Mod+S" = "spawn noctalia msg panel-toggle control-center" # Control Center
-"Mod+I" = "spawn noctalia msg panel-toggle notifications"  # Toggle Notifications
-"Mod+B" = "spawn noctalia msg bar-toggle"                  # Toggle Top Bar
-"Mod+Escape" = "spawn noctalia msg session lock"           # Lock the Screen
-"Mod+X" = "spawn noctalia msg panel-toggle session"        # Session Power Menu
+"Mod" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }         # App Launcher (Super tap)
+"Mod+D" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }       # App Launcher
+"Mod+C" = { action = "spawn noctalia msg panel-toggle clipboard", repeat = false }      # Clipboard History
+"Mod+S" = { action = "spawn noctalia msg panel-toggle control-center", repeat = false } # Control Center
+"Mod+I" = { action = "spawn noctalia msg panel-toggle notifications", repeat = false }  # Toggle Notifications
+"Mod+B" = { action = "spawn noctalia msg bar-toggle", repeat = false }                  # Toggle Top Bar
+"Mod+Escape" = { action = "spawn noctalia msg session lock", repeat = false }           # Lock the Screen
+"Mod+X" = { action = "spawn noctalia msg panel-toggle session", repeat = false }        # Session Power Menu
 
 # Audio, Brightness & Media
-"XF86AudioRaiseVolume" = "spawn noctalia msg volume-up 5"        # Volume up
-"XF86AudioLowerVolume" = "spawn noctalia msg volume-down 5"      # Volume down
-"XF86AudioMute" = "spawn noctalia msg volume-mute"               # Mute audio
-"XF86AudioMicMute" = "spawn noctalia msg mic-mute"               # Mute microphone
-"XF86MonBrightnessUp" = "spawn noctalia msg brightness-up 5"     # Brightness up
-"XF86MonBrightnessDown" = "spawn noctalia msg brightness-down 5" # Brightness down
-"XF86AudioPlay" = "spawn playerctl play-pause"                   # Play / Pause media
-"XF86AudioStop" = "spawn playerctl stop"                         # Stop media
-"XF86AudioPrev" = "spawn playerctl previous"                     # Previous track
-"XF86AudioNext" = "spawn playerctl next"                         # Next track
+"XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up 5", allow_when_locked = true }           # Volume up
+"XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down 5", allow_when_locked = true }         # Volume down
+"XF86AudioMute" = { action = "spawn noctalia msg volume-mute", repeat = false, allow_when_locked = true }  # Mute audio
+"XF86AudioMicMute" = { action = "spawn noctalia msg mic-mute", repeat = false, allow_when_locked = true }  # Mute microphone
+"XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up 5", allow_when_locked = true }        # Brightness up
+"XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down 5", allow_when_locked = true }    # Brightness down
+"XF86AudioPlay" = { action = "spawn noctalia msg media toggle", repeat = false, allow_when_locked = true } # Play / Pause media
+"XF86AudioStop" = { action = "spawn playerctl stop", repeat = false, allow_when_locked = true }            # Stop media
+"XF86AudioPrev" = { action = "spawn noctalia msg media previous", allow_when_locked = true }               # Previous track
+"XF86AudioNext" = { action = "spawn noctalia msg media next", allow_when_locked = true }                   # Next track
 
 # Window, Column, Tab & Scratchpad Management
-"Mod+Q" = "window-close"                                                          # Close focused window
-"Mod+Shift+Q" = { action = "window-kill", repeat = false }                        # Force-kill focused app (ignores tray)
-"Mod+V" = "window-toggle-floating"                                                # Toggle window floating
-"Mod+Shift+P" = "window-toggle-pinned"                                            # Pin/unpin floating window
-"Mod+F" = "window-toggle-maximize"                                                # Maximize window / column
-"Mod+Shift+F" = "window-toggle-fullscreen"                                        # Fullscreen window
-"Mod+O" = "overview-toggle"                                                       # Toggle workspace overview
-"Mod+Alt+Space" = "workspace-set-layout toggle scrolling dwindle master stacking" # Cycle layout (scrolling/dwindle/master/stacking)
-"Mod+R" = "window-cycle-primary-extent"                                           # Cycle column width preset (0.333/0.5/0.667)
-"Mod+Shift+C" = "column-center"                                                   # Center focused column
-"Mod+BracketLeft" = "window-consume-or-expel-left"                                # Stack/expel window left
-"Mod+BracketRight" = "window-consume-or-expel-right"                              # Stack/expel window right
-"Mod+T" = "column-toggle-tabbed"                                                  # Toggle column tabbed mode
-"Mod+Space" = "scratchpad-toggle term"                                            # Toggle terminal scratchpad
-"Mod+M" = "scratchpad-toggle notes"                                               # Toggle Obsidian notes scratchpad
-"Mod+Shift+Space" = "window-toggle-scratchpad stash"                              # Move window to/from stash scratchpad
-"Mod+Ctrl+Space" = "scratchpad-toggle stash"                                      # Toggle stash scratchpad
-"Mod+Minus" = "window-modify-primary-extent -0.1"                                 # Shrink column width
-"Mod+Equal" = "window-modify-primary-extent +0.1"                                 # Grow column width
-"Mod+Shift+Return" = "column-move-to-first"                                       # Move focused column to first
+"Mod+Q" = { action = "window-close", repeat = false }                                                          # Close focused window
+"Mod+Shift+Q" = { action = "window-kill", repeat = false }                                                     # Force-kill focused app (ignores tray)
+"Mod+V" = { action = "window-toggle-floating", repeat = false }                                                # Toggle window floating
+"Mod+Shift+P" = { action = "window-toggle-pinned", repeat = false }                                            # Pin/unpin floating window
+"Mod+F" = { action = "window-toggle-maximize", repeat = false }                                                # Maximize window / column
+"Mod+Shift+F" = { action = "window-toggle-fullscreen", repeat = false }                                        # Fullscreen window
+"Mod+O" = { action = "overview-toggle", repeat = false }                                                       # Toggle workspace overview
+"Mod+Shift+O" = { action = "overview-toggle spread", repeat = false }                                          # Spread workspace overview
+"Mod+Shift+Escape" = { action = "shortcuts-inhibit-toggle", repeat = false, allow_when_inhibited = true }      # Toggle shortcuts inhibit (games/VMs)
+"Mod+Alt+Space" = { action = "workspace-set-layout toggle scrolling dwindle master stacking", repeat = false } # Cycle layout (scrolling/dwindle/master/stacking)
+"Mod+R" = "window-cycle-primary-extent"                                                                        # Cycle column width preset (0.333/0.5/0.667)
+"Mod+Shift+C" = "column-center"                                                                                # Center focused column
+"Mod+BracketLeft" = "window-consume-or-expel-left"                                                             # Stack/expel window left
+"Mod+BracketRight" = "window-consume-or-expel-right"                                                           # Stack/expel window right
+"Mod+T" = { action = "column-toggle-tabbed", repeat = false }                                                  # Toggle column tabbed mode
+"Mod+Space" = { action = "scratchpad-toggle term", repeat = false }                                            # Toggle terminal scratchpad
+"Mod+M" = { action = "scratchpad-toggle notes", repeat = false }                                               # Toggle Obsidian notes scratchpad
+"Mod+Shift+Space" = { action = "window-toggle-scratchpad stash", repeat = false }                              # Move window to/from stash scratchpad
+"Mod+Ctrl+Space" = { action = "scratchpad-toggle stash", repeat = false }                                      # Toggle stash scratchpad
+"Mod+Minus" = "window-modify-primary-extent -0.1"                                                              # Shrink column width
+"Mod+Equal" = "window-modify-primary-extent +0.1"                                                              # Grow column width
+"Mod+Shift+Return" = "column-move-to-first"                                                                    # Move focused column to first
 
 # Focus
-"Mod+H" = "window-focus-previous"                                   # Focus previous window (wraps)
-"Mod+Left" = "window-focus-previous"                                # Focus previous window (wraps)
-"Mod+L" = "window-focus-next"                                       # Focus next window (wraps)
-"Mod+Right" = "window-focus-next"                                   # Focus next window (wraps)
-"Mod+J" = "window-focus-down"                                       # Focus window/tab down
-"Mod+Down" = "window-focus-down"                                    # Focus window/tab down
-"Mod+K" = "window-focus-up"                                         # Focus window/tab up
-"Mod+Up" = "window-focus-up"                                        # Focus window/tab up
-"Mod+Home" = "column-focus-first"                                   # Focus first column
-"Mod+End" = "column-focus-last"                                     # Focus last column
-"Alt+Tab" = "spawn noctalia msg window-switcher hold"               # Window switcher forward
-"Alt+Shift+Tab" = "spawn noctalia msg window-switcher hold reverse" # Window switcher backward
-"Mod+Comma" = "column-focus-tab-previous"                           # Focus previous tab in column
-"Mod+Period" = "column-focus-tab-next"                              # Focus next tab in column
+"Mod+H" = "window-focus-left"                                                                    # Focus window left
+"Mod+Left" = "window-focus-left"                                                                 # Focus window left
+"Mod+L" = "window-focus-right"                                                                   # Focus window right
+"Mod+Right" = "window-focus-right"                                                               # Focus window right
+"Mod+J" = "window-focus-down"                                                                    # Focus window/tab down
+"Mod+Down" = "window-focus-down"                                                                 # Focus window/tab down
+"Mod+K" = "window-focus-up"                                                                      # Focus window/tab up
+"Mod+Up" = "window-focus-up"                                                                     # Focus window/tab up
+"Mod+Home" = "column-focus-first"                                                                # Focus first column
+"Mod+End" = "column-focus-last"                                                                  # Focus last column
+"Mod+WheelUp" = "window-focus-left"                                                              # Focus window left (wheel)
+"Mod+WheelDown" = "window-focus-right"                                                           # Focus window right (wheel)
+"Alt+Tab" = { action = "spawn noctalia msg window-switcher hold", repeat = false }               # Window switcher forward
+"Alt+Shift+Tab" = { action = "spawn noctalia msg window-switcher hold reverse", repeat = false } # Window switcher backward
+"Mod+Comma" = "column-focus-tab-previous"                                                        # Focus previous tab in column
+"Mod+Period" = "column-focus-tab-next"                                                           # Focus next tab in column
 
 # Swap & Move Columns / Windows
-"Mod+Shift+H" = "column-move-left"      # Move column left
-"Mod+Shift+Left" = "column-move-left"   # Move column left
-"Mod+Shift+L" = "column-move-right"     # Move column right
-"Mod+Shift+Right" = "column-move-right" # Move column right
-"Mod+Shift+J" = "window-move-down"      # Move window down in column
-"Mod+Shift+Down" = "window-move-down"   # Move window down in column
-"Mod+Shift+K" = "window-move-up"        # Move window up in column
-"Mod+Shift+Up" = "window-move-up"       # Move window up in column
+"Mod+Shift+H" = "column-move-left"          # Move column left
+"Mod+Shift+Left" = "column-move-left"       # Move column left
+"Mod+Shift+L" = "column-move-right"         # Move column right
+"Mod+Shift+Right" = "column-move-right"     # Move column right
+"Mod+Shift+J" = "window-move-down"          # Move window down in column
+"Mod+Shift+Down" = "window-move-down"       # Move window down in column
+"Mod+Shift+K" = "window-move-up"            # Move window up in column
+"Mod+Shift+Up" = "window-move-up"           # Move window up in column
+"Mod+Shift+WheelUp" = "column-move-left"    # Move column left (wheel)
+"Mod+Shift+WheelDown" = "column-move-right" # Move column right (wheel)
 
 # Monitors
 "Mod+Tab" = "output-focus-next"                # Focus next monitor
 "Mod+Shift+Tab" = "window-move-to-output-next" # Move window to next monitor
 
-# Workspaces 1..3
+# Workspaces 1..9
 "Mod+1" = "workspace-switch --index 1"               # Switch to workspace 1
 "Mod+2" = "workspace-switch --index 2"               # Switch to workspace 2
 "Mod+3" = "workspace-switch --index 3"               # Switch to workspace 3
+"Mod+4" = "workspace-switch --index 4"               # Switch to workspace 4
+"Mod+5" = "workspace-switch --index 5"               # Switch to workspace 5
+"Mod+6" = "workspace-switch --index 6"               # Switch to workspace 6
+"Mod+7" = "workspace-switch --index 7"               # Switch to workspace 7
+"Mod+8" = "workspace-switch --index 8"               # Switch to workspace 8
+"Mod+9" = "workspace-switch --index 9"               # Switch to workspace 9
 "Mod+Shift+1" = "window-move-to-workspace --index 1" # Move window to workspace 1
 "Mod+Shift+2" = "window-move-to-workspace --index 2" # Move window to workspace 2
 "Mod+Shift+3" = "window-move-to-workspace --index 3" # Move window to workspace 3
+"Mod+Shift+4" = "window-move-to-workspace --index 4" # Move window to workspace 4
+"Mod+Shift+5" = "window-move-to-workspace --index 5" # Move window to workspace 5
+"Mod+Shift+6" = "window-move-to-workspace --index 6" # Move window to workspace 6
+"Mod+Shift+7" = "window-move-to-workspace --index 7" # Move window to workspace 7
+"Mod+Shift+8" = "window-move-to-workspace --index 8" # Move window to workspace 8
+"Mod+Shift+9" = "window-move-to-workspace --index 9" # Move window to workspace 9

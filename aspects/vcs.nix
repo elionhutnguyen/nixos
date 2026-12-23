@@ -14,6 +14,8 @@ _: {
           pkgs.gawk
           pkgs.gnugrep
           pkgs.coreutils
+          pkgs.curl
+          pkgs.jq
           pkgs.wl-clipboard
           pkgs.xdg-utils
           pkgs.util-linux

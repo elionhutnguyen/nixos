@@ -1,5 +1,5 @@
 # aspects/system.nix
-# Aspect: Core kernel, bootloader, zram, sysctl, earlyoom, journald, NetworkManager, Bluetooth & Ananicy
+# Aspect: Core kernel, bootloader, zram, sysctl, earlyoom, journald, NetworkManager, Bluetooth, power, Waydroid & Ananicy
 _: {
   den.aspects.system.nixos =
     { pkgs, ... }:
@@ -88,6 +88,15 @@ _: {
       };
 
       services = {
+        power-profiles-daemon.enable = true;
+        upower.enable = true;
+
+        logind.settings.Login = {
+          HandleLidSwitch = "suspend";
+          HandleLidSwitchExternalPower = "ignore";
+          HandleLidSwitchDocked = "ignore";
+        };
+
         fstrim.enable = true;
         fwupd.enable = true;
         resolved = {
@@ -139,6 +148,10 @@ _: {
             "(^|/)(brave|firefox|cc1plus|rustc|nix)$"
           ];
         };
+      };
+      virtualisation.waydroid = {
+        enable = true;
+        package = pkgs.waydroid-nftables;
       };
     };
 }

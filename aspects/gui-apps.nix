@@ -1,9 +1,24 @@
 # aspects/gui-apps.nix
-# Aspect: Desktop productivity, browser, messaging, office & VSCode applications
+# Aspect: Desktop productivity, academic research (Sioyek/JabRef/Obsidian/Typst), messaging, office & VS Code
 _: {
   den.aspects.gui-apps.homeManager =
     { pkgs, ... }:
     let
+      sioyekXcb = pkgs.symlinkJoin {
+        name = "sioyek-xcb-${pkgs.sioyek.version}";
+        paths = [ pkgs.sioyek ];
+        nativeBuildInputs = [ pkgs.makeWrapper ];
+        postBuild = ''
+          wrapProgram $out/bin/sioyek \
+            --set QT_QPA_PLATFORM xcb
+          rm -f $out/share/applications/sioyek.desktop
+          cp ${pkgs.sioyek}/share/applications/sioyek.desktop $out/share/applications/sioyek.desktop
+          chmod 644 $out/share/applications/sioyek.desktop
+          substituteInPlace $out/share/applications/sioyek.desktop \
+            --replace-fail "Exec=sioyek" "Exec=$out/bin/sioyek"
+        '';
+      };
+
       pname = "plexo";
       version = "1.0.0";
       src = pkgs.fetchurl {
@@ -36,11 +51,23 @@ _: {
     {
       home.packages = [
         pkgs.anki-bin
+        pkgs.jabref
         pkgs.materialgram
+        pkgs.obsidian
+        pkgs.typst
         plexo
       ];
 
       programs = {
+        sioyek = {
+          enable = true;
+          package = sioyekXcb;
+          config = {
+            custom_background_color = "#1e1e2e";
+            custom_text_color = "#cdd6f4";
+            custom_color_mode_empty_background_color = "#181825";
+          };
+        };
         onlyoffice = {
           enable = true;
           settings.titlebar = "system";

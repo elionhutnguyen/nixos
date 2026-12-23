@@ -17,6 +17,7 @@
             group = "users";
             dataDir = "/home/elio/documents";
             configDir = "/home/elio/.config/syncthing";
+            extraFlags = [ "--no-default-folder" ];
             openDefaultPorts = true;
           };
         };

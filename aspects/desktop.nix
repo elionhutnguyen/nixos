@@ -135,17 +135,6 @@ _: {
           text = builtins.readFile ../scripts/noctalia-launcher-action.sh;
         };
 
-        defaultDisplayProfile = pkgs.writeText "display-profile.toml" ''
-          # profile: sdr
-          [output."Xiaomi Corporation Mi Monitor 5745300001023"]
-          mode = "2560x1440@143.981"
-          bit_depth = 8
-          hdr = "off"
-          vrr = "fullscreen"
-          scale = 1.0
-          cyclic_workspaces = true
-        '';
-
         displayMode = pkgs.writeShellApplication {
           name = "display-mode";
           runtimeInputs = with pkgs; [
@@ -202,13 +191,6 @@ _: {
           ];
 
           activation = {
-            initUmbrielDisplayProfile = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-              profile_file="''${XDG_CONFIG_HOME:-$HOME/.config}/umbriel/display-profile.toml"
-              if [ ! -e "$profile_file" ]; then
-                ${pkgs.coreutils}/bin/install -Dm644 ${defaultDisplayProfile} "$profile_file"
-              fi
-            '';
-
             initNoctaliaFileIgnore = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
               ignore_file="''${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/file-ignore"
               if [ ! -e "$ignore_file" ]; then

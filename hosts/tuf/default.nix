@@ -16,8 +16,6 @@
       nixos = {
         imports = [ ./_hardware-configuration.nix ];
 
-        system.stateVersion = "26.05";
-
         boot = {
           kernelModules = [ "asus_nb_wmi" ];
           extraModprobeConfig = ''

@@ -71,37 +71,54 @@ _: {
         };
         text = builtins.readFile ../scripts/ai.sh;
       };
+
+      localWorkerMcp = pkgs.writeShellApplication {
+        name = "local-worker-mcp";
+        runtimeInputs = [
+          pkgs.python3
+          pkgs.ollama-cuda
+        ];
+        text = ''
+          exec python3 -B ${../scripts/local-worker-mcp.py} "$@"
+        '';
+      };
     in
     {
-      home.packages = [ ai ];
-      home.file = {
-        ".gemini/GEMINI.md".source = config.lib.file.mkOutOfStoreSymlink globalGemini;
-        ".gemini/config/hooks.json".text = builtins.toJSON {
-          elio-guardrails = {
-            PreToolUse = [
-              {
-                matcher = "read_file|write_file|edit_file|run_command";
-                hooks = [
-                  {
-                    type = "command";
-                    command = "${preGuardScript}";
-                    timeout = 10;
-                  }
-                ];
-              }
-            ];
-            PostToolUse = [
-              {
-                matcher = "write_file|edit_file";
-                hooks = [
-                  {
-                    type = "command";
-                    command = "${postFormatScript}";
-                    timeout = 20;
-                  }
-                ];
-              }
-            ];
+      home = {
+        packages = [
+          ai
+          pkgs.ollama-cuda
+        ];
+        sessionVariables.OLLAMA_MODELS = "${config.xdg.dataHome}/ollama/models";
+        file = {
+          ".gemini/GEMINI.md".source = config.lib.file.mkOutOfStoreSymlink globalGemini;
+          ".gemini/config/hooks.json".text = builtins.toJSON {
+            elio-guardrails = {
+              PreToolUse = [
+                {
+                  matcher = "read_file|write_file|edit_file|run_command";
+                  hooks = [
+                    {
+                      type = "command";
+                      command = "${preGuardScript}";
+                      timeout = 10;
+                    }
+                  ];
+                }
+              ];
+              PostToolUse = [
+                {
+                  matcher = "write_file|edit_file";
+                  hooks = [
+                    {
+                      type = "command";
+                      command = "${postFormatScript}";
+                      timeout = 20;
+                    }
+                  ];
+                }
+              ];
+            };
           };
         };
       };
@@ -120,6 +137,9 @@ _: {
           };
           context7 = {
             serverUrl = "https://mcp.context7.com/mcp";
+          };
+          local_worker = {
+            command = lib.getExe localWorkerMcp;
           };
         };
 
