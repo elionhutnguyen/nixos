@@ -323,6 +323,7 @@ shadow = false
 "Mod+Alt+A" = { action = "spawn ai check add", repeat = false }                                           # Stage clipboard for ai check
 "Mod+Alt+E" = { action = "spawn footclient --app-id=dev.elio.ai-check -- ai check edit", repeat = false } # Edit ai check staging buffer & pick target
 "Mod+Alt+R" = { action = "spawn ai check back", repeat = false }                                          # AI Check Reconcile (Back)
+"Mod+Alt+L" = { action = "spawn footclient --app-id=dev.elio.ai-check -- ai local --pick", repeat = false } # Local AI Picker (Translate/Summarize/Polish/Explain)
 
 # Noctalia Native Screenshots
 "Mod+Shift+S" = { action = "spawn noctalia msg screenshot-region --annotate", repeat = false }                                    # Screenshot & Annotate (Noctalia)

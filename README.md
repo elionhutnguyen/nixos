@@ -25,9 +25,10 @@ nixos/
 │   └── nvim/init.lua
 ├── scripts/
 │   ├── agy-pre-guard.py        # PreToolUse guardrail hook for agy
-│   ├── ai.sh, aisys.py         # Unified `ai` CLI (check/inst/pack)
-│   ├── local-worker-mcp.py     # RTD3-safe on-demand Ollama MCP server
-│   ├── gcm.sh                  # Conventional Commit helper (local Ollama on AC, Gemini Web fallback; -w web, -l local)
+│   ├── ai.sh, aisys.py         # Unified `ai` CLI (check/inst/local/pack)
+│   ├── ollama-warm.sh          # Shared RTD3-safe warm-window Ollama manager
+│   ├── local-worker-mcp.py     # RTD3-safe Ollama MCP server (uses ollama-warm)
+│   ├── gcm.sh                  # Conventional Commit helper (shared ollama-warm on AC, Gemini Web fallback; -w web, -l local)
 │   ├── gpu-status.sh           # RTD3-safe AMD/NVIDIA status
 │   ├── nvidia-drm-probe.sh     # Cold-plug HDMI/DP probe
 │   ├── nvidia-unload.sh        # RTX 5060 shutdown unload fix
@@ -45,7 +46,7 @@ nixos/
     ├── system.nix              # Kernel, boot, zram, sysctl, NM/mDNS/hotspot FW, BT, socket SSH, Podman, earlyoom, PPD/UPower/logind, on-demand Waydroid
     ├── nix-daemon.nix          # Unfree, flakes, nix-ld, nh, GC, cache.nixos-cuda.org
     ├── nvidia-prime.nix        # Open driver, PRIME offload, RTD3, gpu-status, probe/unload
-    ├── storage.nix             # udisks2/gvfs, Syncthing, Blip, rclone, restic, /home/data
+    ├── storage.nix             # udisks2/gvfs, Syncthing, Blip, rclone, restic
     ├── locale.nix              # Asia/Taipei, locales, fcitx5 (Bamboo/Pinyin)
     ├── desktop.nix             # Umbriel, Noctalia v5 + greeter, ddcutil, display-mode/wake, screen-ocr, waydroid-toggle, WezTerm, foot
     ├── theming.nix             # Fonts, adw-gtk3/MoreWaita, Bibata cursor
@@ -76,7 +77,7 @@ gcm                                 # Local Ollama commit draft on AC w/ Gemini 
 ## Key Hardware & AI Notes
 - **Hybrid AMD/NVIDIA RTD3:** Desktop runs on AMD iGPU; RTX 5060 sleeps in D3cold. Use `gpu-status dgpu` (no wake) and `nvidia-offload <cmd>`.
 - **`Umbriel (NVIDIA Primary)` (`loq`):** Select in greeter for external HDMI/DP (`WLR_DRM_DEVICES="$nv:$amd"`, auto-disables `eDP-1`). Falls back to standard `Umbriel` when undocked.
-- **CUDA Cache & Local Worker (`local_worker` MCP):** `aspects/nix-daemon.nix` configures `cache.nixos-cuda.org`. `aspects/antigravity.nix` installs `pkgs.ollama-cuda` **without** enabling `services.ollama`. `scripts/local-worker-mcp.py` spawns `ollama serve` on demand (idle-kills after 120 s) so RTD3 stays safe. Pull model manually with an ephemeral server (`qwen3:8b` default). First-time rebuild can pass `--option extra-substituters "https://cache.nixos-cuda.org" --option extra-trusted-public-keys "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="`.
+- **CUDA Cache, `ollama-warm` & Local AI:** `aspects/nix-daemon.nix` configures `cache.nixos-cuda.org`. `aspects/antigravity.nix` installs `pkgs.ollama-cuda` **without** enabling `services.ollama`. `scripts/ollama-warm.sh` manages a shared warm window (180 s AC / 30 s battery, `flock` inflight-safe) for `ai local` (`Mod+Alt+L` picker, Yazi `c l`, stdin/Neovim pipes), `gcm`, and `local_worker` MCP (`>4 KB` / `≥3` files). First-time rebuild can pass `--option extra-substituters "https://cache.nixos-cuda.org" --option extra-trusted-public-keys "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="`.
 - **`uv` + `nix-ld`:** `UV_PYTHON_PREFERENCE=only-managed` with `nix-ld` keeps project Python isolated via `uv sync` / `uv run`.
 - **Syncthing:** Configured with `dataDir = "/home/elio/documents"`. Pair devices at `http://127.0.0.1:8384` and ignore `/.obsidian/workspace*.json` in `.stignore`.
 - **Umbriel 1-hand mouse:** `tiled_edge_resize = true`; hot corners `top_left` (overview), `bottom_right` (spread overview), `bottom_left` (launcher); `top_right` omitted. Overview supports close buttons and right-button pan. Wheel binds: `Mod+Wheel` focus, `Mod+Shift+Wheel` move column.

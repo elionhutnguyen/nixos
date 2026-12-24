@@ -2,7 +2,7 @@
 
 usage() {
 	cat <<'EOF'
-Usage: ai <check|inst|pack> [args...]
+Usage: ai <check|inst|local|pack> [args...]
 
 Unified AI workflow CLI.
 
@@ -11,6 +11,8 @@ Subcommands:
                            Multi-source compose/edit & cross-model verifier (default: deep)
   inst [-p|--print] [core|project|dir|file]...
                            Combine GEMINI.md / Markdown instructions and copy
+  local [options] [prompt...]
+                           Run on-demand local Ollama task (pipe/presets/picker)
   pack [-f|--file] [-c|--code] [path...] [-- repomix-flags...]
                            Pack files/folders via repomix into /tmp/ai-pack-*.md
 
@@ -852,6 +854,377 @@ cmd_pack() {
 	fi
 }
 
+usage_local() {
+	cat <<'EOF'
+Usage: ai local [options] [prompt...]
+
+Run a local Ollama task using the shared RTD3-safe ollama-warm window.
+Prints ONLY the clean answer to stdout; stats go to stderr.
+
+Presets (auto-pull Wayland clipboard if no stdin, -i, or inline prompt):
+  -t, --tr <en|vi|zh>    Translate (zh = Traditional Chinese zh-TW)
+  -s, --sum              Concise 3-6 bullet summary
+  -p, --polish           Polish grammar/clarity (clean replacement text only)
+  -e, --explain          Concise technical explanation
+  -g, --cmd              Output ONE exact Linux/NixOS shell command only
+
+Inputs & Output:
+  -i, --in <path>        Include file or repomix-packed directory (repeatable)
+  -c, --clip             Include Wayland clipboard text
+  -y, --copy             Copy reply to Wayland clipboard (when WAYLAND_DISPLAY is set)
+  -l, --force            Allow running on battery power (default: AC-only)
+  -m, --model <name>     Override model (default: ${LOCAL_WORKER_MODEL:-qwen3:8b})
+      --think            Enable thinking tokens (default: false)
+      --pick             Interactive fzf menu (auto-copies & opens pager)
+  -h, --help             Show this help message
+EOF
+}
+
+cmd_local() {
+	local preset="" tr_lang="" copy_out=0 include_clip=0 force_bat=0 think=0 pick_mode=0
+	local model="${LOCAL_WORKER_MODEL:-qwen3:8b}"
+	local inputs=()
+	local prompt_args=()
+
+	while (($# > 0)); do
+		case "$1" in
+		-h | --help)
+			usage_local
+			return 0
+			;;
+		-t | --tr)
+			if (($# < 2)); then
+				printf 'ai local: %s requires <en|vi|zh>\n' "$1" >&2
+				return 1
+			fi
+			preset="tr"
+			tr_lang="${2,,}"
+			shift 2
+			;;
+		-s | --sum)
+			preset="sum"
+			shift
+			;;
+		-p | --polish)
+			preset="polish"
+			shift
+			;;
+		-e | --explain)
+			preset="explain"
+			shift
+			;;
+		-g | --cmd)
+			preset="cmd"
+			shift
+			;;
+		-i | --in)
+			if (($# < 2)); then
+				printf 'ai local: %s requires <path>\n' "$1" >&2
+				return 1
+			fi
+			inputs+=("$2")
+			shift 2
+			;;
+		-c | --clip)
+			include_clip=1
+			shift
+			;;
+		-y | --copy)
+			copy_out=1
+			shift
+			;;
+		-l | --force)
+			force_bat=1
+			shift
+			;;
+		-m | --model)
+			if (($# < 2)); then
+				printf 'ai local: %s requires <model>\n' "$1" >&2
+				return 1
+			fi
+			model="$2"
+			shift 2
+			;;
+		--think)
+			think=1
+			shift
+			;;
+		--pick)
+			pick_mode=1
+			shift
+			;;
+		--)
+			shift
+			prompt_args+=("$@")
+			break
+			;;
+		-*)
+			printf 'ai local: unknown option: %s\n' "$1" >&2
+			usage_local >&2
+			return 1
+			;;
+		*)
+			prompt_args+=("$1")
+			shift
+			;;
+		esac
+	done
+
+	is_on_battery_local() {
+		local status_file status
+		for status_file in /sys/class/power_supply/BAT*/status; do
+			[[ -r "$status_file" ]] || continue
+			IFS= read -r status <"$status_file" || continue
+			status="${status#"${status%%[![:space:]]*}"}"
+			status="${status%"${status##*[![:space:]]}"}"
+			if [[ "${status,,}" == "discharging" ]]; then
+				return 0
+			fi
+		done
+		return 1
+	}
+
+	if ((! force_bat)) && is_on_battery_local; then
+		printf 'ai local: on battery power (pass -l/--force to override and wake the dGPU).\n' >&2
+		return 1
+	fi
+
+	local custom_prompt=""
+	if ((${#prompt_args[@]} > 0)); then
+		custom_prompt="${prompt_args[*]}"
+	fi
+
+	if ((pick_mode)); then
+		local pick
+		pick=$(printf '%s\n' \
+			$'tr:en\tTranslate -> EN' \
+			$'tr:vi\tTranslate -> VI' \
+			$'tr:zh\tTranslate -> ZH-TW' \
+			$'sum\tSummarize' \
+			$'polish\tPolish prose' \
+			$'explain\tExplain' \
+			$'cmd\tShell command' \
+			$'custom\tCustom prompt...' |
+			fzf --delimiter=$'\t' --with-nth=2 --layout=reverse --border=rounded --height=50% --prompt="Local AI > " |
+			cut -f1 || true)
+		case "$pick" in
+		tr:en)
+			preset="tr"
+			tr_lang="en"
+			;;
+		tr:vi)
+			preset="tr"
+			tr_lang="vi"
+			;;
+		tr:zh)
+			preset="tr"
+			tr_lang="zh"
+			;;
+		sum | polish | explain | cmd)
+			preset="$pick"
+			;;
+		custom)
+			if ! read -r -p "Prompt > " custom_prompt || [[ -z "${custom_prompt//[[:space:]]/}" ]]; then
+				return 0
+			fi
+			;;
+		*)
+			return 0
+			;;
+		esac
+		if ((${#inputs[@]} == 0)); then
+			include_clip=1
+		fi
+		copy_out=1
+	fi
+
+	local instruction=""
+	case "$preset" in
+	tr)
+		case "$tr_lang" in
+		en) instruction="Translate the text below into natural, accurate English. Preserve formatting and technical terms. Output the translation only." ;;
+		vi) instruction="Translate the text below into natural, accurate Vietnamese. Preserve formatting and technical terms. Output the translation only." ;;
+		zh | zh-tw | zh_tw) instruction="Translate the text below into natural, accurate Traditional Chinese (zh-TW). Preserve formatting and technical terms. Output the translation only." ;;
+		*)
+			printf 'ai local: unknown translation target: %s (expected en|vi|zh)\n' "$tr_lang" >&2
+			return 1
+			;;
+		esac
+		;;
+	sum) instruction="Summarize the content below in 3-6 concise bullet points. Output the bullets only." ;;
+	polish) instruction="Polish the grammar, clarity, and flow of the text below for academic/professional prose while preserving meaning and formatting. Output the clean replacement text only." ;;
+	explain) instruction="Give a concise, accurate technical explanation of the error, log, code, or command below." ;;
+	cmd) instruction="Output ONE exact Linux/NixOS shell command only for the request below. No markdown code fences, no preamble, no explanation." ;;
+	"")
+		if [[ -n "$custom_prompt" ]]; then
+			instruction="$custom_prompt"
+		else
+			printf 'ai local: provide a prompt, a preset (-t/-s/-p/-e/-g), or --pick.\n' >&2
+			usage_local >&2
+			return 1
+		fi
+		;;
+	esac
+
+	local stdin_text=""
+	if [[ ! -t 0 ]]; then
+		stdin_text=$(cat)
+	fi
+
+	if [[ -n "$preset" && -z "$stdin_text" && ${#inputs[@]} -eq 0 && -z "$custom_prompt" ]]; then
+		include_clip=1
+	fi
+
+	local parts=("$instruction")
+	if [[ -n "$preset" && -n "$custom_prompt" ]]; then
+		parts+=("Additional note: $custom_prompt")
+	fi
+
+	local p content tmp_pack log_dir
+	log_dir="${XDG_RUNTIME_DIR:-/tmp}/ai-${UID}"
+	mkdir -p "$log_dir"
+	chmod 700 "$log_dir"
+
+	for p in "${inputs[@]}"; do
+		if [[ -f "$p" ]]; then
+			content=$(cat -- "$p")
+		elif [[ -d "$p" ]]; then
+			tmp_pack=$(mktemp "$log_dir/local-pack.XXXXXX.md")
+			pack_paths_to_file "$tmp_pack" "$p" >/dev/null
+			content=$(cat -- "$tmp_pack")
+			rm -f -- "$tmp_pack"
+		else
+			printf 'ai local: path not found: %s\n' "$p" >&2
+			return 1
+		fi
+		parts+=($'\n'"--- Input: $p ---"$'\n'"$content")
+	done
+
+	if [[ -n "$stdin_text" ]]; then
+		parts+=($'\n'"--- Stdin ---"$'\n'"$stdin_text")
+	fi
+
+	if ((include_clip)); then
+		if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
+			printf 'ai local: WAYLAND_DISPLAY unset; cannot read clipboard.\n' >&2
+			return 1
+		fi
+		local clip_text
+		clip_text=$(wl-paste -n --type text 2>/dev/null || true)
+		if [[ -n "${clip_text//[[:space:]]/}" ]]; then
+			parts+=($'\n'"--- Clipboard ---"$'\n'"$clip_text")
+		fi
+	fi
+
+	local num_ctx="${LOCAL_WORKER_NUM_CTX:-16384}"
+	if [[ ! "$num_ctx" =~ ^[0-9]+$ ]] || ((num_ctx < 2048)); then
+		num_ctx=16384
+	fi
+	local max_chars=$((num_ctx * 2))
+	if ((max_chars > 36000)); then
+		max_chars=36000
+	fi
+	local num_predict=$((num_ctx / 4))
+	if ((num_predict > 4096)); then
+		num_predict=4096
+	fi
+
+	local combined
+	combined=$(printf '%s\n' "${parts[@]}")
+	if ((${#combined} > max_chars)); then
+		printf 'ai local: input truncated from %d to %d chars (num_ctx=%d).\n' "${#combined}" "$max_chars" "$num_ctx" >&2
+		combined="${combined:0:$max_chars}"
+	fi
+
+	if ! command -v ollama-warm >/dev/null 2>&1; then
+		printf 'ai local: ollama-warm not found in PATH.\n' >&2
+		return 1
+	fi
+	if ! ollama-warm ensure; then
+		printf 'ai local: failed to start local Ollama via ollama-warm.\n' >&2
+		return 1
+	fi
+
+	local warm_state_dir="${XDG_RUNTIME_DIR:-/tmp}/ollama-warm-${UID}"
+	mkdir -p "$warm_state_dir"
+	chmod 700 "$warm_state_dir"
+	local warm_inflight_lock="$warm_state_dir/inflight.lock"
+
+	release_local_lock() {
+		ollama-warm touch >/dev/null 2>&1 || true
+		exec 9>&- || true
+	}
+	trap release_local_lock RETURN INT TERM
+
+	local think_json="false"
+	if ((think)); then
+		think_json="true"
+	fi
+
+	local payload body http_code
+	payload=$(jq -n \
+		--arg model "$model" \
+		--arg content "$combined" \
+		--argjson think "$think_json" \
+		--argjson num_ctx "$num_ctx" \
+		--argjson num_predict "$num_predict" \
+		'{model: $model, messages: [{role: "user", content: $content}], stream: false, think: $think, options: {num_ctx: $num_ctx, num_predict: $num_predict, temperature: 0.1}}')
+
+	exec 9>"$warm_inflight_lock"
+	flock -s 9
+	body=$(curl -sS --max-time 180 -w '\n%{http_code}' \
+		-H 'Content-Type: application/json' \
+		-d "$payload" \
+		http://127.0.0.1:11434/api/chat) || {
+			printf 'ai local: request to Ollama failed.\n' >&2
+			return 1
+		}
+	http_code="${body##*$'\n'}"
+	body="${body%$'\n'*}"
+	if [[ "$http_code" == "400" && "${body,,}" == *"think"* ]]; then
+		payload=$(printf '%s' "$payload" | jq 'del(.think)')
+		body=$(curl -sS --max-time 180 -w '\n%{http_code}' \
+			-H 'Content-Type: application/json' \
+			-d "$payload" \
+			http://127.0.0.1:11434/api/chat) || {
+				printf 'ai local: retry request to Ollama failed.\n' >&2
+				return 1
+			}
+		http_code="${body##*$'\n'}"
+		body="${body%$'\n'*}"
+	fi
+
+	if [[ "$http_code" != "200" ]]; then
+		printf 'ai local: Ollama error (HTTP %s): %s\n' "$http_code" "$body" >&2
+		return 1
+	fi
+
+	local reply stats
+	reply=$(printf '%s' "$body" | jq -r '.message.content // empty')
+	if ((! think)); then
+		reply=$(printf '%s' "$reply" | python3 -c 'import re, sys; t = sys.stdin.read(); sys.stdout.write(re.sub(r"^\s*<think>.*?</think>\s*", "", t, flags=re.DOTALL).strip())')
+	fi
+	stats=$(printf '%s' "$body" | jq -r --arg fallback "$model" '
+		"[ai local: model=\(.model // $fallback), prompt_tok=\(.prompt_eval_count // 0), eval_tok=\(.eval_count // 0), tok/s=\(if (.eval_duration // 0) > 0 then (((.eval_count // 0) / (.eval_duration / 1e9)) * 10 | round / 10) else 0 end)]"
+	')
+
+	if ((copy_out)) && [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+		printf '%s' "$reply" | wl-copy >/dev/null 2>&1 || true
+		notify-send -u low "ai local" "Copied reply to clipboard." >/dev/null 2>&1 || true
+	fi
+
+	printf '%s\n' "$stats" >&2
+	if ((pick_mode)); then
+		if command -v bat >/dev/null 2>&1; then
+			printf '%s\n' "$reply" | bat -p --paging=always --language=md
+		else
+			printf '%s\n' "$reply" | less -RFX
+		fi
+	else
+		printf '%s\n' "$reply"
+	fi
+}
+
 if [[ $# -eq 0 ]]; then
 	usage >&2
 	exit 1
@@ -869,6 +1242,10 @@ check)
 inst)
 	shift
 	cmd_inst "$@"
+	;;
+local)
+	shift
+	cmd_local "$@"
 	;;
 pack)
 	shift

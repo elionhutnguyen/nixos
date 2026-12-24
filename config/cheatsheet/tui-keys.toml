@@ -511,6 +511,17 @@ example = "Mod+WheelUp / Mod+WheelDown"
 tip = "1-hand scrolling navigation across the Umbriel strip."
 
 # ==============================================================================
+# Neovim
+# ==============================================================================
+
+[[entry]]
+cat = "Neovim"
+cmd = ":'<,'>!ai local -p"
+desc = "Pipe visually selected text through local Ollama (polish/translate) in-place"
+example = ":'<,'>!ai local -t en"
+tip = "Works with -p (polish), -t en|vi|zh (translate), -s (summarize), or -e (explain); clean answer goes to stdout."
+
+# ==============================================================================
 # MangoHud
 # ==============================================================================
 

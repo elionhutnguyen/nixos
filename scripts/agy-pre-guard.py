@@ -7,7 +7,6 @@ import sys
 
 HOME_DIR = os.path.expanduser("~")
 SENSITIVE_DIRS = (
-    "/home/data",
     os.path.join(HOME_DIR, ".ssh"),
     os.path.join(HOME_DIR, ".config", "ai"),
     os.path.join(HOME_DIR, ".config", "docker"),

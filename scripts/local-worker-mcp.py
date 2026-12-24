@@ -1,18 +1,15 @@
 """Stdio MCP server wrapping on-demand, RTD3-safe local Ollama inference."""
 
-import atexit
+import fcntl
 import fnmatch
 import json
 import os
 import pathlib
 import re
 import shutil
-import signal
 import socket
 import subprocess
 import sys
-import threading
-import time
 import urllib.error
 import urllib.request
 
@@ -20,7 +17,11 @@ OLLAMA_HOST = "127.0.0.1"
 OLLAMA_PORT = 11434
 OLLAMA_BASE_URL = f"http://{OLLAMA_HOST}:{OLLAMA_PORT}"
 IDLE_TIMEOUT_SECONDS = 120.0
-MAX_INPUT_CHARS = 36000
+try:
+    DEFAULT_NUM_CTX = max(2048, int(os.environ.get("LOCAL_WORKER_NUM_CTX", "16384")))
+except ValueError:
+    DEFAULT_NUM_CTX = 16384
+MAX_INPUT_CHARS = min(36000, DEFAULT_NUM_CTX * 2)
 MAX_FILE_BYTES = 200_000
 DEFAULT_MODEL = os.environ.get("LOCAL_WORKER_MODEL", "qwen3:8b")
 
@@ -42,7 +43,6 @@ SENSITIVE_PATTERNS = (
 )
 
 SENSITIVE_DIRS = (
-    "/home/data",
     str(pathlib.Path.home() / ".ssh"),
     str(pathlib.Path.home() / ".config" / "ai"),
     str(pathlib.Path.home() / ".config" / "docker"),
@@ -87,7 +87,7 @@ TOOLS = [
         "name": "local_run",
         "description": (
             "Supervisor-order-only local model worker on local NVIDIA dGPU (Ollama). "
-            "Starts ollama serve on demand and shuts it down after 120s idle."
+            "Uses shared ollama-warm (180s AC / 30s battery idle window)."
         ),
         "inputSchema": {
             "type": "object",
@@ -133,11 +133,16 @@ TOOLS = [
     },
 ]
 
-_state_lock = threading.Lock()
-_managed_proc: subprocess.Popen[bytes] | None = None
-_last_activity = 0.0
-_in_flight = 0
-_watchdog_started = False
+
+def _inflight_lock_path() -> pathlib.Path:
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+    state_dir = pathlib.Path(runtime_dir) / f"ollama-warm-{os.getuid()}"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(state_dir, 0o700)
+    except OSError:
+        pass
+    return state_dir / "inflight.lock"
 
 
 def _ollama_models_dir() -> pathlib.Path:
@@ -239,103 +244,36 @@ def _list_cached_models() -> list[str]:
     return sorted(set(models))
 
 
-def _stop_managed_ollama() -> None:
-    global _managed_proc
-    with _state_lock:
-        proc = _managed_proc
-        _managed_proc = None
-    if proc is None:
-        return
-    if proc.poll() is not None:
-        return
+def _touch_ollama_warm() -> None:
     try:
-        proc.terminate()
-        proc.wait(timeout=5.0)
-    except subprocess.TimeoutExpired:
-        try:
-            proc.kill()
-            proc.wait(timeout=2.0)
-        except OSError:
-            pass
-    except OSError:
+        subprocess.run(
+            ["ollama-warm", "touch"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
         pass
 
 
-def _idle_watchdog() -> None:
-    global _managed_proc
-    while True:
-        time.sleep(5.0)
-        should_stop = False
-        with _state_lock:
-            if (
-                _managed_proc is not None
-                and _managed_proc.poll() is None
-                and _in_flight == 0
-                and (time.monotonic() - _last_activity) >= IDLE_TIMEOUT_SECONDS
-            ):
-                should_stop = True
-            elif _managed_proc is not None and _managed_proc.poll() is not None:
-                _managed_proc = None
-        if should_stop:
-            _stop_managed_ollama()
-
-
-def _ensure_watchdog_started() -> None:
-    global _watchdog_started
-    if _watchdog_started:
-        return
-    thread = threading.Thread(target=_idle_watchdog, daemon=True)
-    thread.start()
-    _watchdog_started = True
-
-
 def _ensure_ollama_running() -> tuple[bool, str]:
-    global _managed_proc, _last_activity
-    if _is_server_reachable(timeout=0.5):
-        with _state_lock:
-            _last_activity = time.monotonic()
-        return True, ""
-
-    ollama_bin = shutil.which("ollama")
-    if not ollama_bin:
-        return False, "ollama binary not found in PATH."
-
-    env = os.environ.copy()
-    env.update(
-        {
-            "OLLAMA_HOST": f"{OLLAMA_HOST}:{OLLAMA_PORT}",
-            "OLLAMA_MODELS": str(_ollama_models_dir()),
-            "OLLAMA_KEEP_ALIVE": "2m",
-            "OLLAMA_FLASH_ATTENTION": "1",
-            "OLLAMA_KV_CACHE_TYPE": "q8_0",
-            "OLLAMA_MAX_LOADED_MODELS": "1",
-        }
-    )
-    with _state_lock:
-        if _managed_proc is None or _managed_proc.poll() is not None:
-            try:
-                _managed_proc = subprocess.Popen(
-                    [ollama_bin, "serve"],
-                    env=env,
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                )
-            except OSError as exc:
-                return False, f"Failed to start ollama serve: {exc}"
-        _last_activity = time.monotonic()
-        _ensure_watchdog_started()
-
-    deadline = time.monotonic() + 20.0
-    while time.monotonic() < deadline:
-        if _is_server_reachable(timeout=0.5):
-            return True, ""
-        with _state_lock:
-            proc = _managed_proc
-        if proc is not None and proc.poll() is not None:
-            return False, f"ollama serve exited early with code {proc.returncode}."
-        time.sleep(0.25)
-    return False, "Timed out waiting for ollama serve on 127.0.0.1:11434."
+    try:
+        proc = subprocess.run(
+            ["ollama-warm", "ensure"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+    except OSError as exc:
+        return False, f"Failed to run ollama-warm ensure: {exc}"
+    except subprocess.TimeoutExpired:
+        return False, "Timed out waiting for ollama-warm ensure."
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip()
+        return False, f"ollama-warm ensure failed: {detail or proc.returncode}"
+    return True, ""
 
 
 def _post_chat(payload: dict) -> tuple[dict | None, str]:
@@ -374,13 +312,14 @@ def _handle_local_status() -> dict:
         f"server_127_0_0_1_11434: {'reachable' if reachable else 'stopped'}\n"
         f"models_dir: {_ollama_models_dir()}\n"
         f"cached_models: {models_text}\n"
-        f"default_model: {DEFAULT_MODEL}"
+        f"default_model: {DEFAULT_MODEL}\n"
+        f"default_num_ctx: {DEFAULT_NUM_CTX}\n"
+        f"max_input_chars: {MAX_INPUT_CHARS}"
     )
     return {"content": [{"type": "text", "text": text}], "isError": False}
 
 
 def _handle_local_run(args: dict) -> dict:
-    global _in_flight, _last_activity
     allow_battery = bool(args.get("allow_battery", False))
     if is_on_battery() and not allow_battery:
         return {
@@ -415,7 +354,7 @@ def _handle_local_run(args: dict) -> dict:
         raw_max_tok = int(args.get("max_output_tokens", 1024))
     except (TypeError, ValueError):
         raw_max_tok = 1024
-    num_predict = min(max(64, raw_max_tok), 4096)
+    num_predict = min(max(64, raw_max_tok), min(4096, DEFAULT_NUM_CTX // 4))
     think = bool(args.get("think", False))
 
     parts = [f"Instruction:\n{instruction}"]
@@ -484,7 +423,7 @@ def _handle_local_run(args: dict) -> dict:
                     "type": "text",
                     "text": (
                         f"Error: combined input length ({len(combined)} chars) exceeds "
-                        f"the {MAX_INPUT_CHARS}-char limit (~12k tokens). Narrow file_paths or inline_text."
+                        f"the {MAX_INPUT_CHARS}-char limit. Narrow file_paths or inline_text."
                     ),
                 }
             ],
@@ -502,8 +441,6 @@ def _handle_local_run(args: dict) -> dict:
             "isError": True,
         }
 
-    with _state_lock:
-        _in_flight += 1
     try:
         ok, err = _ensure_ollama_running()
         if not ok:
@@ -512,47 +449,50 @@ def _handle_local_run(args: dict) -> dict:
                 "isError": True,
             }
 
-        payload = {
-            "model": model,
-            "messages": [{"role": "user", "content": combined}],
-            "stream": False,
-            "think": think,
-            "options": {
-                "num_ctx": 16384,
-                "num_predict": num_predict,
-                "temperature": 0.1,
-            },
-        }
-        resp, err = _post_chat(payload)
-        if err or resp is None:
-            return {
-                "content": [{"type": "text", "text": f"Error: {err}"}],
-                "isError": True,
-            }
+        with open(_inflight_lock_path(), "a+", encoding="utf-8") as lock_file:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_SH)
+            try:
+                payload = {
+                    "model": model,
+                    "messages": [{"role": "user", "content": combined}],
+                    "stream": False,
+                    "think": think,
+                    "options": {
+                        "num_ctx": DEFAULT_NUM_CTX,
+                        "num_predict": num_predict,
+                        "temperature": 0.1,
+                    },
+                }
+                resp, err = _post_chat(payload)
+                if err or resp is None:
+                    return {
+                        "content": [{"type": "text", "text": f"Error: {err}"}],
+                        "isError": True,
+                    }
 
-        msg = resp.get("message") or {}
-        reply = str(msg.get("content") or "").strip()
-        if not think:
-            reply = re.sub(
-                r"^\s*<think>.*?</think>\s*", "", reply, flags=re.DOTALL
-            ).strip()
-        used_model = str(resp.get("model") or model)
-        prompt_tok = int(resp.get("prompt_eval_count") or 0)
-        eval_tok = int(resp.get("eval_count") or 0)
-        eval_ns = int(resp.get("eval_duration") or 0)
-        tok_s = (eval_tok / (eval_ns / 1e9)) if eval_ns > 0 else 0.0
-        footer = (
-            f"\n\n[local_worker: model={used_model}, prompt_tok={prompt_tok}, "
-            f"eval_tok={eval_tok}, tok/s={tok_s:.1f}]"
-        )
-        return {
-            "content": [{"type": "text", "text": f"{reply}{footer}"}],
-            "isError": False,
-        }
+                msg = resp.get("message") or {}
+                reply = str(msg.get("content") or "").strip()
+                if not think:
+                    reply = re.sub(
+                        r"^\s*<think>.*?</think>\s*", "", reply, flags=re.DOTALL
+                    ).strip()
+                used_model = str(resp.get("model") or model)
+                prompt_tok = int(resp.get("prompt_eval_count") or 0)
+                eval_tok = int(resp.get("eval_count") or 0)
+                eval_ns = int(resp.get("eval_duration") or 0)
+                tok_s = (eval_tok / (eval_ns / 1e9)) if eval_ns > 0 else 0.0
+                footer = (
+                    f"\n\n[local_worker: model={used_model}, prompt_tok={prompt_tok}, "
+                    f"eval_tok={eval_tok}, tok/s={tok_s:.1f}]"
+                )
+                return {
+                    "content": [{"type": "text", "text": f"{reply}{footer}"}],
+                    "isError": False,
+                }
+            finally:
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
     finally:
-        with _state_lock:
-            _in_flight = max(0, _in_flight - 1)
-            _last_activity = time.monotonic()
+        _touch_ollama_warm()
 
 
 def _send_response(msg_id: object, result: object = None, error: object = None) -> None:
@@ -615,16 +555,7 @@ def _handle_request(req: dict) -> None:
         )
 
 
-def _signal_handler(_signum: int, _frame: object) -> None:
-    _stop_managed_ollama()
-    sys.exit(0)
-
-
 def main() -> None:
-    atexit.register(_stop_managed_ollama)
-    signal.signal(signal.SIGTERM, _signal_handler)
-    signal.signal(signal.SIGINT, _signal_handler)
-
     for line in sys.stdin:
         stripped = line.strip()
         if not stripped:

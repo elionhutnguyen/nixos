@@ -48,23 +48,40 @@ _: {
         printf '{}\n'
       '';
 
+      ollamaWarm = pkgs.writeShellApplication {
+        name = "ollama-warm";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.curl
+          pkgs.util-linux
+          pkgs.ollama-cuda
+        ];
+        text = builtins.readFile ../scripts/ollama-warm.sh;
+      };
+
       ai = pkgs.writeShellApplication {
         name = "ai";
-        runtimeInputs = with pkgs; [
-          bash
-          repomix
-          fd
-          fzf
-          python3
-          wl-clipboard
-          util-linux
-          xdg-utils
-          libnotify
-          coreutils
-          gnugrep
-          gnused
-          gawk
-        ];
+        runtimeInputs =
+          (with pkgs; [
+            bash
+            repomix
+            fd
+            fzf
+            python3
+            wl-clipboard
+            util-linux
+            xdg-utils
+            libnotify
+            coreutils
+            gnugrep
+            gnused
+            gawk
+            curl
+            jq
+            less
+            bat
+          ])
+          ++ [ ollamaWarm ];
         runtimeEnv = {
           AISYS_SCRIPT = "${../scripts/aisys.py}";
           SECRET_SCAN_SCRIPT = "${../scripts/secret-scan.sh}";
@@ -77,6 +94,7 @@ _: {
         runtimeInputs = [
           pkgs.python3
           pkgs.ollama-cuda
+          ollamaWarm
         ];
         text = ''
           exec python3 -B ${../scripts/local-worker-mcp.py} "$@"
@@ -87,6 +105,7 @@ _: {
       home = {
         packages = [
           ai
+          ollamaWarm
           pkgs.ollama-cuda
         ];
         sessionVariables.OLLAMA_MODELS = "${config.xdg.dataHome}/ollama/models";
@@ -196,8 +215,6 @@ _: {
             "write_file(${config.home.homeDirectory}/.local/share/gnupg)"
             "read_file(${config.home.homeDirectory}/.local/share/keyrings)"
             "write_file(${config.home.homeDirectory}/.local/share/keyrings)"
-            "read_file(/home/data)"
-            "write_file(/home/data)"
             "command(rm)"
             "command(sudo)"
             "command(gh auth token)"

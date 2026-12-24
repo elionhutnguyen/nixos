@@ -130,16 +130,30 @@ tip = "Alias for keys in aspects/zsh.nix."
 [[entry]]
 cat = "Custom"
 cmd = "gcm [-l|-w|-n|-c|-a|-y]"
-desc = "Generate Conventional Commit message (local Ollama on AC, auto-fallback to Gemini Web), preview, and commit"
+desc = "Generate Conventional Commit message (shared ollama-warm on AC, Gemini Web fallback), preview, and commit"
 example = "git add -A && gcm"
-tip = "Ctrl+G in LazyGit. Secret-scans staged diff; default uses ephemeral ollama serve (qwen3:8b) on AC with auto-fallback to Gemini Web. -l forces local on battery, -w forces web, -n no browser, -c copy, -a clipboard, -y auto-commit."
+tip = "Ctrl+G in LazyGit. Secret-scans staged diff; uses shared ollama-warm (180s AC / 30s battery idle window) with Gemini Web fallback. -l forces local on battery, -w forces web, -n no browser, -c copy, -a clipboard, -y auto-commit."
 
 [[entry]]
 cat = "Custom"
 cmd = "local_worker (MCP)"
-desc = "AC-only local Ollama worker on RTX 5060 for >10 KB logs or >=4 file extractions (local_status, local_run)"
+desc = "AC-only local Ollama worker on NVIDIA dGPU for >4 KB / >=3 file extractions (local_status, local_run)"
 example = "local_status"
-tip = "On-demand ollama serve (idle-kills after 120s for RTD3). Auto-skips on battery for silent cloud fallback (allow_battery overrides); enforces sensitive-path deny list, secret scan, and 48k-char cap; default qwen3:8b."
+tip = "Uses shared ollama-warm (180s AC / 30s battery idle window for RTD3). Auto-skips on battery for silent cloud fallback (allow_battery overrides); enforces sensitive-path deny list, secret scan, and host-scaled caps (loq: qwen3:8b, 16384 ctx / 32768-char cap; tuf: qwen3:4b, 8192 ctx / 16384-char cap)."
+
+[[entry]]
+cat = "Custom"
+cmd = "ai local [-t en|vi|zh|-s|-p|-e|-g|--pick] [-i path] [-c] [-y] [-l]"
+desc = "Run on-demand local Ollama presets, custom prompts, or interactive picker (stdout-only answer)"
+example = "git diff | ai local -e"
+tip = "Mod+Alt+L opens --pick; Yazi 'c l' runs on selected files. AC-only unless -l/--force. Uses shared ollama-warm (180s AC / 30s battery)."
+
+[[entry]]
+cat = "Custom"
+cmd = "ollama-warm <ensure|touch|stop|status>"
+desc = "Shared RTD3-safe warm-window Ollama daemon manager for ai local, gcm, and local_worker"
+example = "ollama-warm status"
+tip = "Keeps ollama serve warm 180s on AC / 30s on battery with flock inflight protection; status is strictly zero-GPU-wake."
 
 [[entry]]
 cat = "Custom"

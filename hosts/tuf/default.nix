@@ -16,9 +16,8 @@
       nixos = {
         imports = [ ./_hardware-configuration.nix ];
 
-        fileSystems."/home/data".options = [ "noatime" ];
-
         boot = {
+          initrd.kernelModules = [ "amdgpu" ];
           kernelModules = [ "asus_nb_wmi" ];
           extraModprobeConfig = ''
             options rtw88_pci disable_aspm=1
@@ -39,6 +38,12 @@
         hardware.nvidia.prime = {
           nvidiaBusId = "PCI:1:0:0";
           amdgpuBusId = "PCI:5:0:0";
+        };
+
+        environment.sessionVariables = {
+          LOCAL_WORKER_MODEL = "qwen3:4b";
+          LOCAL_WORKER_NUM_CTX = "8192";
+          GCM_LOCAL_MODEL = "qwen3:4b";
         };
       };
 

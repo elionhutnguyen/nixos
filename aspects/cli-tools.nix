@@ -328,6 +328,14 @@ _: {
             }
             {
               on = [
+                "c"
+                "l"
+              ];
+              run = "shell --block -- ai local --pick -i %s";
+              desc = "Run local AI on selected file(s)/folder";
+            }
+            {
+              on = [
                 "g"
                 "w"
               ];
@@ -341,14 +349,6 @@ _: {
               ];
               run = "cd ~/workspace/nixos";
               desc = "Go to ~/workspace/nixos";
-            }
-            {
-              on = [
-                "g"
-                "D"
-              ];
-              run = "cd /home/data";
-              desc = "Go to /home/data";
             }
             {
               on = [

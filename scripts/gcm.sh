@@ -179,50 +179,26 @@ $diff"
 		fi
 
 		if ((try_local)); then
-			ollama_pid=""
-			cleanup_ollama() {
-				if [[ -n "$ollama_pid" ]]; then
-					kill "$ollama_pid" 2>/dev/null || true
-					wait "$ollama_pid" 2>/dev/null || true
-					ollama_pid=""
-				fi
-			}
-			trap cleanup_ollama EXIT INT TERM
-
+			warm_state_dir="${XDG_RUNTIME_DIR:-/tmp}/ollama-warm-${UID}"
+			mkdir -p "$warm_state_dir"
+			chmod 700 "$warm_state_dir"
+			warm_inflight_lock="$warm_state_dir/inflight.lock"
 			local_ok=1
-			if ! curl -fsS --max-time 1 http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
-				if ! command -v ollama >/dev/null 2>&1; then
-					printf '%s\n' "gcm: ollama binary not found in PATH" >&2
+
+			if ! command -v ollama-warm >/dev/null 2>&1; then
+				if ((force_local)); then
+					printf '%s\n' "gcm: ollama-warm not found in PATH" >&2
 					exit 1
 				fi
-				OLLAMA_HOST=127.0.0.1:11434 \
-					OLLAMA_MODELS="${OLLAMA_MODELS:-${XDG_DATA_HOME:-$HOME/.local/share}/ollama/models}" \
-					OLLAMA_KEEP_ALIVE=1m \
-					OLLAMA_FLASH_ATTENTION=1 \
-					OLLAMA_KV_CACHE_TYPE=q8_0 \
-					OLLAMA_MAX_LOADED_MODELS=1 \
-					ollama serve >/dev/null 2>&1 &
-				ollama_pid=$!
-				ready=0
-				for _ in $(seq 1 40); do
-					if curl -fsS --max-time 1 http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then
-						ready=1
-						break
-					fi
-					if ! kill -0 "$ollama_pid" 2>/dev/null; then
-						break
-					fi
-					sleep 0.25
-				done
-				if ((! ready)); then
-					cleanup_ollama
-					if ((force_local)); then
-						printf '%s\n' "gcm: failed to start ephemeral ollama serve on 127.0.0.1:11434" >&2
-						exit 1
-					fi
-					printf '%s\n' "gcm: local ollama failed to start; falling back to Gemini Web" >&2
-					local_ok=0
+				printf '%s\n' "gcm: ollama-warm not found; falling back to Gemini Web" >&2
+				local_ok=0
+			elif ! ollama-warm ensure >/dev/null 2>&1; then
+				if ((force_local)); then
+					printf '%s\n' "gcm: failed to ensure local Ollama via ollama-warm" >&2
+					exit 1
 				fi
+				printf '%s\n' "gcm: local ollama failed to start; falling back to Gemini Web" >&2
+				local_ok=0
 			fi
 
 			if ((local_ok)); then
@@ -255,9 +231,20 @@ $diff"
 					printf '%s' "$body" | jq -r '.message.content // empty'
 				}
 
+				release_inflight() {
+					ollama-warm touch >/dev/null 2>&1 || true
+					exec 9>&- || true
+				}
+				trap release_inflight EXIT INT TERM
+
 				while true; do
-					if ! raw_msg=$(generate_local); then
-						cleanup_ollama
+					exec 9>"$warm_inflight_lock"
+					flock -s 9
+					gen_ok=1
+					raw_msg=$(generate_local) || gen_ok=0
+					ollama-warm touch >/dev/null 2>&1 || true
+					exec 9>&-
+					if ((! gen_ok)); then
 						if ((force_local)); then
 							exit 1
 						fi
@@ -266,7 +253,6 @@ $diff"
 					fi
 					msg=$(strip_outer_and_fences "$raw_msg")
 					if [[ -z "$msg" ]]; then
-						cleanup_ollama
 						if ((force_local)); then
 							printf '%s\n' "gcm: local model returned an empty commit message" >&2
 							exit 1
@@ -301,6 +287,7 @@ $diff"
 						;;
 					esac
 				done
+				trap - EXIT INT TERM
 			fi
 		fi
 	fi

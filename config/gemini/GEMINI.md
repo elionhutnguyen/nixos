@@ -21,5 +21,5 @@ For plans, decisions, builds, & state changes (skip Q&A, lookups, & plain summar
 - **Lockdown:** Freeze at Loop 4 (hold if blockers). Never alter files, mutate state, or finalize until `execute` (overrides loop; obeys overlay gates; re-enter on errors).
 
 ## Local Worker (`local_worker` MCP)
-- **Auto-call (`local_run`, `think=false`, `max_output_tokens<=512`):** Only for non-sensitive, read-only summary/extraction/classification/boilerplate on inputs `>10 KB`/`>250 lines` or `≥4` files expecting `≤400` output tokens.
+- **Auto-call (`local_run`, `think=false`, `max_output_tokens<=1024`):** Only for non-sensitive, read-only summary/extraction/classification/boilerplate on inputs `>4 KB`/`>100 lines` or `≥3` files expecting `≤768` output tokens.
 - **Auto-skip & Verify:** Skip for edits, debugging, architecture, security, or smaller inputs; silently fall back on battery/error (no retries); always verify output.
