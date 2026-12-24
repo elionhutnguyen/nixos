@@ -105,7 +105,7 @@ cat = "LazyGit"
 cmd = "Ctrl+G"
 desc = "AI-generate a Conventional Commit message for staged changes via standalone 'gcm'"
 example = "Ctrl+G (in Files panel)"
-tip = "Configured via customCommands in aspects/vcs.nix (preview, then [Y/e/n])."
+tip = "Configured via customCommands in aspects/vcs.nix (preview, then [Y/e/r/n])."
 
 [[entry]]
 cat = "LazyGit"
@@ -509,3 +509,21 @@ cmd = "Mod+Wheel / Mod+Shift+Wheel"
 desc = "Focus window left/right (Mod+Wheel) or move column left/right (Mod+Shift+Wheel)"
 example = "Mod+WheelUp / Mod+WheelDown"
 tip = "1-hand scrolling navigation across the Umbriel strip."
+
+# ==============================================================================
+# MangoHud
+# ==============================================================================
+
+[[entry]]
+cat = "System"
+cmd = "Shift_R+F12"
+desc = "Toggle MangoHud performance overlay in-game"
+example = "Shift_R+F12 (in-game)"
+tip = "Starts hidden (no_display = true) in aspects/gaming.nix."
+
+[[entry]]
+cat = "System"
+cmd = "Shift_L+F1"
+desc = "Cycle MangoHud FPS limit (0 -> 60 -> 75 -> 90 -> 110 -> 130 -> 155, late method)"
+example = "Shift_L+F1 (in-game)"
+tip = "Starts at 0 (in-game cap). Maps ~90-94% to 100/120 Hz HDR, 144 Hz SDR, and 165 Hz eDP."

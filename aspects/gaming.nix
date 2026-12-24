@@ -1,6 +1,7 @@
 # aspects/gaming.nix
 # Aspect: Gaming runtime & launchers
-_: {
+{ inputs, ... }:
+{
   den.aspects.gaming = {
     nixos =
       { pkgs, ... }:
@@ -26,14 +27,24 @@ _: {
         };
       };
 
+    user = {
+      extraGroups = [ "gamemode" ];
+    };
+
     homeManager =
       { pkgs, ... }:
       {
-        home.packages = with pkgs; [
-          faugus-launcher
-          gamescope
-          steam-run
-        ];
+        home.packages =
+          with pkgs;
+          [
+            faugus-launcher
+            gamescope
+            ludusavi
+            steam-run
+          ]
+          ++ [
+            inputs.amethyst-mod-manager.packages.${pkgs.stdenv.hostPlatform.system}.default
+          ];
 
         programs.mangohud = {
           enable = true;
@@ -41,6 +52,10 @@ _: {
           settings = {
             no_display = true;
             toggle_hud = "Shift_R+F12";
+            fps_limit = "0,60,75,90,110,130,155";
+            fps_limit_method = "late";
+            toggle_fps_limit = "Shift_L+F1";
+            show_fps_limit = true;
             horizontal = true;
             hud_compact = true;
             hud_no_margin = true;

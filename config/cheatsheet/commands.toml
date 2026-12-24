@@ -73,7 +73,7 @@ cat = "Nix"
 cmd = ", <cmd>"
 desc = "Run an uninstalled Nixpkgs CLI tool once on demand (comma)"
 example = ", htop"
-tip = "Powered by comma + nix-index-database; ideal for one-off utilities."
+tip = "Powered by comma + nix-index-database; ideal for one-off utilities: gdu, krokiet, xdg-ninja, pandoc, ocrmypdf, bandwhich, losslesscut."
 
 [[entry]]
 cat = "Nix"
@@ -170,6 +170,13 @@ desc = "Open lazygit interactive terminal UI for Git"
 example = "lg"
 tip = "Zsh alias for lazygit; use Space to stage, c to commit, and P/p to push/pull."
 
+[[entry]]
+cat = "Git"
+cmd = "git difft"
+desc = "Run structural AST-aware diff with difftastic (delta remains default)"
+example = "git difft"
+tip = "Alias for '-c diff.external=difft diff' defined in aspects/vcs.nix."
+
 # ==============================================================================
 # Files (rclone & Syncthing)
 # ==============================================================================
@@ -179,7 +186,7 @@ cat = "Files"
 cmd = "http://127.0.0.1:8384"
 desc = "Open Syncthing Web UI for free Linux + Android (Syncthing-Fork) Obsidian vault sync"
 example = "xdg-open http://127.0.0.1:8384"
-tip = "Enabled in aspects/storage.nix (dataDir = ~/documents, --no-default-folder). Pair loq, tuf, and Android (Syncthing-Fork), and add .stignore for .obsidian/workspace*.json."
+tip = "Enabled in aspects/storage.nix (dataDir = ~/documents). Pair loq, tuf, and Android (Syncthing-Fork), and add .stignore for .obsidian/workspace*.json."
 
 [[entry]]
 cat = "Files"
@@ -208,6 +215,34 @@ cmd = "rclone bisync ~/gdsync gehrman:sync -P"
 desc = "2-way folder sync between ~/gdsync and gehrman:sync (pass --resync on first run)"
 example = "rclone bisync ~/gdsync gehrman:sync --dry-run -P"
 tip = "Pass '--resync' once to baseline a new pair; pair with '--dry-run' before syncing."
+
+[[entry]]
+cat = "Files"
+cmd = "restic"
+desc = "On-demand encrypted, deduplicated backup CLI (no background service)"
+example = "restic -r /path/to/repo backup ~/documents"
+tip = "Installed in aspects/storage.nix; initialize once with 'restic init'."
+
+[[entry]]
+cat = "Files"
+cmd = "age"
+desc = "Simple modern file encryption tool (symmetric or SSH/age keys)"
+example = "age -p secret.txt > secret.txt.age"
+tip = "Decrypt with 'age -d secret.txt.age > secret.txt'."
+
+[[entry]]
+cat = "Files"
+cmd = "udisksctl mount -b /dev/sdX1"
+desc = "Mount removable USB drives on demand without udiskie daemon"
+example = "udisksctl mount -b /dev/sda1"
+tip = "Unmount with 'udisksctl unmount -b /dev/sda1'; udisks2 + gvfs remain enabled."
+
+[[entry]]
+cat = "Files"
+cmd = "rga <pattern>"
+desc = "Search inside PDFs, Office docs, archives, and media metadata (ripgrep-all)"
+example = "rga 'keyword' ~/documents"
+tip = "Wraps ripgrep with adapters for PDFs, DOCX, zips, and more."
 
 # ==============================================================================
 # AI (Antigravity CLI)
@@ -288,7 +323,7 @@ cat = "AI"
 cmd = "/mcp"
 desc = "Inspect connected MCP servers and their exposed tools"
 example = "/mcp"
-tip = "Verifies declarative 'nixos' (mcp-nixos) and 'context7' servers from aspects/antigravity.nix."
+tip = "Verifies declarative 'nixos' (mcp-nixos), 'context7', and 'local_worker' servers from aspects/antigravity.nix."
 
 [[entry]]
 cat = "AI"
@@ -370,3 +405,59 @@ cmd = "fwupdmgr update"
 desc = "Apply pending firmware updates via fwupd"
 example = "fwupdmgr update"
 tip = "Keep the laptop connected to AC power before applying BIOS/UEFI updates."
+
+[[entry]]
+cat = "System"
+cmd = "nvme smart-log (ephemeral)"
+desc = "Inspect NVMe SSD wear, temperature, media errors & power cycles without installing nvme-cli"
+example = "nix shell nixpkgs#nvme-cli -c bash -c 'sudo \"$(command -v nvme)\" smart-log /dev/nvme0n1'"
+tip = "Check percentage_used, available_spare, media_errors, unsafe_shutdowns quarterly."
+
+[[entry]]
+cat = "System"
+cmd = "ludusavi"
+desc = "Back up and restore PC game saves (GUI & CLI)"
+example = "ludusavi backup --preview"
+tip = "Installed in aspects/gaming.nix; run with '--preview' first to verify paths."
+
+[[entry]]
+cat = "System"
+cmd = "amethyst"
+desc = "Amethyst Mod Manager for modding PC games"
+example = "amethyst"
+tip = "From ChrisDKN/Amethyst-Mod-Manager flake input in aspects/gaming.nix."
+
+[[entry]]
+cat = "System"
+cmd = "scrcpy"
+desc = "Display and control Android devices over USB/TCP with low latency"
+example = "scrcpy --turn-screen-off"
+tip = "Pair with USB debugging enabled on the phone."
+
+[[entry]]
+cat = "System"
+cmd = "lan-mouse"
+desc = "Software KVM switch to share mouse & keyboard across LAN hosts"
+example = "lan-mouse"
+tip = "On-demand Wayland tool; no persistent background daemon."
+
+[[entry]]
+cat = "System"
+cmd = "systemctl-tui"
+desc = "Fast terminal UI for inspecting systemd units and logs"
+example = "systemctl-tui"
+tip = "Quickly check service status, restart units, or tail journal logs."
+
+[[entry]]
+cat = "System"
+cmd = "posting"
+desc = "Terminal-based HTTP API client (Postman/Insomnia alternative)"
+example = "posting"
+tip = "Stores collections as readable YAML files."
+
+[[entry]]
+cat = "System"
+cmd = "gallery-dl <url>"
+desc = "Download image galleries and collections from supported sites"
+example = "gallery-dl 'https://example.com/gallery'"
+tip = "Complements yt-dlp for image-heavy sites."

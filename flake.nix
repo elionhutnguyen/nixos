@@ -25,6 +25,10 @@
       url = "github:mihaits/rtl8852bd-bt-linux";
       flake = false;
     };
+    amethyst-mod-manager = {
+      url = "github:ChrisDKN/Amethyst-Mod-Manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

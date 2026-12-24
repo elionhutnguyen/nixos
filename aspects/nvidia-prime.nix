@@ -12,7 +12,10 @@ _: {
 
       nvidiaDrmProbe = pkgs.writeShellApplication {
         name = "nvidia-drm-probe";
-        runtimeInputs = [ pkgs.coreutils ];
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.util-linux
+        ];
         text = builtins.readFile ../scripts/nvidia-drm-probe.sh;
       };
 
@@ -44,8 +47,8 @@ _: {
       ];
 
       services.udev.extraRules = ''
-        ACTION=="change", SUBSYSTEM=="power_supply", TAG+="systemd", ENV{SYSTEMD_WANTS}="nvidia-drm-probe.service"
-        ACTION=="change", SUBSYSTEM=="drm", TAG+="systemd", ENV{SYSTEMD_WANTS}="nvidia-drm-probe.service"
+        ACTION=="change", SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_TYPE}!="Battery", TAG+="systemd", ENV{SYSTEMD_WANTS}="nvidia-drm-probe.service"
+        ACTION=="change", SUBSYSTEM=="drm", ENV{HOTPLUG}=="1", TAG+="systemd", ENV{SYSTEMD_WANTS}="nvidia-drm-probe.service"
       '';
 
       systemd.services = {
@@ -53,7 +56,7 @@ _: {
           description = "Probe NVIDIA DRM connectors after RTD3 wake";
           serviceConfig = {
             Type = "oneshot";
-            ExecStart = "${lib.getExe nvidiaDrmProbe}";
+            ExecStart = "${lib.getExe nvidiaDrmProbe} --udev";
           };
         };
 

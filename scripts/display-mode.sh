@@ -255,6 +255,12 @@ apply_signal() {
 			exit 1
 		fi
 		kill_mirror
+		if [[ -e "$profile_file" ]]; then
+			rm -f -- "$profile_file"
+			if umbriel msg config-reload >/dev/null 2>&1; then
+				sleep 0.3
+			fi
+		fi
 		if ! wlr-randr --output "$ext_primary" --on --mode 1920x1080@60 >/dev/null 2>&1 &&
 			! wlr-randr --output "$ext_primary" --on --mode 1920x1080 >/dev/null 2>&1; then
 			notify_err "Failed to set 1920x1080 on $ext_primary."

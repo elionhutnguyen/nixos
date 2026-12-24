@@ -2,10 +2,18 @@ import pathlib
 import re
 import tomllib
 
-REPO = pathlib.Path.home() / "workspace" / "nixos"
+
+def _detect_repo():
+    cwd = pathlib.Path.cwd()
+    if (cwd / "config" / "umbriel" / "config.toml").is_file():
+        return cwd
+    return pathlib.Path.home() / "workspace" / "nixos"
+
+
+REPO = _detect_repo()
 CHEATSHEET_DIRS = [
-    pathlib.Path.home() / ".config" / "cheatsheet",
     REPO / "config" / "cheatsheet",
+    pathlib.Path.home() / ".config" / "cheatsheet",
 ]
 TOML_ORDER = [
     "commands.toml",

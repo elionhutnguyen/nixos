@@ -16,6 +16,8 @@
       nixos = {
         imports = [ ./_hardware-configuration.nix ];
 
+        fileSystems."/home/data".options = [ "noatime" ];
+
         boot = {
           kernelModules = [ "asus_nb_wmi" ];
           extraModprobeConfig = ''

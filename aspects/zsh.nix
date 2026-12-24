@@ -176,11 +176,15 @@
                 # Yank in Vi Normal mode straight to Wayland clipboard
                 vi-yank-wl() {
                   zle .vi-yank
-                  printf '%s' "$CUTBUFFER" | ${wlCopy}
+                  if [[ -n "''${WAYLAND_DISPLAY:-}" ]]; then
+                    printf '%s' "$CUTBUFFER" | ${wlCopy}
+                  fi
                 }
                 vi-yank-whole-line-wl() {
                   zle .vi-yank-whole-line
-                  printf '%s' "$CUTBUFFER" | ${wlCopy}
+                  if [[ -n "''${WAYLAND_DISPLAY:-}" ]]; then
+                    printf '%s' "$CUTBUFFER" | ${wlCopy}
+                  fi
                 }
                 zle -N vi-yank-wl
                 zle -N vi-yank-whole-line-wl
@@ -193,7 +197,11 @@
                 bindkey -M viins '^[[1;5D' backward-word
                 bindkey -M viins '^[[3~'   delete-char
                 bindkey -M viins '^[[H'    beginning-of-line
+                bindkey -M viins '^[[1~'   beginning-of-line
+                bindkey -M viins '^[OH'    beginning-of-line
                 bindkey -M viins '^[[F'    end-of-line
+                bindkey -M viins '^[[4~'   end-of-line
+                bindkey -M viins '^[OF'    end-of-line
 
                 # Edit command line in $EDITOR (Ctrl+x Ctrl+e in Insert, v in Normal)
                 autoload -Uz edit-command-line
@@ -203,6 +211,10 @@
 
                 # Copy current command line to Wayland clipboard (Ctrl+x y)
                 copy-command-line() {
+                  if [[ -z "''${WAYLAND_DISPLAY:-}" ]]; then
+                    zle -M "No Wayland display (WAYLAND_DISPLAY unset)"
+                    return
+                  fi
                   if [[ -n "$BUFFER" ]]; then
                     printf '%s' "$BUFFER" | ${wlCopy}
                     zle -M "Copied command line to clipboard"

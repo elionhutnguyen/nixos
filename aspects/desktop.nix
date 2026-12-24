@@ -178,6 +178,35 @@ _: {
           ];
           text = builtins.readFile ../scripts/bongocat-watch.sh;
         };
+
+        screenOcr = pkgs.writeShellApplication {
+          name = "screen-ocr";
+          runtimeInputs = [
+            pkgs.grim
+            pkgs.slurp
+            pkgs.wl-clipboard
+            pkgs.libnotify
+            pkgs.coreutils
+            (pkgs.tesseract.override {
+              enableLanguages = [
+                "eng"
+                "chi_tra"
+                "vie"
+              ];
+            })
+          ];
+          text = builtins.readFile ../scripts/screen-ocr.sh;
+        };
+
+        waydroidToggle = pkgs.writeShellApplication {
+          name = "waydroid-toggle";
+          runtimeInputs = [
+            pkgs.util-linux
+            pkgs.libnotify
+            pkgs.coreutils
+          ];
+          text = builtins.readFile ../scripts/waydroid-toggle.sh;
+        };
       in
       {
         home = {
@@ -188,6 +217,8 @@ _: {
             lidHandler
             noctaliaFileSearch
             noctaliaLauncherAction
+            screenOcr
+            waydroidToggle
           ];
 
           activation = {
@@ -214,6 +245,7 @@ _: {
             main = {
               font = "JetBrainsMono Nerd Font:size=12";
               pad = "10x8";
+              initial-color-theme = "dark";
             };
             scrollback = {
               lines = 1000;
@@ -241,16 +273,46 @@ _: {
               selection-background = "585b70";
               selection-foreground = "cdd6f4";
             };
+            colors-light = {
+              alpha = "1.0";
+              foreground = "4c4f69";
+              background = "eff1f5";
+              regular0 = "5c5f77";
+              regular1 = "d20f39";
+              regular2 = "40a02b";
+              regular3 = "df8e1d";
+              regular4 = "1e66f5";
+              regular5 = "ea76cb";
+              regular6 = "179299";
+              regular7 = "acb0be";
+              bright0 = "6c6f85";
+              bright1 = "d20f39";
+              bright2 = "40a02b";
+              bright3 = "df8e1d";
+              bright4 = "1e66f5";
+              bright5 = "ea76cb";
+              bright6 = "179299";
+              bright7 = "bcc0cc";
+              selection-background = "acb0be";
+              selection-foreground = "4c4f69";
+            };
           };
         };
 
-        xdg.configFile = {
-          "umbriel/config.toml".source =
-            config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/umbriel/config.toml";
-          "noctalia/config.toml".source =
-            config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/noctalia/config.toml";
-          "wezterm/wezterm.lua".source =
-            config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/wezterm/wezterm.lua";
+        xdg = {
+          configFile = {
+            "umbriel/config.toml".source =
+              config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/umbriel/config.toml";
+            "noctalia/config.toml".source =
+              config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/noctalia/config.toml";
+            "wezterm/wezterm.lua".source =
+              config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/wezterm/wezterm.lua";
+          };
+          desktopEntries.waydroid-stop = {
+            name = "Waydroid Stop";
+            exec = "waydroid session stop";
+            terminal = false;
+          };
         };
       };
   };

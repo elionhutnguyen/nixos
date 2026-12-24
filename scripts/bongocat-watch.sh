@@ -22,7 +22,7 @@ while true; do
 		fi
 	done
 
-	for dev in /dev/input/by-path/*-event-kbd /dev/input/by-id/*-event-*; do
+	for dev in /dev/input/by-path/*-event-kbd /dev/input/by-id/*-event-kbd; do
 		real=$(readlink -f "$dev") || continue
 		[[ -r "$real" ]] || continue
 		if [[ -z "${pids[$real]:-}" ]]; then

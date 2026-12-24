@@ -54,6 +54,8 @@ _: {
         pkgs.jabref
         pkgs.materialgram
         pkgs.obsidian
+        pkgs.pdfarranger
+        pkgs.foliate
         pkgs.typst
         plexo
       ];

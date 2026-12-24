@@ -27,7 +27,10 @@ _: {
       };
     in
     {
-      home.packages = [ gcm ];
+      home.packages = [
+        gcm
+        pkgs.difftastic
+      ];
 
       services.ssh-agent.enable = true;
 
@@ -126,6 +129,7 @@ _: {
               st = "status -sb";
               lg = "log --graph --abbrev-commit --decorate --format=format:'%C(bold blue)%h%C(reset) - %C(bold green)(%ar)%C(reset) %C(white)%s%C(reset) %C(dim white)- %an%C(reset)%C(auto)%d%C(reset)'";
               unstage = "restore --staged";
+              difft = "-c diff.external=difft diff";
             };
           };
         };

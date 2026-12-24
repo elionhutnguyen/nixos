@@ -20,7 +20,7 @@ OLLAMA_HOST = "127.0.0.1"
 OLLAMA_PORT = 11434
 OLLAMA_BASE_URL = f"http://{OLLAMA_HOST}:{OLLAMA_PORT}"
 IDLE_TIMEOUT_SECONDS = 120.0
-MAX_INPUT_CHARS = 64000
+MAX_INPUT_CHARS = 48000
 DEFAULT_MODEL = os.environ.get("LOCAL_WORKER_MODEL", "qwen3:8b")
 
 SENSITIVE_PATTERNS = (
@@ -45,6 +45,9 @@ SENSITIVE_DIRS = (
     str(pathlib.Path.home() / ".config" / "ai"),
     str(pathlib.Path.home() / ".config" / "gh"),
     str(pathlib.Path.home() / ".config" / "rclone"),
+    str(pathlib.Path.home() / ".config" / "syncthing"),
+    str(pathlib.Path.home() / ".local" / "share" / "gnupg"),
+    str(pathlib.Path.home() / ".local" / "share" / "keyrings"),
 )
 
 # Exact regex mirrored from scripts/secret-scan.sh
@@ -455,7 +458,7 @@ def _handle_local_run(args: dict) -> dict:
                     "type": "text",
                     "text": (
                         f"Error: combined input length ({len(combined)} chars) exceeds "
-                        f"the {MAX_INPUT_CHARS}-char limit (~16k tokens). Narrow file_paths or inline_text."
+                        f"the {MAX_INPUT_CHARS}-char limit (~12k tokens). Narrow file_paths or inline_text."
                     ),
                 }
             ],

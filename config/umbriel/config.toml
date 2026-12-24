@@ -255,8 +255,15 @@ match.app_id = '^(mpv|sioyek)$'
 border_effect = "off"
 
 [[window_rule]]
-match.app_id = '^(io\.github\.kukuruza\.materialgram|org\.telegram\.desktop)$'
+match.app_id = '^(io\.github\.kukuruzka165\.materialgram|org\.telegram\.desktop)$'
 block_capture = true
+windowed_fullscreen = true
+
+[[window_rule]]
+match.app_id = '^(io\.github\.kukuruzka165\.materialgram|org\.telegram\.desktop)$'
+match.title = '^Media viewer$'
+default_floating = true
+default_floating_size = { width = 0.52, height = 0.78 }
 
 [[window_rule]]
 match.app_id = '^(it\.catboy\.ripdrag|ripdrag)$'
@@ -297,7 +304,10 @@ default_position = { anchor = "bottom_right", x = 16, y = 16 }
 [[window_rule]]
 match.app_id = '^(Waydroid|waydroid\..*)$'
 default_floating = true
-
+default_floating_size_px = { width = 540, height = 1080 }
+default_position = { anchor = "top_right", x = 24, y = 24 }
+border_width = 0
+shadow = false
 # Keybindings
 # Note: Mod+Left-drag (move) and Mod+Right-drag (resize) are built-in.
 [keybinds]
@@ -307,7 +317,7 @@ default_floating = true
 "Mod+W" = { action = "spawn brave-origin", repeat = false }                                              # Open Browser (Brave Origin)
 "Mod+E" = { action = "spawn wezterm start --always-new-process -- yazi", repeat = false }                # File Manager (Yazi)
 "Mod+P" = { action = "spawn footclient --app-id=dev.elio.display-mode -- display-mode", repeat = false } # Display Mode (Extend/Mirror/Only)
-"Mod+Alt+P" = { action = "spawn display-wake", repeat = false }                                          # Emergency wake stuck external display
+"Mod+Alt+P" = { action = "spawn display-wake --probe", repeat = false }                                  # Emergency wake stuck external display
 
 # AI Check (Stage -> Edit & Pick -> Reconcile)
 "Mod+Alt+A" = { action = "spawn ai check add", repeat = false }                                           # Stage clipboard for ai check
@@ -317,6 +327,8 @@ default_floating = true
 # Noctalia Native Screenshots
 "Mod+Shift+S" = { action = "spawn noctalia msg screenshot-region --annotate", repeat = false }                                    # Screenshot & Annotate (Noctalia)
 "Print" = { action = "spawn noctalia msg screenshot-region --no-annotate --copy-to-clipboard --no-save-to-file", repeat = false } # Quick Screenshot to Clipboard
+"Mod+Shift+T" = { action = "spawn screen-ocr", repeat = false }                                                                   # Screen Region OCR (EN/ZH-TW/VI)
+"Mod+Alt+W" = { action = "spawn waydroid-toggle", repeat = false }                                                                # Toggle Waydroid Start/Stop
 
 # Noctalia Shell IPC
 "Mod" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }         # App Launcher (Super tap)

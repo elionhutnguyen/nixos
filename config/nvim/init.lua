@@ -309,6 +309,10 @@ local servers = {
 	},
 	bashls = { bin = "bash-language-server" },
 	marksman = { bin = "marksman" },
+	harper_ls = {
+		bin = "harper-ls",
+		filetypes = { "markdown", "typst", "text", "gitcommit" },
+	},
 	taplo = { bin = "taplo" },
 	yamlls = { bin = "yaml-language-server" },
 	jsonls = { bin = "vscode-json-language-server" },
@@ -322,6 +326,9 @@ for server, s_cfg in pairs(servers) do
 			capabilities = capabilities,
 			settings = s_cfg.settings or {},
 		}
+		if s_cfg.filetypes then
+			server_opts.filetypes = s_cfg.filetypes
+		end
 		vim.lsp.config(server, server_opts)
 		vim.lsp.enable(server)
 	end

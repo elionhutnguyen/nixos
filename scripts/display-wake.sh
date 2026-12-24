@@ -1,18 +1,44 @@
 # shellcheck shell=bash
 
-if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
+usage() {
 	cat <<'EOF'
-Usage: display-wake
+Usage: display-wake [--probe] [-h|--help]
 
 Wake any Umbriel output stuck in Enabled: yes + Power: off after DPMS/screen-off.
-Exits 0 immediately without flicker when all enabled outputs are already powered on.
+Exits 0 immediately without flicker or dGPU wake when all enabled outputs are already powered on.
+With --probe, runs nvidia-drm-probe before querying outputs.
 EOF
-	exit 0
-fi
+}
 
-if [[ -x /run/wrappers/bin/sudo && -x /run/current-system/sw/bin/nvidia-drm-probe ]]; then
-	/run/wrappers/bin/sudo -n /run/current-system/sw/bin/nvidia-drm-probe >/dev/null 2>&1 || true
-	sleep 0.3
+force_probe=0
+if (($# > 1)); then
+	usage >&2
+	exit 1
+fi
+case "${1:-}" in
+-h | --help)
+	usage
+	exit 0
+	;;
+--probe)
+	force_probe=1
+	;;
+"") ;;
+*)
+	usage >&2
+	exit 1
+	;;
+esac
+
+probe_nvidia() {
+	if [[ -x /run/wrappers/bin/sudo && -x /run/current-system/sw/bin/nvidia-drm-probe ]]; then
+		/run/wrappers/bin/sudo -n /run/current-system/sw/bin/nvidia-drm-probe >/dev/null 2>&1 || true
+		sleep 0.3
+	fi
+}
+
+if ((force_probe)); then
+	probe_nvidia
 fi
 
 umbriel_outputs=$(umbriel outputs 2>/dev/null || true)
@@ -50,6 +76,18 @@ mapfile -t stuck_outputs < <(
 
 if ((${#stuck_outputs[@]} == 0)); then
 	exit 0
+fi
+
+if ((! force_probe)); then
+	for out in "${stuck_outputs[@]}"; do
+		case "$out" in
+		eDP*) ;;
+		*)
+			probe_nvidia
+			break
+			;;
+		esac
+	done
 fi
 
 for out in "${stuck_outputs[@]}"; do

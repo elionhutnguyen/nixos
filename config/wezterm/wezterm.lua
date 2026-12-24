@@ -54,7 +54,7 @@ wezterm.on("edit-scrollback-in-nvim", function(_window, pane)
 		"--",
 		"sh",
 		"-c",
-		'trap "rm -f -- \\"$1\\"" EXIT; exec nvim "+normal! G" -- "$1"',
+		[[trap 'rm -f -- "$1"' EXIT; nvim "+normal! G" -- "$1"]],
 		"_",
 		path,
 	})

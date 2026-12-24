@@ -1,5 +1,25 @@
 {
   "nodes": {
+    "amethyst-mod-manager": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797844187,
+        "narHash": "sha256-YuXr2qsG0dYBf2DEjYdnaPs+yRWhWpjppPYI1DUvVjA=",
+        "owner": "ChrisDKN",
+        "repo": "Amethyst-Mod-Manager",
+        "rev": "bf2222fbdce0fbe1703bc641f8ba152c29e1c267",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ChrisDKN",
+        "repo": "Amethyst-Mod-Manager",
+        "type": "github"
+      }
+    },
     "blip": {
       "inputs": {
         "nixpkgs": [
@@ -128,6 +148,7 @@
     },
     "root": {
       "inputs": {
+        "amethyst-mod-manager": "amethyst-mod-manager",
         "blip": "blip",
         "den": "den",
         "flake-parts": "flake-parts",

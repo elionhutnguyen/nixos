@@ -173,6 +173,7 @@ $diff"
 					exit 1
 				fi
 				OLLAMA_HOST=127.0.0.1:11434 \
+					OLLAMA_MODELS="${OLLAMA_MODELS:-${XDG_DATA_HOME:-$HOME/.local/share}/ollama/models}" \
 					OLLAMA_KEEP_ALIVE=1m \
 					OLLAMA_FLASH_ATTENTION=1 \
 					OLLAMA_KV_CACHE_TYPE=q8_0 \

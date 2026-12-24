@@ -92,8 +92,8 @@ type = "power_profile"
 [location]
 auto_locate = false
 address = ""
-latitude = 25.05
-longitude = 121.38
+latitude = 25.0
+longitude = 121.5
 custom_schedule = true
 sunrise = "07:00"
 sunset = "20:00"

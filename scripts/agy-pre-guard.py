@@ -5,6 +5,17 @@ import re
 import shlex
 import sys
 
+HOME_DIR = os.path.expanduser("~")
+SENSITIVE_DIRS = (
+    "/home/data",
+    os.path.join(HOME_DIR, ".ssh"),
+    os.path.join(HOME_DIR, ".config", "ai"),
+    os.path.join(HOME_DIR, ".config", "gh"),
+    os.path.join(HOME_DIR, ".config", "rclone"),
+    os.path.join(HOME_DIR, ".config", "syncthing"),
+    os.path.join(HOME_DIR, ".local", "share", "gnupg"),
+    os.path.join(HOME_DIR, ".local", "share", "keyrings"),
+)
 SENSITIVE_PATTERNS = (
     ".env",
     ".env.*",
@@ -71,16 +82,21 @@ def is_sensitive_path(path):
     """Return the matched sensitive path/basename if path is guarded, else None."""
     if not path:
         return None
-    norm = os.path.normpath(path)
-    base = os.path.basename(norm)
-    if norm == "/home/data" or norm.startswith("/home/data/"):
-        return norm
-    if norm.endswith("/ai/env") or norm == "ai/env":
-        return norm
-    if norm.endswith("/gh/hosts.yml") or norm == "gh/hosts.yml":
-        return norm
-    if base and any(fnmatch.fnmatch(base, pat) for pat in SENSITIVE_PATTERNS):
-        return base
+    expanded = os.path.expanduser(
+        path.replace("${HOME}", HOME_DIR).replace("$HOME", HOME_DIR)
+    )
+    for candidate in (os.path.normpath(expanded), os.path.realpath(expanded)):
+        base = os.path.basename(candidate)
+        for sdir in SENSITIVE_DIRS:
+            norm_sdir = os.path.normpath(sdir)
+            if candidate == norm_sdir or candidate.startswith(norm_sdir + os.sep):
+                return candidate
+        if candidate.endswith("/ai/env") or candidate == "ai/env":
+            return candidate
+        if candidate.endswith("/gh/hosts.yml") or candidate == "gh/hosts.yml":
+            return candidate
+        if base and any(fnmatch.fnmatch(base, pat) for pat in SENSITIVE_PATTERNS):
+            return base
     return None
 
 
@@ -359,6 +375,12 @@ def check_command(cmdline):
             t in {"-delete", "-exec", "-execdir"} for t in rest
         ):
             ask_reason = ask_reason or "Confirm potentially mutating find command"
+        elif prog == "fd" and any(
+            t in {"-x", "-X", "--exec", "--exec-batch"}
+            or t.startswith(("--exec=", "--exec-batch="))
+            for t in rest
+        ):
+            ask_reason = ask_reason or "Confirm command execution via fd"
         elif prog in {"eval", "xargs"}:
             ask_reason = ask_reason or f"Confirm indirect shell execution: {prog}"
         elif prog in {"nh", "nixos-rebuild", "rclone"}:

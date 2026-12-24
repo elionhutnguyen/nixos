@@ -29,17 +29,30 @@
               pkgs.wlr-randr
             ];
             text = ''
-              ext_connected=0
-              for status_file in /sys/class/drm/card*-HDMI-A-*/status /sys/class/drm/card*-DP-*/status; do
-                if [[ -r "$status_file" ]]; then
-                  status=""
-                  read -r status < "$status_file" || true
-                  if [[ "$status" == "connected" ]]; then
-                    ext_connected=1
-                    break
+              has_ext_connected() {
+                local status_file status
+                for status_file in /sys/class/drm/card*-HDMI-A-*/status /sys/class/drm/card*-DP-*/status; do
+                  if [[ -r "$status_file" ]]; then
+                    status=""
+                    read -r status < "$status_file" || true
+                    if [[ "$status" == "connected" ]]; then
+                      return 0
+                    fi
                   fi
+                done
+                return 1
+              }
+
+              ext_connected=0
+              if has_ext_connected; then
+                ext_connected=1
+              elif [[ -x /run/wrappers/bin/sudo && -x /run/current-system/sw/bin/nvidia-drm-probe ]]; then
+                /run/wrappers/bin/sudo -n /run/current-system/sw/bin/nvidia-drm-probe >/dev/null 2>&1 || true
+                sleep 0.3
+                if has_ext_connected; then
+                  ext_connected=1
                 fi
-              done
+              fi
 
               if (( ext_connected )); then
                 nv="$(readlink -f /dev/dri/by-path/pci-0000:01:00.0-card)"

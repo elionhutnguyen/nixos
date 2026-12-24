@@ -6,11 +6,11 @@ local LABELS = {
 	stacking = { short = "stk", full = "Stacking" },
 }
 
-local currentLayout = "master"
+local currentLayout = "scrolling"
 local subscribed = false
 
 local function render(layout)
-	currentLayout = layout or "master"
+	currentLayout = layout or "scrolling"
 	local info = LABELS[currentLayout] or { short = currentLayout, full = currentLayout }
 	barWidget.setGlyph("layout-grid")
 	barWidget.setText(info.short)

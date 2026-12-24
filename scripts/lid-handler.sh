@@ -46,10 +46,14 @@ close)
 	fi
 	;;
 open)
-	if [[ -n "$internal" ]] && { [[ -f "$flag_file" ]] || ((total_enabled == 0)); }; then
-		rm -f -- "$flag_file"
-		wlr-randr --output "$internal" --on || true
-		umbriel msg dpms-on "$internal" || true
+	if [[ -n "$internal" ]]; then
+		if [[ -f "$flag_file" ]] || ((total_enabled == 0)); then
+			rm -f -- "$flag_file"
+			wlr-randr --output "$internal" --on || true
+			umbriel msg dpms-on "$internal" || true
+		elif ((internal_enabled == 1)); then
+			umbriel msg dpms-on "$internal" || true
+		fi
 	fi
 	;;
 esac

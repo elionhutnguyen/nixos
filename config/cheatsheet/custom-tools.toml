@@ -52,10 +52,10 @@ tip = "Mod+P. Auto-probes cold-plugged HDMI/DP via nvidia-drm-probe, applies Sig
 
 [[entry]]
 cat = "Custom"
-cmd = "display-wake"
-desc = "Probe cold-plugged HDMI/DP and recover stuck Enabled+Power:off outputs"
-example = "display-wake"
-tip = "Mod+Alt+P and Noctalia screen-off resume_command. Exits 0 without flicker when healthy."
+cmd = "display-wake [--probe]"
+desc = "Recover stuck Enabled+Power:off outputs (zero dGPU wake unless external stuck or --probe)"
+example = "display-wake --probe"
+tip = "Zero dGPU wake by default (Noctalia resume_command); --probe forces nvidia-drm-probe (used by Mod+Alt+P)."
 
 [[entry]]
 cat = "Custom"
@@ -139,7 +139,7 @@ cat = "Custom"
 cmd = "local_worker (MCP)"
 desc = "AC-only local Ollama worker on RTX 5060 for >10 KB logs or >=4 file extractions (local_status, local_run)"
 example = "local_status"
-tip = "On-demand ollama serve (idle-kills after 120s for RTD3). Auto-skips on battery for silent cloud fallback (allow_battery overrides); enforces sensitive-path deny list, secret scan, and 64k-char cap; default qwen3:8b."
+tip = "On-demand ollama serve (idle-kills after 120s for RTD3). Auto-skips on battery for silent cloud fallback (allow_battery overrides); enforces sensitive-path deny list, secret scan, and 48k-char cap; default qwen3:8b."
 
 [[entry]]
 cat = "Custom"
@@ -182,3 +182,17 @@ cmd = "y"
 desc = "Open Yazi and drop shell into last visited folder"
 example = "y ~/workspace"
 tip = "Quit with 'q' to cd; 'Q' keeps original cwd."
+
+[[entry]]
+cat = "Custom"
+cmd = "screen-ocr"
+desc = "Capture a screen region and copy OCR text (EN/ZH-TW/VI) to clipboard"
+example = "screen-ocr"
+tip = "Mod+Shift+T. Uses slurp + grim + tesseract (eng+chi_tra+vie) -> wl-copy."
+
+[[entry]]
+cat = "Custom"
+cmd = "waydroid-toggle"
+desc = "Stop running Waydroid session or launch Android UI on demand"
+example = "waydroid-toggle"
+tip = "Mod+Alt+W. Container D-Bus-activates only when needed; launcher also has 'Waydroid Stop'."

@@ -418,6 +418,13 @@ _: {
           repomix
           xh
           tokei
+          age
+          ripgrep-all
+          scrcpy
+          lan-mouse
+          systemctl-tui
+          posting
+          gallery-dl
 
           # Deterministic Nix, Lua & Shell formatters & linters
           nixfmt

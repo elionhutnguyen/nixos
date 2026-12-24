@@ -2,7 +2,7 @@
 # Aspect: Core kernel, bootloader, zram, sysctl, earlyoom, journald, NetworkManager, Bluetooth, power, Waydroid & Ananicy
 _: {
   den.aspects.system.nixos =
-    { pkgs, ... }:
+    { lib, pkgs, ... }:
     {
       boot = {
         kernelPackages = pkgs.linuxPackages;
@@ -35,8 +35,10 @@ _: {
         networkmanager = {
           enable = true;
           wifi.powersave = false;
+          settings.connection."connection.mdns" = 2;
         };
         firewall = {
+          allowedUDPPorts = [ 5353 ];
           extraCommands = ''
             iptables -A nixos-fw -s 10.42.0.0/24 -p udp --dport 53 -j nixos-fw-accept
             iptables -A nixos-fw -s 10.42.0.0/24 -p udp --dport 67 -j nixos-fw-accept
@@ -78,6 +80,7 @@ _: {
       systemd = {
         coredump.enable = false;
         oomd.enable = false;
+        services.waydroid-container.wantedBy = lib.mkForce [ ];
       };
 
       zramSwap = {
@@ -107,25 +110,18 @@ _: {
               "9.9.9.9"
             ];
             DNSOverTLS = "opportunistic";
-            MulticastDNS = "no";
-          };
-        };
-        avahi = {
-          enable = true;
-          nssmdns4 = true;
-          openFirewall = true;
-          settings.publish = {
-            disable-publishing = false;
-            publish-addresses = true;
+            MulticastDNS = "yes";
           };
         };
         openssh = {
           enable = true;
           openFirewall = true;
+          startWhenNeeded = true;
           settings = {
             PasswordAuthentication = false;
             KbdInteractiveAuthentication = false;
             PermitRootLogin = "no";
+            AllowUsers = [ "elio" ];
           };
         };
         journald.settings.Journal = {
@@ -145,13 +141,19 @@ _: {
             "--avoid"
             "(^|/)(umbriel|noctalia|wezterm|foot|nvim)$"
             "--prefer"
-            "(^|/)(brave|firefox|cc1plus|rustc|nix)$"
+            "(^|/)(brave|\\.brave-origin-w|firefox|cc1plus|rustc|nix)$"
           ];
         };
       };
-      virtualisation.waydroid = {
-        enable = true;
-        package = pkgs.waydroid-nftables;
+      virtualisation = {
+        podman = {
+          enable = true;
+          dockerCompat = true;
+        };
+        waydroid = {
+          enable = true;
+          package = pkgs.waydroid-nftables;
+        };
       };
     };
 }

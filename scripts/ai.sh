@@ -333,8 +333,13 @@ EOF
 		local model="$1"
 		local label="$2"
 		local prompt="$3"
-		local reply
-		if reply=$(cd "$WORK_DIR" && agy --sandbox --settings '{"allowNonWorkspaceAccess":false,"permissions":{"deny":["read_file(*)","write_file(*)","command(*)","read_url(*)","execute_url(*)","download_url(*)"]}}' --model "$model" --effort "$AGY_EFFORT" --disable-slash-commands --output-format text --print-timeout 90s -p="$prompt" 2>"$LOG_DIR/last_error.log") && [[ -n "${reply//[[:space:]]/}" ]]; then
+		local prompt_bytes reply
+		prompt_bytes=$(LC_ALL=C printf '%s' "$prompt" | wc -c)
+		if ((prompt_bytes > 100000)); then
+			AGY_FAIL_REASON="draft >100KB (${prompt_bytes}B exceeds CLI arg limit)"
+			return 1
+		fi
+		if reply=$(cd "$WORK_DIR" && agy --sandbox --settings '{"allowNonWorkspaceAccess":false,"permissions":{"allow":[],"deny":["read_file(/)","write_file(/)","command(*)","read_url(*)","execute_url(*)","download_url(*)"]}}' --model "$model" --effort "$AGY_EFFORT" --disable-slash-commands --output-format text --print-timeout 90s -p="$prompt" 2>"$LOG_DIR/last_error.log") && [[ -n "${reply//[[:space:]]/}" ]]; then
 			handle_result "$label" "$reply"
 			return 0
 		fi
@@ -359,13 +364,13 @@ EOF
 		fi
 		printf '%s\n' "$draft" >"$LOG_DIR/01_draft.md"
 
-		local prompt url
+		local prompt url AGY_FAIL_REASON=""
 		prompt=$(build_audit_prompt "$draft")
 		case "$mode" in
 		deep)
 			notify "Auditing via agy ($AGY_OPUS_MODEL, $AGY_EFFORT)..."
 			if ! run_agy "$AGY_OPUS_MODEL" "agy $AGY_OPUS_MODEL ($AGY_EFFORT)" "$prompt"; then
-				fallback_claude_web "$prompt" "agy ($AGY_OPUS_MODEL, $AGY_EFFORT) failed"
+				fallback_claude_web "$prompt" "${AGY_FAIL_REASON:-agy ($AGY_OPUS_MODEL, $AGY_EFFORT) failed}"
 			fi
 			;;
 		send)

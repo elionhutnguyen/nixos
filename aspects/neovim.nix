@@ -17,6 +17,7 @@ _: {
           lua-language-server
           bash-language-server
           marksman
+          harper
           taplo
           yaml-language-server
           vscode-langservers-extracted
