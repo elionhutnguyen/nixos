@@ -4,7 +4,7 @@ usage() {
 	cat <<'EOF'
 Usage: ollama-warm <ensure|touch|stop|status|-h|--help>
 
-Shared RTD3-safe warm-window Ollama launcher used by ai local, gcm, and local_worker MCP.
+Shared RTD3-safe warm-window Ollama launcher used by gcm and local_worker MCP.
 
 Env overrides:
   OLLAMA_WARM_IDLE_AC   Idle timeout in seconds on AC power (default: 180)
@@ -195,6 +195,7 @@ cmd_ensure() {
 	done
 
 	if ((! ready)); then
+		stop_pid_graceful "$managed_pid"
 		rm -f -- "$SERVER_PID_FILE"
 		exec 8>&-
 		printf 'ollama-warm: failed to start ollama serve on 127.0.0.1:11434\n' >&2
@@ -272,24 +273,36 @@ cmd_watchdog() {
 			limit="$OLLAMA_WARM_IDLE_AC"
 		fi
 		if ((idle >= limit)); then
-			exec 9>"$INFLIGHT_LOCK"
-			if flock -n -x 9; then
-				now=$(date +%s)
-				last_used=$(read_last_used)
-				idle=$((now - last_used))
-				if is_on_battery; then
-					limit="$OLLAMA_WARM_IDLE_BAT"
-				else
-					limit="$OLLAMA_WARM_IDLE_AC"
+			exec 8>"$START_LOCK"
+			if flock -n 8; then
+				exec 9>"$INFLIGHT_LOCK"
+				if flock -n -x 9; then
+					srv_pid=$(read_pid_file "$SERVER_PID_FILE")
+					if [[ -z "$srv_pid" ]] || ! is_ollama_pid "$srv_pid"; then
+						rm -f -- "$SERVER_PID_FILE" "$WATCHDOG_PID_FILE"
+						exec 9>&-
+						exec 8>&-
+						exit 0
+					fi
+					now=$(date +%s)
+					last_used=$(read_last_used)
+					idle=$((now - last_used))
+					if is_on_battery; then
+						limit="$OLLAMA_WARM_IDLE_BAT"
+					else
+						limit="$OLLAMA_WARM_IDLE_AC"
+					fi
+					if ((idle >= limit)); then
+						stop_pid_graceful "$srv_pid"
+						rm -f -- "$SERVER_PID_FILE" "$WATCHDOG_PID_FILE"
+						exec 9>&-
+						exec 8>&-
+						exit 0
+					fi
 				fi
-				if ((idle >= limit)); then
-					stop_pid_graceful "$srv_pid"
-					rm -f -- "$SERVER_PID_FILE" "$WATCHDOG_PID_FILE"
-					exec 9>&-
-					exit 0
-				fi
+				exec 9>&-
 			fi
-			exec 9>&-
+			exec 8>&-
 		fi
 	done
 }

@@ -3,7 +3,6 @@
 _: {
   den.aspects.cli-tools.homeManager =
     {
-      config,
       lib,
       pkgs,
       ...
@@ -14,20 +13,6 @@ _: {
         ${lib.getExe pkgs.python3} -c 'import pathlib, sys; sys.stdout.write("\r\n".join(pathlib.Path(p).absolute().as_uri() for p in sys.argv[1:]) + "\r\n")' "$@" \
           | ${lib.getExe' pkgs.wl-clipboard "wl-copy"} -t text/uri-list
       '';
-
-      keys = pkgs.writeShellApplication {
-        name = "keys";
-        runtimeInputs = [
-          pkgs.python3
-          pkgs.fzf
-          pkgs.wl-clipboard
-          pkgs.coreutils
-        ];
-        runtimeEnv = {
-          KEYS_PY_SCRIPT = "${../scripts/keys.py}";
-        };
-        text = builtins.readFile ../scripts/keys.sh;
-      };
 
       repoCheck = pkgs.writeShellApplication {
         name = "repo-check";
@@ -51,8 +36,6 @@ _: {
     in
     {
       xdg.configFile = {
-        "cheatsheet".source =
-          config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/cheatsheet";
         "repomix/repomix.config.json".text = builtins.toJSON {
           output = {
             style = "markdown";
@@ -320,22 +303,6 @@ _: {
             }
             {
               on = [
-                "c"
-                "c"
-              ];
-              run = "shell -- ai check add %s";
-              desc = "Stage selected file(s)/folder for ai check";
-            }
-            {
-              on = [
-                "c"
-                "l"
-              ];
-              run = "shell --block -- ai local --pick -i %s";
-              desc = "Run local AI on selected file(s)/folder";
-            }
-            {
-              on = [
                 "g"
                 "w"
               ];
@@ -458,7 +425,6 @@ _: {
           exiftool
         ]
         ++ [
-          keys
           repoCheck
         ];
     };

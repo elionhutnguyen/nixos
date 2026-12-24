@@ -135,7 +135,7 @@ dnd = true
 grace_period_seconds = 5
 
 [plugins]
-enabled = ["elio/laptop", "dotnetrob/cat"]
+enabled = ["elio/laptop"]
 
 [[plugins.source]]
 name = "elio"
@@ -177,7 +177,7 @@ end = ["privacy", "tray", "group:hw", "group:quick", "group:system"]
 [[bar.default.capsule_group]]
 id = "hw"
 members = [
-  "running_cat",
+  "cpu_usage",
   "cpu_temp",
   "ram",
   "elio/laptop:igpu",
@@ -205,16 +205,13 @@ members = ["notifications", "battery", "control-center"]
 padding = 6
 widget_spacing = 8
 
-[widget.running_cat]
-type = "dotnetrob/cat:cat"
-cat_size = 38
-show_cpu_percent = true
-walk_threshold = 5
-run_threshold = 25
-poll_interval = 1
-bounce = true
-cat_color_mode = "custom"
-cat_color = "#E8A24C"
+[widget.cpu_usage]
+type = "sysmon"
+stat = "cpu_usage"
+visualization = "none"
+
+[widget.cpu_usage.actions]
+left = "exec footclient --app-id=dev.elio.sysmon -- btop"
 
 [widget.cpu_temp]
 type = "sysmon"

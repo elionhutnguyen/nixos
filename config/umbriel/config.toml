@@ -210,7 +210,7 @@ match.title = '^Red Dead Redemption 2$'
 default_fullscreen = true
 
 [[window_rule]]
-match.app_id = '^dev\.elio\.(cheatsheet|display-mode|ai-check|scrollback)$'
+match.app_id = '^dev\.elio\.(display-mode|scrollback)$'
 blur = false
 dim_behind = 0.35
 
@@ -220,19 +220,9 @@ default_floating = true
 default_floating_size = { width = 0.82, height = 0.78 }
 
 [[window_rule]]
-match.app_id = '^dev\.elio\.cheatsheet$'
-default_floating = true
-default_floating_size_px = { width = 1400, height = 860 }
-
-[[window_rule]]
 match.app_id = '^dev\.elio\.display-mode$'
 default_floating = true
 default_floating_size_px = { width = 860, height = 380 }
-
-[[window_rule]]
-match.app_id = '^dev\.elio\.ai-check$'
-default_floating = true
-default_floating_size_px = { width = 1100, height = 760 }
 
 [[window_rule]]
 match.app_id = '^dev\.elio\.scrollback$'
@@ -305,25 +295,22 @@ default_position = { anchor = "bottom_right", x = 16, y = 16 }
 match.app_id = '^(Waydroid|waydroid\..*)$'
 default_floating = true
 default_floating_size_px = { width = 540, height = 1080 }
-default_position = { anchor = "top_right", x = 24, y = 24 }
+default_position = { anchor = "top_left", x = 12, y = 12 }
 border_width = 0
 shadow = false
 # Keybindings
 # Note: Mod+Left-drag (move) and Mod+Right-drag (resize) are built-in.
 [keybinds]
 # Core Apps & Custom Tools
-"Mod+Slash" = { action = "spawn footclient --app-id=dev.elio.cheatsheet -- keys", repeat = false }       # Keybindings CheatSheet
 "Mod+Return" = { action = "spawn wezterm start --always-new-process", repeat = false }                   # Open a Terminal
 "Mod+W" = { action = "spawn brave-origin", repeat = false }                                              # Open Browser (Brave Origin)
 "Mod+E" = { action = "spawn wezterm start --always-new-process -- yazi", repeat = false }                # File Manager (Yazi)
 "Mod+P" = { action = "spawn footclient --app-id=dev.elio.display-mode -- display-mode", repeat = false } # Display Mode (Extend/Mirror/Only)
 "Mod+Alt+P" = { action = "spawn display-wake --probe", repeat = false }                                  # Emergency wake stuck external display
 
-# AI Check (Stage -> Edit & Pick -> Reconcile)
-"Mod+Alt+A" = { action = "spawn ai check add", repeat = false }                                           # Stage clipboard for ai check
-"Mod+Alt+E" = { action = "spawn footclient --app-id=dev.elio.ai-check -- ai check edit", repeat = false } # Edit ai check staging buffer & pick target
-"Mod+Alt+R" = { action = "spawn ai check back", repeat = false }                                          # AI Check Reconcile (Back)
-"Mod+Alt+L" = { action = "spawn footclient --app-id=dev.elio.ai-check -- ai local --pick", repeat = false } # Local AI Picker (Translate/Summarize/Polish/Explain)
+# AI Check (Deep Audit / Reconcile)
+"Mod+Alt+C" = { action = "spawn ai check deep", repeat = false } # Audit clipboard via agy (fallback: Claude Web)
+"Mod+Alt+R" = { action = "spawn ai check back", repeat = false } # AI Check Reconcile (Back)
 
 # Noctalia Native Screenshots
 "Mod+Shift+S" = { action = "spawn noctalia msg screenshot-region --annotate", repeat = false }                                    # Screenshot & Annotate (Noctalia)

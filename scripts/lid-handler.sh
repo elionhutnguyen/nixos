@@ -51,8 +51,10 @@ open)
 			rm -f -- "$flag_file"
 			wlr-randr --output "$internal" --on || true
 			umbriel msg dpms-on "$internal" || true
+			display-wake || true
 		elif ((internal_enabled == 1)); then
 			umbriel msg dpms-on "$internal" || true
+			display-wake || true
 		fi
 	fi
 	;;

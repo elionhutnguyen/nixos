@@ -144,7 +144,15 @@ if ((! apply_only)); then
 		printf '%s\n' "gcm: possible secret/API key/private key detected in staged changes; aborting" >&2
 		exit 1
 	fi
-	diff="${full_diff:0:16000}"
+	gcm_num_ctx="${GCM_NUM_CTX:-${LOCAL_WORKER_NUM_CTX:-8192}}"
+	if [[ ! "$gcm_num_ctx" =~ ^[0-9]+$ ]] || ((gcm_num_ctx < 2048)); then
+		gcm_num_ctx=8192
+	fi
+	max_diff_chars=$((gcm_num_ctx * 2))
+	if ((max_diff_chars > 16000)); then
+		max_diff_chars=16000
+	fi
+	diff="${full_diff:0:$max_diff_chars}"
 	prompt="Output ONLY a raw Conventional Commit message for the staged Git diff below (no markdown code fences, no preamble or explanation).
 
 Rules:
@@ -156,7 +164,7 @@ Rules:
 Staged files:
 $stat
 
-Staged diff (lockfiles excluded, truncated to 16KB):
+Staged diff (lockfiles excluded, truncated to ${max_diff_chars} chars):
 $diff"
 
 	prompt_trimmed=$(strip_outer_and_fences "$prompt")
@@ -203,7 +211,8 @@ $diff"
 					payload=$(jq -n \
 						--arg model "$local_model" \
 						--arg content "$prompt" \
-						'{model: $model, messages: [{role: "user", content: $content}], stream: false, think: false, options: {num_ctx: 8192, temperature: 0.1}}') || return 1
+						--argjson num_ctx "$gcm_num_ctx" \
+						'{model: $model, messages: [{role: "user", content: $content}], stream: false, think: false, options: {num_ctx: $num_ctx, temperature: 0.1}}') || return 1
 					body=$(curl -sS --max-time 180 -w '\n%{http_code}' \
 						-H 'Content-Type: application/json' \
 						-d "$payload" \

@@ -108,9 +108,14 @@ local function refresh()
 	end)
 end
 
+local initialized = false
+
 function update()
 	noctalia.setUpdateInterval(5000)
-	barWidget.setGlyph("device-laptop")
+	if not initialized then
+		initialized = true
+		barWidget.setGlyph("device-laptop")
+	end
 	refresh()
 end
 

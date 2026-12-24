@@ -33,6 +33,37 @@
 
     homeManager =
       { pkgs, ... }:
+      let
+        pname = "leshade";
+        version = "2.5.0";
+        src = pkgs.fetchurl {
+          url = "https://github.com/Ishidawg/LeShade/releases/download/${version}/LeShade-x86_64.AppImage";
+          hash = "sha256-TwZAmBO/rgOkXD52Em3qwvt/mrgKleja3NlsW+QJFdk=";
+        };
+        appimageContents = pkgs.appimageTools.extract {
+          inherit pname version src;
+        };
+        leshade = pkgs.appimageTools.wrapType2 {
+          inherit pname version src;
+          extraPkgs = p: [ p.wineWow64Packages.minimal ];
+          extraInstallCommands = ''
+            install -dm755 "$out/share/applications" "$out/share/icons"
+            desktop_file=$(find "${appimageContents}" -maxdepth 1 -name '*.desktop' | head -n 1)
+            if [ -n "$desktop_file" ]; then
+              install -m644 "$desktop_file" "$out/share/applications/leshade.desktop"
+              sed -i 's|^Exec=.*|Exec=leshade %U|' "$out/share/applications/leshade.desktop"
+            fi
+            if [ -d "${appimageContents}/usr/share/icons" ]; then
+              cp -r "${appimageContents}/usr/share/icons/." "$out/share/icons/"
+            else
+              icon_file=$(find "${appimageContents}" -maxdepth 1 \( -name '*.png' -o -name '*.svg' \) | head -n 1)
+              if [ -n "$icon_file" ]; then
+                install -Dm644 "$icon_file" "$out/share/icons/hicolor/512x512/apps/leshade.''${icon_file##*.}"
+              fi
+            fi
+          '';
+        };
+      in
       {
         home.packages =
           with pkgs;
@@ -41,8 +72,10 @@
             gamescope
             ludusavi
             steam-run
+            winetricks
           ]
           ++ [
+            leshade
             inputs.amethyst-mod-manager.packages.${pkgs.stdenv.hostPlatform.system}.default
           ];
 

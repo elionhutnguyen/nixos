@@ -47,7 +47,7 @@ _: {
       ];
 
       services.udev.extraRules = ''
-        ACTION=="change", SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_TYPE}!="Battery", TAG+="systemd", ENV{SYSTEMD_WANTS}="nvidia-drm-probe.service"
+        ACTION=="change", SUBSYSTEM=="power_supply", ENV{POWER_SUPPLY_TYPE}!="Battery", ENV{POWER_SUPPLY_ONLINE}=="1", TAG+="systemd", ENV{SYSTEMD_WANTS}="nvidia-drm-probe.service"
         ACTION=="change", SUBSYSTEM=="drm", ENV{HOTPLUG}=="1", TAG+="systemd", ENV{SYSTEMD_WANTS}="nvidia-drm-probe.service"
       '';
 

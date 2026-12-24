@@ -86,7 +86,6 @@ run_step "shellcheck" shellcheck scripts/*.sh
 run_step "shfmt -d" shfmt -d scripts/*.sh
 run_step "stylua --check" fd -e lua -e luau config -X stylua --check
 run_step "toml validate" fd -e toml config -X python3 -B -c 'import pathlib, sys, tomllib; [tomllib.loads(pathlib.Path(p).read_text(encoding="utf-8")) for p in sys.argv[1:]]'
-run_step "keys.py parse" python3 -B -c 'import sys; sys.path.insert(0, "scripts"); import keys; rows = keys.collect_rows(); assert len(rows) > 0, "no rows collected"'
 if command -v umbriel >/dev/null 2>&1; then
 	run_step "umbriel config validate" umbriel config validate
 fi

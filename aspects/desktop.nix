@@ -161,6 +161,7 @@ _: {
             pkgs.jq
             pkgs.wlr-randr
             pkgs.coreutils
+            displayWake
           ];
           text = builtins.readFile ../scripts/lid-handler.sh;
         };
@@ -216,6 +217,14 @@ _: {
           };
 
           sessionVariables.TERMINAL = "wezterm";
+        };
+
+        services.swayidle = {
+          enable = true;
+          events = {
+            before-sleep = "noctalia msg session lock";
+            after-resume = "${lib.getExe displayWake}";
+          };
         };
 
         programs.wezterm = {

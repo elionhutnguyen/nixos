@@ -16,7 +16,6 @@ import urllib.request
 OLLAMA_HOST = "127.0.0.1"
 OLLAMA_PORT = 11434
 OLLAMA_BASE_URL = f"http://{OLLAMA_HOST}:{OLLAMA_PORT}"
-IDLE_TIMEOUT_SECONDS = 120.0
 try:
     DEFAULT_NUM_CTX = max(2048, int(os.environ.get("LOCAL_WORKER_NUM_CTX", "16384")))
 except ValueError:

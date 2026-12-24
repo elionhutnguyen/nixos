@@ -84,7 +84,6 @@
               ns = "nix-search-tv print | fzf --preview 'nix-search-tv preview {}' --scheme history";
               tm = "tmux new-session -A -s main";
               lg = "lazygit";
-              cs = "keys";
             };
 
             autosuggestion = {

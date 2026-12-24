@@ -61,29 +61,21 @@ _: {
 
       ai = pkgs.writeShellApplication {
         name = "ai";
-        runtimeInputs =
-          (with pkgs; [
-            bash
-            repomix
-            fd
-            fzf
-            python3
-            wl-clipboard
-            util-linux
-            xdg-utils
-            libnotify
-            coreutils
-            gnugrep
-            gnused
-            gawk
-            curl
-            jq
-            less
-            bat
-          ])
-          ++ [ ollamaWarm ];
+        runtimeInputs = with pkgs; [
+          bash
+          repomix
+          fd
+          python3
+          wl-clipboard
+          util-linux
+          xdg-utils
+          libnotify
+          coreutils
+          gnugrep
+          gnused
+          gawk
+        ];
         runtimeEnv = {
-          AISYS_SCRIPT = "${../scripts/aisys.py}";
           SECRET_SCAN_SCRIPT = "${../scripts/secret-scan.sh}";
         };
         text = builtins.readFile ../scripts/ai.sh;
