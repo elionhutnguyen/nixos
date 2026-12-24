@@ -113,22 +113,17 @@ strip_outer_and_fences() {
 			start = 1
 			end = NR
 			while (start <= end && lines[start] ~ /^[[:space:]]*$/) start++
-			if (start <= end && lines[start] ~ /^[[:space:]]*<think>/) {
-				if (lines[start] ~ /<\/think>/) {
-					sub(/^[[:space:]]*<think>.*<\/think>[[:space:]]*/, "", lines[start])
-					if (lines[start] ~ /^[[:space:]]*$/) start++
-				} else {
-					found_end = 0
-					for (j = start + 1; j <= end; j++) {
-						if (lines[j] ~ /<\/think>/) {
-							sub(/^.*<\/think>[[:space:]]*/, "", lines[j])
-							start = (lines[j] ~ /^[[:space:]]*$/) ? j + 1 : j
-							found_end = 1
-							break
-						}
-					}
-					if (!found_end) start = end + 1
+			found_end = 0
+			for (j = start; j <= end; j++) {
+				if (lines[j] ~ /<\/think>/) {
+					sub(/^.*<\/think>[[:space:]]*/, "", lines[j])
+					start = (lines[j] ~ /^[[:space:]]*$/) ? j + 1 : j
+					found_end = 1
+					break
 				}
+			}
+			if (!found_end && start <= end && lines[start] ~ /^[[:space:]]*<think>/) {
+				start = end + 1
 			}
 			while (start <= end && lines[start] ~ /^[[:space:]]*$/) start++
 			while (end >= start && lines[end] ~ /^[[:space:]]*$/) end--

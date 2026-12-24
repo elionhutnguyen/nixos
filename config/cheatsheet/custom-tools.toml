@@ -139,7 +139,7 @@ cat = "Custom"
 cmd = "local_worker (MCP)"
 desc = "AC-only local Ollama worker on NVIDIA dGPU for >4 KB / >=3 file extractions (local_status, local_run)"
 example = "local_status"
-tip = "Uses shared ollama-warm (180s AC / 30s battery idle window for RTD3). Auto-skips on battery for silent cloud fallback (allow_battery overrides); enforces sensitive-path deny list, secret scan, and host-scaled caps (loq: qwen3:8b, 16384 ctx / 32768-char cap; tuf: qwen3:4b, 8192 ctx / 16384-char cap)."
+tip = "Uses shared ollama-warm (180s AC / 30s battery idle window for RTD3). Auto-skips on battery for silent cloud fallback (allow_battery overrides); enforces sensitive-path deny list, secret scan, and host-scaled caps (loq: qwen3:8b, 16384 ctx / 32768-char cap; tuf: qwen3:4b-instruct-2507-q4_K_M @ 4k ctx / 8192-char cap)."
 
 [[entry]]
 cat = "Custom"

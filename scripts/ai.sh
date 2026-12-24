@@ -1202,7 +1202,7 @@ cmd_local() {
 	local reply stats
 	reply=$(printf '%s' "$body" | jq -r '.message.content // empty')
 	if ((! think)); then
-		reply=$(printf '%s' "$reply" | python3 -c 'import re, sys; t = sys.stdin.read(); sys.stdout.write(re.sub(r"^\s*<think>.*?</think>\s*", "", t, flags=re.DOTALL).strip())')
+		reply=$(printf '%s' "$reply" | python3 -c 'import re, sys; t = sys.stdin.read(); sys.stdout.write(re.sub(r"^\s*(?:<think>)?.*?</think>\s*", "", t, count=1, flags=re.DOTALL).strip())')
 	fi
 	stats=$(printf '%s' "$body" | jq -r --arg fallback "$model" '
 		"[ai local: model=\(.model // $fallback), prompt_tok=\(.prompt_eval_count // 0), eval_tok=\(.eval_count // 0), tok/s=\(if (.eval_duration // 0) > 0 then (((.eval_count // 0) / (.eval_duration / 1e9)) * 10 | round / 10) else 0 end)]"

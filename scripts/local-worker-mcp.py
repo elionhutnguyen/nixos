@@ -474,7 +474,11 @@ def _handle_local_run(args: dict) -> dict:
                 reply = str(msg.get("content") or "").strip()
                 if not think:
                     reply = re.sub(
-                        r"^\s*<think>.*?</think>\s*", "", reply, flags=re.DOTALL
+                        r"^\s*(?:<think>)?.*?</think>\s*",
+                        "",
+                        reply,
+                        count=1,
+                        flags=re.DOTALL,
                     ).strip()
                 used_model = str(resp.get("model") or model)
                 prompt_tok = int(resp.get("prompt_eval_count") or 0)

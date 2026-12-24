@@ -41,9 +41,9 @@
         };
 
         environment.sessionVariables = {
-          LOCAL_WORKER_MODEL = "qwen3:4b";
-          LOCAL_WORKER_NUM_CTX = "8192";
-          GCM_LOCAL_MODEL = "qwen3:4b";
+          LOCAL_WORKER_MODEL = "qwen3:4b-instruct-2507-q4_K_M";
+          LOCAL_WORKER_NUM_CTX = "4096";
+          GCM_LOCAL_MODEL = "qwen3:4b-instruct-2507-q4_K_M";
         };
       };
 
