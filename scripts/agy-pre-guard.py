@@ -10,7 +10,9 @@ SENSITIVE_DIRS = (
     "/home/data",
     os.path.join(HOME_DIR, ".ssh"),
     os.path.join(HOME_DIR, ".config", "ai"),
+    os.path.join(HOME_DIR, ".config", "docker"),
     os.path.join(HOME_DIR, ".config", "gh"),
+    os.path.join(HOME_DIR, ".config", "npm"),
     os.path.join(HOME_DIR, ".config", "rclone"),
     os.path.join(HOME_DIR, ".config", "syncthing"),
     os.path.join(HOME_DIR, ".local", "share", "gnupg"),
@@ -25,6 +27,7 @@ SENSITIVE_PATTERNS = (
     "id_rsa*",
     "rclone.conf",
     ".netrc",
+    "npmrc",
     ".npmrc",
     ".git-credentials",
     "*.kdbx",
@@ -68,6 +71,58 @@ REQUIRED_NIX_FLAGS = {
     "--no-write-lock-file",
     "--no-update-lock-file",
     "--no-allow-import-from-derivation",
+}
+GIT_WRITE_SUBCMDS = {
+    "add",
+    "am",
+    "apply",
+    "bisect",
+    "checkout",
+    "cherry-pick",
+    "clean",
+    "commit",
+    "config",
+    "fetch",
+    "merge",
+    "mv",
+    "notes",
+    "pull",
+    "push",
+    "rebase",
+    "remote",
+    "reset",
+    "restore",
+    "revert",
+    "rm",
+    "stash",
+    "submodule",
+    "switch",
+    "tag",
+    "worktree",
+}
+GIT_BRANCH_RO_FLAGS = {
+    "-a",
+    "--all",
+    "-r",
+    "--remotes",
+    "-v",
+    "-vv",
+    "--verbose",
+    "-l",
+    "--list",
+    "--show-current",
+    "--color",
+    "--no-color",
+    "--column",
+    "--no-column",
+    "--abbrev",
+    "--no-abbrev",
+    "--merged",
+    "--no-merged",
+    "--contains",
+    "--no-contains",
+    "--sort",
+    "--format",
 }
 
 
@@ -355,8 +410,11 @@ def check_command(cmdline):
         rest = seg[idx + 1 :]
         pos = positional_args(prog, rest)
 
-        if prog in {"rm", "sudo", "nix-env", "nix-collect-garbage"}:
+        if prog in {"rm", "unlink", "shred", "sudo", "nix-env", "nix-collect-garbage"}:
             return "deny", f"Blocked dangerous/imperative command: {prog}"
+        if prog in {"ionice", "chrt", "strace", "ltrace"}:
+            ask_reason = ask_reason or f"Confirm wrapper execution: {prog}"
+            continue
         if prog == "nix" and "--impure" in rest:
             return "deny", "Blocked --impure flag in nix command"
         if prog == "nix" and pos[:1] == ["profile"]:
@@ -386,12 +444,55 @@ def check_command(cmdline):
         elif prog in {"nh", "nixos-rebuild", "rclone"}:
             ask_reason = ask_reason or f"Confirm system/sync command: {prog}"
         elif prog == "git":
-            if pos[:1] == ["push"]:
-                ask_reason = ask_reason or "Confirm git push"
-            elif pos[:1] == ["clean"]:
-                ask_reason = ask_reason or "Confirm git clean"
-            elif pos[:1] == ["reset"] and "--hard" in rest:
-                ask_reason = ask_reason or "Confirm destructive git reset --hard"
+            git_vflags = VALUE_FLAGS["git"]
+            sub_idx = None
+            has_config_override = False
+            gi = 0
+            after_dd = False
+            while gi < len(rest):
+                gtok = rest[gi]
+                if not after_dd:
+                    if gtok == "--":
+                        after_dd = True
+                        gi += 1
+                        continue
+                    if (
+                        gtok in {"-c", "--config-env"}
+                        or gtok.startswith("--config-env=")
+                        or (gtok.startswith("-c") and len(gtok) > 2)
+                    ):
+                        has_config_override = True
+                        gi += 2 if gtok in {"-c", "--config-env"} else 1
+                        continue
+                    if gtok in git_vflags:
+                        gi += 2
+                        continue
+                    if gtok.startswith("-") and gtok != "-":
+                        gi += 1
+                        continue
+                sub_idx = gi
+                break
+            if has_config_override:
+                ask_reason = (
+                    ask_reason or "Confirm git config override (-c/--config-env)"
+                )
+            if pos[:1] and pos[0] in GIT_WRITE_SUBCMDS:
+                ask_reason = ask_reason or f"Confirm git {pos[0]}"
+            elif pos[:1] == ["branch"]:
+                if len(pos) != 1:
+                    ask_reason = ask_reason or "Confirm mutating git branch"
+                elif sub_idx is not None:
+                    for btok in rest[sub_idx + 1 :]:
+                        if btok == "--":
+                            break
+                        if btok.startswith("-") and btok != "-":
+                            flag_name = btok.split("=", 1)[0]
+                            if flag_name not in GIT_BRANCH_RO_FLAGS:
+                                ask_reason = (
+                                    ask_reason
+                                    or f"Confirm mutating git branch flag: {btok}"
+                                )
+                                break
         elif prog == "gh":
             if pos[:2] == ["repo", "delete"]:
                 ask_reason = ask_reason or "Confirm gh repo delete"
@@ -418,8 +519,16 @@ def check_command(cmdline):
                         ask_reason = (
                             ask_reason or f"Confirm sensitive nix --option: {opt_key}"
                         )
-            if pos[:1] in (["build"], ["run"], ["develop"], ["shell"]) or pos[:2] in (
-                ["flake", "check"],
+            if pos[:2] == ["flake", "check"]:
+                if "--no-build" in rest and REQUIRED_NIX_FLAGS <= set(rest):
+                    pass
+                else:
+                    missing = sorted((REQUIRED_NIX_FLAGS | {"--no-build"}) - set(rest))
+                    ask_reason = (
+                        ask_reason
+                        or f"Confirm nix flake check missing required flags: {' '.join(missing)}"
+                    )
+            elif pos[:1] in (["build"], ["run"], ["develop"], ["shell"]) or pos[:2] in (
                 ["flake", "update"],
                 ["flake", "lock"],
             ):
@@ -456,6 +565,13 @@ def main():
 
     if name in {"read_file", "write_file", "edit_file"}:
         path = str(args.get("Path") or args.get("path") or "")
+        expanded = os.path.expanduser(
+            path.replace("${HOME}", HOME_DIR).replace("$HOME", HOME_DIR)
+        )
+        if path and not os.path.isabs(expanded):
+            cwd = str(data.get("cwd") or (data.get("workspacePaths") or [""])[0] or "")
+            if cwd:
+                path = os.path.join(cwd, expanded)
         matched = is_sensitive_path(path)
         if matched:
             emit("deny", f"Blocked {name} on sensitive file: {matched}")

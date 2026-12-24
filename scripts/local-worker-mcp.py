@@ -20,7 +20,8 @@ OLLAMA_HOST = "127.0.0.1"
 OLLAMA_PORT = 11434
 OLLAMA_BASE_URL = f"http://{OLLAMA_HOST}:{OLLAMA_PORT}"
 IDLE_TIMEOUT_SECONDS = 120.0
-MAX_INPUT_CHARS = 48000
+MAX_INPUT_CHARS = 36000
+MAX_FILE_BYTES = 200_000
 DEFAULT_MODEL = os.environ.get("LOCAL_WORKER_MODEL", "qwen3:8b")
 
 SENSITIVE_PATTERNS = (
@@ -32,6 +33,7 @@ SENSITIVE_PATTERNS = (
     "id_rsa*",
     "rclone.conf",
     ".netrc",
+    "npmrc",
     ".npmrc",
     ".git-credentials",
     "*.kdbx",
@@ -43,7 +45,9 @@ SENSITIVE_DIRS = (
     "/home/data",
     str(pathlib.Path.home() / ".ssh"),
     str(pathlib.Path.home() / ".config" / "ai"),
+    str(pathlib.Path.home() / ".config" / "docker"),
     str(pathlib.Path.home() / ".config" / "gh"),
+    str(pathlib.Path.home() / ".config" / "npm"),
     str(pathlib.Path.home() / ".config" / "rclone"),
     str(pathlib.Path.home() / ".config" / "syncthing"),
     str(pathlib.Path.home() / ".local" / "share" / "gnupg"),
@@ -82,7 +86,7 @@ TOOLS = [
     {
         "name": "local_run",
         "description": (
-            "Supervisor-order-only local model worker on RTX 5060 (Ollama). "
+            "Supervisor-order-only local model worker on local NVIDIA dGPU (Ollama). "
             "Starts ollama serve on demand and shuts it down after 120s idle."
         ),
         "inputSchema": {
@@ -437,6 +441,28 @@ def _handle_local_run(args: dict) -> dict:
                 "isError": True,
             }
         try:
+            file_size = p.stat().st_size
+        except OSError as exc:
+            return {
+                "content": [
+                    {"type": "text", "text": f"Error stating {path_str}: {exc}"}
+                ],
+                "isError": True,
+            }
+        if file_size > MAX_FILE_BYTES:
+            return {
+                "content": [
+                    {
+                        "type": "text",
+                        "text": (
+                            f"Error: {path_str} is {file_size} bytes, exceeding "
+                            f"the {MAX_FILE_BYTES}-byte per-file limit."
+                        ),
+                    }
+                ],
+                "isError": True,
+            }
+        try:
             content = p.read_text(encoding="utf-8", errors="replace")
         except OSError as exc:
             return {
@@ -506,6 +532,10 @@ def _handle_local_run(args: dict) -> dict:
 
         msg = resp.get("message") or {}
         reply = str(msg.get("content") or "").strip()
+        if not think:
+            reply = re.sub(
+                r"^\s*<think>.*?</think>\s*", "", reply, flags=re.DOTALL
+            ).strip()
         used_model = str(resp.get("model") or model)
         prompt_tok = int(resp.get("prompt_eval_count") or 0)
         eval_tok = int(resp.get("eval_count") or 0)

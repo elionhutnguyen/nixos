@@ -54,7 +54,18 @@ scan_outputs() {
 
 scan_outputs
 
-if ((${#ext_list[@]} == 0)) && [[ -x /run/wrappers/bin/sudo && -x /run/current-system/sw/bin/nvidia-drm-probe ]]; then
+should_probe_nvidia=0
+if (($# == 0)); then
+	should_probe_nvidia=1
+else
+	case "${1:-}" in
+	extend | external | mirror | sdr | hdr | safe-1080p)
+		should_probe_nvidia=1
+		;;
+	esac
+fi
+
+if ((should_probe_nvidia && ${#ext_list[@]} == 0)) && [[ -x /run/wrappers/bin/sudo && -x /run/current-system/sw/bin/nvidia-drm-probe ]]; then
 	/run/wrappers/bin/sudo -n /run/current-system/sw/bin/nvidia-drm-probe >/dev/null 2>&1 || true
 	sleep 0.5
 	scan_outputs
@@ -345,6 +356,7 @@ apply_layout() {
 				enable_output "$ext"
 			fi
 		done
+		display-wake || true
 		setsid -f wl-mirror --fullscreen-output "$ext_primary" "$internal" </dev/null >/dev/null 2>&1
 		layout_label="Mirror"
 		;;
@@ -355,6 +367,7 @@ apply_layout() {
 				enable_output "$ext"
 			fi
 		done
+		display-wake || true
 		if [[ -n "$internal" ]]; then
 			disable_output "$internal"
 		fi

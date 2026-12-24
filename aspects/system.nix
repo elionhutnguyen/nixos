@@ -32,24 +32,19 @@ _: {
       };
 
       networking = {
+        nftables.enable = true;
         networkmanager = {
           enable = true;
           wifi.powersave = false;
           settings.connection."connection.mdns" = 2;
         };
         firewall = {
+          checkReversePath = "loose";
           allowedUDPPorts = [ 5353 ];
-          extraCommands = ''
-            iptables -A nixos-fw -s 10.42.0.0/24 -p udp --dport 53 -j nixos-fw-accept
-            iptables -A nixos-fw -s 10.42.0.0/24 -p udp --dport 67 -j nixos-fw-accept
-            iptables -A nixos-fw -s 10.42.0.0/24 -p tcp --dport 53 -j nixos-fw-accept
-            iptables -A nixos-fw -s 0.0.0.0/32 -d 255.255.255.255/32 -p udp --sport 68 --dport 67 -j nixos-fw-accept
-          '';
-          extraStopCommands = ''
-            iptables -D nixos-fw -s 10.42.0.0/24 -p udp --dport 53 -j nixos-fw-accept 2>/dev/null || true
-            iptables -D nixos-fw -s 10.42.0.0/24 -p udp --dport 67 -j nixos-fw-accept 2>/dev/null || true
-            iptables -D nixos-fw -s 10.42.0.0/24 -p tcp --dport 53 -j nixos-fw-accept 2>/dev/null || true
-            iptables -D nixos-fw -s 0.0.0.0/32 -d 255.255.255.255/32 -p udp --sport 68 --dport 67 -j nixos-fw-accept 2>/dev/null || true
+          extraInputRules = ''
+            ip saddr 10.42.0.0/24 meta l4proto { tcp, udp } th dport 53 accept
+            ip saddr 10.42.0.0/24 udp dport 67 accept
+            ip saddr 0.0.0.0 ip daddr 255.255.255.255 udp sport 68 udp dport 67 accept
           '';
         };
       };

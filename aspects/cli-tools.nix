@@ -34,6 +34,7 @@ _: {
         runtimeInputs = with pkgs; [
           fd
           git
+          gnugrep
           jq
           python3
           nixfmt

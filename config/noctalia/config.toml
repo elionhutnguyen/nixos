@@ -135,7 +135,7 @@ dnd = true
 grace_period_seconds = 5
 
 [plugins]
-enabled = ["elio/laptop", "dotnetrob/cat", "noctalia/bongocat"]
+enabled = ["elio/laptop", "dotnetrob/cat"]
 
 [[plugins.source]]
 name = "elio"
@@ -171,7 +171,7 @@ capsule_border = "outline_variant"
 capsule_border_width = 1.0
 capsule_opacity = 0.95
 start = ["launcher", "elio/laptop:layout", "workspaces", "active_window"]
-center = ["media", "clock", "weather", "bongocat"]
+center = ["media", "clock", "weather"]
 end = ["privacy", "tray", "group:hw", "group:quick", "group:system"]
 
 [[bar.default.capsule_group]]
@@ -204,16 +204,6 @@ id = "system"
 members = ["notifications", "battery", "control-center"]
 padding = 6
 widget_spacing = 8
-
-[widget.bongocat]
-type = "noctalia/bongocat:cat"
-scale = 1.9
-executable_path = "bongocat-watch"
-input_devices = ["/dev/input/event0"]
-audio_spectrum = true
-tappy_mode = false
-rave_mode = true
-use_mpris_filter = false
 
 [widget.running_cat]
 type = "dotnetrob/cat:cat"

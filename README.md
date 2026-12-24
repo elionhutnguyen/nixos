@@ -36,7 +36,6 @@ nixos/
 │   ├── lid-handler.sh          # Clamshell lid handler
 │   ├── screen-ocr.sh           # Mod+Shift+T Wayland region OCR (EN/ZH-TW/VI)
 │   ├── waydroid-toggle.sh      # Mod+Alt+W on-demand Waydroid start/stop toggle
-│   ├── bongocat-watch.sh       # evtest watcher for Bongo Cat
 │   ├── noctalia-file-search.sh, noctalia-launcher-action.sh
 │   ├── keys.py, keys.sh        # Interactive fzf cheatsheet (`Mod+/`)
 │   ├── repo-check.sh           # Linters, formatters & offline flake eval

@@ -74,7 +74,7 @@ if ((fix_mode)); then
 	run_step "nixfmt" fd -e nix -X nixfmt
 	run_step "shfmt -w" shfmt -w scripts/*.sh
 	run_step "ruff format" ruff format --no-cache scripts/
-	run_step "stylua" stylua config/nvim/init.lua config/wezterm/wezterm.lua config/noctalia/plugins/*.luau
+	run_step "stylua" fd -e lua -e luau config -X stylua
 fi
 
 run_step "nixfmt --check" fd -e nix -X nixfmt --check
@@ -84,7 +84,7 @@ run_step "ruff check" ruff check --no-cache scripts/
 run_step "ruff format --check" ruff format --check --no-cache scripts/
 run_step "shellcheck" shellcheck scripts/*.sh
 run_step "shfmt -d" shfmt -d scripts/*.sh
-run_step "stylua --check" stylua --check config/nvim/init.lua config/wezterm/wezterm.lua config/noctalia/plugins/*.luau
+run_step "stylua --check" fd -e lua -e luau config -X stylua --check
 run_step "toml validate" fd -e toml config -X python3 -B -c 'import pathlib, sys, tomllib; [tomllib.loads(pathlib.Path(p).read_text(encoding="utf-8")) for p in sys.argv[1:]]'
 run_step "keys.py parse" python3 -B -c 'import sys; sys.path.insert(0, "scripts"); import keys; rows = keys.collect_rows(); assert len(rows) > 0, "no rows collected"'
 if command -v umbriel >/dev/null 2>&1; then

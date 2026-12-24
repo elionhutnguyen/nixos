@@ -62,6 +62,11 @@ while (($# > 0)); do
 	esac
 done
 
+if ((force_local && (force_web || copy_only))); then
+	printf '%s\n' "gcm: -l/--local cannot be combined with -w/--web or -c/--copy" >&2
+	exit 1
+fi
+
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
 	printf '%s\n' "gcm: not inside a Git repository" >&2
 	exit 1
@@ -108,6 +113,24 @@ strip_outer_and_fences() {
 			start = 1
 			end = NR
 			while (start <= end && lines[start] ~ /^[[:space:]]*$/) start++
+			if (start <= end && lines[start] ~ /^[[:space:]]*<think>/) {
+				if (lines[start] ~ /<\/think>/) {
+					sub(/^[[:space:]]*<think>.*<\/think>[[:space:]]*/, "", lines[start])
+					if (lines[start] ~ /^[[:space:]]*$/) start++
+				} else {
+					found_end = 0
+					for (j = start + 1; j <= end; j++) {
+						if (lines[j] ~ /<\/think>/) {
+							sub(/^.*<\/think>[[:space:]]*/, "", lines[j])
+							start = (lines[j] ~ /^[[:space:]]*$/) ? j + 1 : j
+							found_end = 1
+							break
+						}
+					}
+					if (!found_end) start = end + 1
+				}
+			}
+			while (start <= end && lines[start] ~ /^[[:space:]]*$/) start++
 			while (end >= start && lines[end] ~ /^[[:space:]]*$/) end--
 			if (start <= end && lines[start] ~ /^[[:space:]]*```/) start++
 			if (end >= start && lines[end] ~ /^[[:space:]]*```[[:space:]]*$/) end--
@@ -143,7 +166,7 @@ $diff"
 
 	prompt_trimmed=$(strip_outer_and_fences "$prompt")
 
-	if ((! copy_only && ! no_open && ! force_web)); then
+	if ((force_local || (! copy_only && ! no_open && ! force_web))); then
 		try_local=0
 		if ((force_local)); then
 			try_local=1

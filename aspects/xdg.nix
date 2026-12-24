@@ -15,14 +15,14 @@ _: {
           desktopEntries = {
             yazi-wezterm = {
               name = "Yazi (WezTerm)";
-              exec = "wezterm start -- yazi %f";
+              exec = "wezterm start --always-new-process -- yazi %f";
               terminal = false;
               noDisplay = true;
               mimeType = [ "inode/directory" ];
             };
             nvim-wezterm = {
               name = "Neovim (WezTerm)";
-              exec = "wezterm start -- nvim -- %F";
+              exec = "wezterm start --always-new-process -- nvim -- %F";
               terminal = false;
               noDisplay = true;
               mimeType = [

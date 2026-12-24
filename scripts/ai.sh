@@ -753,6 +753,11 @@ cmd_inst() {
 		exec python3 "$AISYS_SCRIPT" --core "$core_file" -- "${targets[@]}"
 	fi
 
+	if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
+		printf '%s\n' "ai inst: WAYLAND_DISPLAY unset; pass -p/--print to print to stdout" >&2
+		exit 1
+	fi
+
 	local compiled
 	compiled=$(python3 "$AISYS_SCRIPT" --core "$core_file" -- "${targets[@]}")
 	printf '%s\n' "$compiled" | wl-copy >/dev/null 2>&1
@@ -824,6 +829,11 @@ cmd_pack() {
 		pack_paths_to_file "$out" "${paths[@]}" -- "${extra_flags[@]}"
 	else
 		pack_paths_to_file --no-aiignore "$out" "${paths[@]}" -- "${extra_flags[@]}"
+	fi
+
+	if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
+		printf 'Packed -> %s (headless: skipped clipboard)\n' "$out"
+		return 0
 	fi
 
 	if [[ "$file_uri_mode" -eq 1 ]]; then

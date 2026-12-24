@@ -25,6 +25,7 @@
             name = "start-umbriel-nvidia";
             runtimeInputs = [
               pkgs.coreutils
+              pkgs.jq
               pkgs.systemd
               pkgs.wlr-randr
             ];
@@ -85,7 +86,7 @@
                           break
                         fi
                       done < <(systemctl --user show-environment 2>/dev/null || true)
-                      if [[ -n "$wd" ]] && WAYLAND_DISPLAY="$wd" wlr-randr --output eDP-1 --off >/dev/null 2>&1; then
+                      if [[ -n "$wd" ]] && WAYLAND_DISPLAY="$wd" wlr-randr --json 2>/dev/null | jq -e 'any(.[]; (.name | startswith("eDP") | not) and .enabled == true)' >/dev/null 2>&1 && WAYLAND_DISPLAY="$wd" wlr-randr --output eDP-1 --off >/dev/null 2>&1; then
                         break
                       fi
                     fi

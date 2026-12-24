@@ -26,16 +26,20 @@ _: {
       };
     };
 
-    homeManager =
-      { pkgs, ... }:
-      {
-        home.packages = [
-          (pkgs.brave-origin.override {
-            commandLineArgs = "--disable-accelerated-video-encode --disable-features=WebRtcAllowInputVolumeAdjustment --enable-wayland-ime --wayland-text-input-version=3 --enable-features=BlockV8OptimizerOnUnfamiliarSites";
-          })
-        ];
+    homeManager = {
+      programs = {
+        brave-origin = {
+          enable = true;
+          commandLineArgs = [
+            "--disable-accelerated-video-encode"
+            "--disable-features=WebRtcAllowInputVolumeAdjustment"
+            "--enable-wayland-ime"
+            "--wayland-text-input-version=3"
+            "--enable-features=AcceleratedVideoDecodeLinuxGL,BlockV8OptimizerOnUnfamiliarSites"
+          ];
+        };
 
-        programs.firefox = {
+        firefox = {
           enable = true;
           policies = {
             HardwareAcceleration = true;
@@ -175,5 +179,6 @@ _: {
           };
         };
       };
+    };
   };
 }

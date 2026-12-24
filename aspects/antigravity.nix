@@ -39,7 +39,7 @@ _: {
         if [ -n "$path" ] && [ -f "$path" ]; then
           case "$path" in
             *.nix)  ${lib.getExe pkgs.nixfmt} -- "$path" >/dev/null 2>&1 || true ;;
-            *.py)   ${lib.getExe pkgs.ruff} format -- "$path" >/dev/null 2>&1 || true ;;
+            *.py)   ${lib.getExe pkgs.ruff} format --no-cache -- "$path" >/dev/null 2>&1 || true ;;
             *.lua)  ${lib.getExe pkgs.stylua} -- "$path" >/dev/null 2>&1 || true ;;
             *.luau) ${lib.getExe pkgs.stylua} -- "$path" >/dev/null 2>&1 || true ;;
             *.sh)   ${lib.getExe pkgs.shfmt} -w -- "$path" >/dev/null 2>&1 || true ;;
@@ -188,6 +188,10 @@ _: {
             "write_file(${config.home.homeDirectory}/.config/ai)"
             "read_file(${config.home.homeDirectory}/.config/syncthing)"
             "write_file(${config.home.homeDirectory}/.config/syncthing)"
+            "read_file(${config.home.homeDirectory}/.config/npm)"
+            "write_file(${config.home.homeDirectory}/.config/npm)"
+            "read_file(${config.home.homeDirectory}/.config/docker)"
+            "write_file(${config.home.homeDirectory}/.config/docker)"
             "read_file(${config.home.homeDirectory}/.local/share/gnupg)"
             "write_file(${config.home.homeDirectory}/.local/share/gnupg)"
             "read_file(${config.home.homeDirectory}/.local/share/keyrings)"
@@ -205,6 +209,24 @@ _: {
           ];
 
           ask = [
+            "command(git add)"
+            "command(git commit)"
+            "command(git checkout)"
+            "command(git switch)"
+            "command(git restore)"
+            "command(git reset)"
+            "command(git merge)"
+            "command(git rebase)"
+            "command(git cherry-pick)"
+            "command(git revert)"
+            "command(git stash)"
+            "command(git tag)"
+            "command(git pull)"
+            "command(git fetch)"
+            "command(git mv)"
+            "command(git rm)"
+            "command(git config)"
+            "command(git remote)"
             "command(git push)"
             "command(git reset --hard)"
             "command(git clean)"

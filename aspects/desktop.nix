@@ -27,7 +27,6 @@ _: {
             pkgs.wlr-randr
             pkgs.jq
             pkgs.ddcutil
-            pkgs.evtest
             config.services.displayManager.noctalia-greeter.package
           ];
           sessionVariables = {
@@ -73,18 +72,12 @@ _: {
             + "${lib.getExe' config.services.displayManager.noctalia-greeter.package "noctalia-greeter-session"} "
             + "${lib.escapeShellArgs config.services.displayManager.noctalia-greeter.extraArgs}"
           );
-
-          # Give Bluetooth keyboards stable symlinks for BongoCat (60-persistent-input.rules skips BT)
-          udev.extraRules = ''
-            ACTION=="add|change", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_BUS}=="bluetooth", ENV{ID_INPUT_KEYBOARD}=="1", SYMLINK+="input/by-id/bt-%k-event-kbd"
-          '';
         };
       };
 
     user = {
       extraGroups = [
         "i2c"
-        "input"
       ];
     };
 
@@ -135,22 +128,6 @@ _: {
           text = builtins.readFile ../scripts/noctalia-launcher-action.sh;
         };
 
-        displayMode = pkgs.writeShellApplication {
-          name = "display-mode";
-          runtimeInputs = with pkgs; [
-            jq
-            gawk
-            fzf
-            wl-mirror
-            wlr-randr
-            procps
-            util-linux
-            libnotify
-            coreutils
-          ];
-          text = builtins.readFile ../scripts/display-mode.sh;
-        };
-
         displayWake = pkgs.writeShellApplication {
           name = "display-wake";
           runtimeInputs = [
@@ -158,6 +135,24 @@ _: {
             pkgs.gawk
           ];
           text = builtins.readFile ../scripts/display-wake.sh;
+        };
+
+        displayMode = pkgs.writeShellApplication {
+          name = "display-mode";
+          runtimeInputs =
+            (with pkgs; [
+              jq
+              gawk
+              fzf
+              wl-mirror
+              wlr-randr
+              procps
+              util-linux
+              libnotify
+              coreutils
+            ])
+            ++ [ displayWake ];
+          text = builtins.readFile ../scripts/display-mode.sh;
         };
 
         lidHandler = pkgs.writeShellApplication {
@@ -168,15 +163,6 @@ _: {
             pkgs.coreutils
           ];
           text = builtins.readFile ../scripts/lid-handler.sh;
-        };
-
-        bongocatWatch = pkgs.writeShellApplication {
-          name = "bongocat-watch";
-          runtimeInputs = [
-            pkgs.coreutils
-            pkgs.evtest
-          ];
-          text = builtins.readFile ../scripts/bongocat-watch.sh;
         };
 
         screenOcr = pkgs.writeShellApplication {
@@ -211,7 +197,6 @@ _: {
       {
         home = {
           packages = [
-            bongocatWatch
             displayMode
             displayWake
             lidHandler
