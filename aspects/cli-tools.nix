@@ -76,6 +76,38 @@ _: {
         fd.enable = true;
         btop.enable = true;
         bat.enable = true;
+        fastfetch = {
+          enable = true;
+          settings = {
+            logo.type = "small";
+            display.separator = "  ";
+            # RTD3-safe: omit vulkan/opengl/opencl so fastfetch never wakes the dGPU.
+            modules = [
+              "title"
+              "separator"
+              "os"
+              "host"
+              "kernel"
+              "uptime"
+              "packages"
+              "shell"
+              "wm"
+              "terminal"
+              "cpu"
+              {
+                type = "gpu";
+                detectionMethod = "pci";
+                driverSpecific = false;
+                temp = false;
+              }
+              "memory"
+              "disk"
+              "battery"
+              "break"
+              "colors"
+            ];
+          };
+        };
         yazi = {
           enable = true;
           shellWrapperName = "y";
@@ -356,6 +388,14 @@ _: {
               ];
               run = "cd ~/gdsync";
               desc = "Go to ~/gdsync";
+            }
+            {
+              on = [
+                "g"
+                "g"
+              ];
+              run = "cd ~/games";
+              desc = "Go to ~/games";
             }
             {
               on = [

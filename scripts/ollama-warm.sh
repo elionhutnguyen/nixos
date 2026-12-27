@@ -2,7 +2,7 @@
 
 usage() {
 	cat <<'EOF'
-Usage: ollama-warm <ensure|touch|stop|status|-h|--help>
+Usage: ollama-warm <ensure [--ac-only]|touch|stop|status|lock-path|-h|--help>
 
 Shared RTD3-safe warm-window Ollama launcher used by gcm and local_worker MCP.
 
@@ -18,13 +18,31 @@ if (($# == 0)); then
 	exit 1
 fi
 
+ac_only=0
 case "$1" in
 -h | --help)
 	usage
 	exit 0
 	;;
-ensure | touch | stop | status | _watchdog)
+ensure)
 	cmd="$1"
+	shift
+	if (($# == 1)) && [[ "$1" == "--ac-only" ]]; then
+		ac_only=1
+	elif (($# != 0)); then
+		printf 'ollama-warm: invalid arguments for ensure: %s\n' "$*" >&2
+		usage >&2
+		exit 1
+	fi
+	;;
+touch | stop | status | lock-path | _watchdog)
+	cmd="$1"
+	shift
+	if (($# != 0)); then
+		printf 'ollama-warm: %s takes no arguments\n' "$cmd" >&2
+		usage >&2
+		exit 1
+	fi
 	;;
 *)
 	printf 'ollama-warm: unknown subcommand: %s\n' "$1" >&2
@@ -149,6 +167,9 @@ cmd_touch() {
 }
 
 cmd_ensure() {
+	if ((ac_only)) && is_on_battery; then
+		exit 2
+	fi
 	write_last_used
 	exec 8>"$START_LOCK"
 	if ! flock -w 10 8; then
@@ -307,10 +328,15 @@ cmd_watchdog() {
 	done
 }
 
+cmd_lock_path() {
+	printf '%s\n' "$INFLIGHT_LOCK"
+}
+
 case "$cmd" in
 ensure) cmd_ensure ;;
 touch) cmd_touch ;;
 stop) cmd_stop ;;
 status) cmd_status ;;
+lock-path) cmd_lock_path ;;
 _watchdog) cmd_watchdog ;;
 esac

@@ -16,7 +16,7 @@ local function render(layout)
 	barWidget.setText(info.short)
 	barWidget.setTooltip({
 		{ "Layout", info.full },
-		{ "Click", "Cycle layout (Mod+Alt+Space)" },
+		{ "Click", "Cycle layout" },
 	})
 end
 

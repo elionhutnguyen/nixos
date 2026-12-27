@@ -1,12 +1,11 @@
 # shellcheck shell=bash
 
-export PYTHONDONTWRITEBYTECODE=1
-
 usage() {
 	cat <<'EOF'
 Usage:
-  noctalia-launcher-action open <raw_line>
-  noctalia-launcher-action web <google|nix> <query...>
+  noctalia-launcher files
+  noctalia-launcher open <raw_line>
+  noctalia-launcher web <google|nix> <query...>
 EOF
 }
 
@@ -14,6 +13,15 @@ case "${1:-}" in
 -h | --help)
 	usage
 	exit 0
+	;;
+files)
+	ignore_file="${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/file-ignore"
+	cd "$HOME" || exit
+	if [[ -r "$ignore_file" ]]; then
+		fd --hidden --follow --max-results 5000 --ignore-file "$ignore_file" --format $'{/}\t~/{}' . 2>/dev/null || true
+	else
+		fd --hidden --follow --max-results 5000 --format $'{/}\t~/{}' . 2>/dev/null || true
+	fi
 	;;
 open)
 	shift
@@ -38,7 +46,10 @@ web)
 	if (($# == 0)); then
 		exit 0
 	fi
-	encoded=$(python3 -B -c 'import sys, urllib.parse; print(urllib.parse.quote_plus(" ".join(sys.argv[1:])))' "$@")
+	encoded=$(
+		IFS=' '
+		printf '%s' "$*" | jq -sRr @uri
+	)
 	case "$engine" in
 	google)
 		url="https://www.google.com/search?q=$encoded"
@@ -47,7 +58,7 @@ web)
 		url="https://search.nixos.org/packages?channel=unstable&query=$encoded"
 		;;
 	*)
-		printf 'noctalia-launcher-action: unknown engine: %s\n' "$engine" >&2
+		printf 'noctalia-launcher: unknown engine: %s\n' "$engine" >&2
 		usage >&2
 		exit 1
 		;;
@@ -55,6 +66,7 @@ web)
 	setsid -f xdg-open "$url" </dev/null >/dev/null 2>&1
 	;;
 *)
+	printf 'noctalia-launcher: unknown subcommand: %s\n' "${1:-}" >&2
 	usage >&2
 	exit 1
 	;;

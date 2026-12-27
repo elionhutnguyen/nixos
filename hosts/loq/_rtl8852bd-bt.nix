@@ -42,7 +42,7 @@ let
     pkgs.runCommand "rtl8852bd-bt-firmware"
       {
         nativeBuildInputs = [
-          pkgs.innoextract
+          (pkgs.innoextract.override { withGog = false; })
           pkgs.python3
         ];
       }

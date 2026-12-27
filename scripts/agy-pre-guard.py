@@ -30,17 +30,7 @@ SENSITIVE_NIX_OPTIONS = {
 }  # fmt: skip
 SEPARATORS = {";", "&&", "||", "|", "&", "\n"}
 VAR_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
-SIMPLE_WRAPPERS = {"command", "builtin", "exec", "nohup", "setsid", "time", "nice", "timeout", "stdbuf"}  # fmt: skip
-WRAPPER_VALUE_FLAGS = {
-    "exec": {"-a"},
-    "time": {"-f", "--format", "-o", "--output"},
-    "nice": {"-n", "--adjustment"},
-    "timeout": {"-k", "--kill-after", "-s", "--signal"},
-    "stdbuf": {"-i", "--input", "-o", "--output", "-e", "--error"},
-}  # fmt: skip
-ENV_SIMPLE_FLAGS = {"-", "-i", "-0", "-v", "--ignore-environment", "--null", "--debug"}
 VALUE_FLAGS = {
-    "git": {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"},
     "uv": {"--directory", "--project", "--config-file", "--cache-dir", "--python"},
     "gh": {"-R", "--repo", "--hostname"},
     "nix": {
@@ -55,18 +45,12 @@ REQUIRED_NIX_FLAGS = {
 CONTRADICTORY_NIX_FLAGS = {
     "--allow-import-from-derivation", "--write-lock-file", "--update-lock-file", "--no-offline", "--refresh",
 }  # fmt: skip
-GIT_WRITE_SUBCMDS = {
-    "add", "am", "apply", "bisect", "checkout", "cherry-pick", "clean", "commit",
-    "config", "fetch", "merge", "mv", "notes", "pull", "push", "rebase", "remote",
-    "reset", "restore", "revert", "rm", "stash", "submodule", "switch", "tag", "worktree",
-}  # fmt: skip
-GIT_BRANCH_RO_FLAGS = {
-    "-a", "--all", "-r", "--remotes", "-v", "-vv", "--verbose", "-l", "--list",
-    "--show-current", "--color", "--no-color", "--column", "--no-column",
-    "--abbrev", "--no-abbrev", "--merged", "--no-merged", "--contains",
-    "--no-contains", "--sort", "--format",
-}  # fmt: skip
 HARD_DENY_PROGS = {"rm", "unlink", "shred", "sudo", "nix-env", "nix-collect-garbage"}
+WRAPPER_ASK_PROGS = {
+    "env", "command", "builtin", "exec", "nohup", "setsid", "time", "nice",
+    "timeout", "stdbuf", "ionice", "chrt", "strace", "ltrace",
+    "sh", "bash", "zsh", "dash", "fish", "eval", "xargs",
+}  # fmt: skip
 
 
 def emit(decision, reason=None):
@@ -97,87 +81,13 @@ def is_sensitive_path(path, cwd=""):
     return None
 
 
-def strip_quoted_strings(cmdline):
-    out, i, n, quote = [], 0, len(cmdline), None
-    while i < n:
-        ch = cmdline[i]
-        if quote == "'":
-            if ch == "'":
-                quote = None
-        elif quote == '"':
-            if ch == "\\" and i + 1 < n:
-                i += 1
-            elif ch == '"':
-                quote = None
-        elif ch == "\\" and i + 1 < n:
-            i += 1
-        elif ch in ("'", '"'):
-            quote = ch
-        else:
-            out.append(ch)
-        i += 1
-    return "".join(out)
-
-
-def strip_wrappers(seg):
-    idx, n = 0, len(seg)
-    while idx < n:
-        tok = seg[idx]
-        if VAR_ASSIGN_RE.match(tok):
-            idx += 1
-            continue
-        base = os.path.basename(tok)
-        if base == "env":
-            idx += 1
-            while idx < n:
-                t = seg[idx]
-                if t in {"-S", "--split-string"} or t.startswith(
-                    ("--split-string=", "-S")
-                ):
-                    return None, "Confirm env -S / --split-string command"
-                if VAR_ASSIGN_RE.match(t) or t in ENV_SIMPLE_FLAGS:
-                    idx += 1
-                elif t in {"-u", "--unset", "-C", "--chdir"}:
-                    idx += 2
-                elif t.startswith(("--unset=", "--chdir=", "-u", "-C")):
-                    idx += 1
-                elif t == "--":
-                    idx += 1
-                    break
-                elif t.startswith("-"):
-                    return None, f"Confirm env with unrecognized flag: {t}"
-                else:
-                    break
-            continue
-        if base in SIMPLE_WRAPPERS:
-            vflags = WRAPPER_VALUE_FLAGS.get(base, set())
-            idx += 1
-            while idx < n:
-                t = seg[idx]
-                if t == "--":
-                    idx += 1
-                    break
-                if t in vflags:
-                    idx += 2
-                elif t.startswith("-"):
-                    idx += 1
-                else:
-                    break
-            if base == "timeout" and idx < n and not seg[idx].startswith("-"):
-                idx += 1
-            continue
-        break
-    return idx, None
-
-
 def positional_args(prog, rest):
     vflags, pos, i, after_dd = VALUE_FLAGS.get(prog, set()), [], 0, False
     while i < len(rest):
         tok = rest[i]
         if not after_dd:
             if tok == "--":
-                after_dd = True
-                i += 1
+                after_dd, i = True, i + 1
                 continue
             if prog == "nix" and tok == "--option":
                 i += 3
@@ -191,6 +101,43 @@ def positional_args(prog, rest):
         pos.append(tok)
         i += 1
     return pos
+
+
+def check_nix(rest, pos):
+    for i, tok in enumerate(rest):
+        key = (
+            rest[i + 1]
+            if tok == "--option" and i + 1 < len(rest)
+            else tok.split("=", 1)[1]
+            if tok.startswith("--option=")
+            else None
+        )
+        if key in SENSITIVE_NIX_OPTIONS:
+            return f"Confirm sensitive nix --option: {key}"
+    rest_set = set(rest)
+    contradictory = sorted(CONTRADICTORY_NIX_FLAGS & rest_set)
+    if pos[:2] == ["flake", "check"]:
+        if contradictory:
+            return f"Confirm nix flake check with contradictory flags: {' '.join(contradictory)}"
+        missing = sorted((REQUIRED_NIX_FLAGS | {"--no-build"}) - rest_set)
+        if missing:
+            return (
+                f"Confirm nix flake check missing required flags: {' '.join(missing)}"
+            )
+    elif pos[:1] in (["build"], ["run"], ["develop"], ["shell"]) or pos[:2] in (
+        ["flake", "update"],
+        ["flake", "lock"],
+    ):
+        subcmd = " ".join(pos[:2]) if pos[:1] == ["flake"] else pos[0]
+        return f"Confirm mutating/build nix {subcmd}"
+    elif pos[:1] == ["eval"] or pos[:2] in (["flake", "show"], ["flake", "metadata"]):
+        subcmd = " ".join(pos[:2]) if pos[:1] == ["flake"] else pos[0]
+        if contradictory:
+            return f"Confirm nix {subcmd} with contradictory flags: {' '.join(contradictory)}"
+        missing = sorted(REQUIRED_NIX_FLAGS - rest_set)
+        if missing:
+            return f"Confirm nix {subcmd} missing required flags: {' '.join(missing)}"
+    return None
 
 
 def check_command(cmdline, cwd=""):
@@ -215,13 +162,6 @@ def check_command(cmdline, cwd=""):
     ask_reason = None
     if "$(" in cmdline or "`" in cmdline:
         ask_reason = "Confirm nested shell command substitution"
-    unquoted = strip_quoted_strings(cmdline)
-    for syntax in ("<<<", "<(", ">(", "(", ")", "{", "}"):
-        if syntax in unquoted:
-            ask_reason = (
-                ask_reason or f"Confirm shell grouping/redirection syntax: {syntax}"
-            )
-            break
 
     for seg in segments:
         for tok in seg:
@@ -238,11 +178,10 @@ def check_command(cmdline, cwd=""):
                             f"Blocked run_command accessing sensitive file: {matched}",
                         )
 
-        idx, wrapper_ask = strip_wrappers(seg)
-        if wrapper_ask:
-            ask_reason = ask_reason or wrapper_ask
-            continue
-        if idx is None or idx >= len(seg):
+        idx = 0
+        while idx < len(seg) and VAR_ASSIGN_RE.match(seg[idx]):
+            idx += 1
+        if idx >= len(seg):
             continue
         prog, rest = os.path.basename(seg[idx]), seg[idx + 1 :]
         pos = positional_args(prog, rest)
@@ -261,18 +200,8 @@ def check_command(cmdline, cwd=""):
         if prog == "gh" and pos[:2] == ["auth", "token"]:
             return "deny", "Blocked gh auth token exposure"
 
-        if prog in {"ionice", "chrt", "strace", "ltrace"}:
-            ask_reason = ask_reason or f"Confirm wrapper execution: {prog}"
-        elif prog in {"sh", "bash", "zsh", "dash", "fish"}:
-            ask_reason = ask_reason or f"Confirm nested shell execution: {prog}"
-        elif prog in {"eval", "xargs"}:
-            ask_reason = ask_reason or f"Confirm indirect shell execution: {prog}"
-        elif prog in {"nh", "nixos-rebuild", "rclone"}:
-            ask_reason = ask_reason or f"Confirm system/sync command: {prog}"
-        elif prog == "find" and any(
-            t in {"-delete", "-exec", "-execdir"} for t in rest
-        ):
-            ask_reason = ask_reason or "Confirm potentially mutating find command"
+        if prog in WRAPPER_ASK_PROGS:
+            ask_reason = ask_reason or f"Confirm wrapper/shell execution: {prog}"
         elif prog == "fd" and any(
             t in {"-x", "-X", "--exec", "--exec-batch"}
             or t.startswith(("--exec=", "--exec-batch="))
@@ -286,104 +215,8 @@ def check_command(cmdline, cwd=""):
             ask_reason = (
                 ask_reason or "Confirm rg preprocessor execution (--pre/--pre-glob)"
             )
-        elif prog == "git":
-            git_vflags, sub_idx, gi, after_dd = VALUE_FLAGS["git"], None, 0, False
-            while gi < len(rest):
-                gtok = rest[gi]
-                if not after_dd:
-                    if gtok == "--":
-                        after_dd, gi = True, gi + 1
-                        continue
-                    if gtok in {"-c", "--config-env"} or gtok.startswith(
-                        ("--config-env=", "-c")
-                    ):
-                        ask_reason = (
-                            ask_reason
-                            or "Confirm git config override (-c/--config-env)"
-                        )
-                        gi += 2 if gtok in {"-c", "--config-env"} else 1
-                        continue
-                    if gtok in git_vflags:
-                        gi += 2
-                        continue
-                    if gtok.startswith("-") and gtok != "-":
-                        gi += 1
-                        continue
-                sub_idx = gi
-                break
-            if pos[:1] and pos[0] in GIT_WRITE_SUBCMDS:
-                ask_reason = ask_reason or f"Confirm git {pos[0]}"
-            elif pos[:1] == ["branch"]:
-                if len(pos) != 1:
-                    ask_reason = ask_reason or "Confirm mutating git branch"
-                elif sub_idx is not None:
-                    for btok in rest[sub_idx + 1 :]:
-                        if btok == "--":
-                            break
-                        if (
-                            btok.startswith("-")
-                            and btok != "-"
-                            and btok.split("=", 1)[0] not in GIT_BRANCH_RO_FLAGS
-                        ):
-                            ask_reason = (
-                                ask_reason
-                                or f"Confirm mutating git branch flag: {btok}"
-                            )
-                            break
-        elif prog == "gh" and (
-            pos[:2] in (["repo", "delete"], ["pr", "merge"])
-            or pos[:1] in (["release"], ["api"])
-        ):
-            ask_reason = ask_reason or f"Confirm gh {' '.join(pos[:2])}"
-        elif prog == "uv" and pos[:1] in (["sync"], ["add"], ["run"]):
-            ask_reason = ask_reason or f"Confirm uv {pos[0]}"
         elif prog == "nix":
-            for i, tok in enumerate(rest):
-                key = (
-                    rest[i + 1]
-                    if tok == "--option" and i + 1 < len(rest)
-                    else tok.split("=", 1)[1]
-                    if tok.startswith("--option=")
-                    else None
-                )
-                if key in SENSITIVE_NIX_OPTIONS:
-                    ask_reason = ask_reason or f"Confirm sensitive nix --option: {key}"
-            contradictory = sorted(CONTRADICTORY_NIX_FLAGS & set(rest))
-            if pos[:2] == ["flake", "check"]:
-                if contradictory:
-                    ask_reason = (
-                        ask_reason
-                        or f"Confirm nix flake check with contradictory flags: {' '.join(contradictory)}"
-                    )
-                elif not ("--no-build" in rest and REQUIRED_NIX_FLAGS <= set(rest)):
-                    missing = sorted((REQUIRED_NIX_FLAGS | {"--no-build"}) - set(rest))
-                    ask_reason = (
-                        ask_reason
-                        or f"Confirm nix flake check missing required flags: {' '.join(missing)}"
-                    )
-            elif pos[:1] in (["build"], ["run"], ["develop"], ["shell"]) or pos[:2] in (
-                ["flake", "update"],
-                ["flake", "lock"],
-            ):
-                subcmd = " ".join(pos[:2]) if pos[:1] == ["flake"] else pos[0]
-                ask_reason = ask_reason or f"Confirm mutating/build nix {subcmd}"
-            elif pos[:1] == ["eval"] or pos[:2] in (
-                ["flake", "show"],
-                ["flake", "metadata"],
-            ):
-                subcmd = " ".join(pos[:2]) if pos[:1] == ["flake"] else pos[0]
-                if contradictory:
-                    ask_reason = (
-                        ask_reason
-                        or f"Confirm nix {subcmd} with contradictory flags: {' '.join(contradictory)}"
-                    )
-                else:
-                    missing = sorted(REQUIRED_NIX_FLAGS - set(rest))
-                    if missing:
-                        ask_reason = (
-                            ask_reason
-                            or f"Confirm nix {subcmd} missing required flags: {' '.join(missing)}"
-                        )
+            ask_reason = ask_reason or check_nix(rest, pos)
 
     return ("force_ask", ask_reason) if ask_reason else ("allow", None)
 

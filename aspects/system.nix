@@ -134,7 +134,7 @@ _: {
           freeSwapThreshold = 50;
           extraArgs = [
             "--avoid"
-            "(^|/)(umbriel|noctalia|wezterm|foot|nvim)$"
+            "(^|/)(umbriel|noctalia|wezterm|nvim)$"
             "--prefer"
             "(^|/)(brave|\\.brave-origin-w|firefox|cc1plus|rustc|nix)$"
           ];

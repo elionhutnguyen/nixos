@@ -49,8 +49,11 @@ wezterm.on("edit-scrollback-in-nvim", function(_window, pane)
 	file:close()
 
 	wezterm.background_child_process({
-		"footclient",
-		"--app-id=dev.elio.scrollback",
+		wezterm.executable_dir .. "/wezterm",
+		"start",
+		"--always-new-process",
+		"--class",
+		"dev.elio.scrollback",
 		"--",
 		"sh",
 		"-c",

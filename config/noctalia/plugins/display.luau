@@ -120,5 +120,8 @@ function update()
 end
 
 function onClick()
-	noctalia.runAsync({ "footclient", "--app-id=dev.elio.display-mode", "--", "display-mode" }, function() end)
+	noctalia.runAsync(
+		{ "wezterm", "start", "--always-new-process", "--class", "dev.elio.display-mode", "--", "display-mode" },
+		function() end
+	)
 end

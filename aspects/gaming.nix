@@ -1,7 +1,6 @@
 # aspects/gaming.nix
 # Aspect: Gaming runtime & launchers
-{ inputs, ... }:
-{
+_: {
   den.aspects.gaming = {
     nixos =
       { pkgs, ... }:
@@ -32,39 +31,34 @@
     };
 
     homeManager =
-      { pkgs, ... }:
+      { config, pkgs, ... }:
       let
-        pname = "leshade";
-        version = "2.5.0";
-        src = pkgs.fetchurl {
-          url = "https://github.com/Ishidawg/LeShade/releases/download/${version}/LeShade-x86_64.AppImage";
+        mkAppImage = import ./_mkAppImage.nix { inherit pkgs; };
+        leshade = mkAppImage {
+          pname = "leshade";
+          version = "2.5.0";
+          url = "https://github.com/Ishidawg/LeShade/releases/download/2.5.0/LeShade-x86_64.AppImage";
           hash = "sha256-TwZAmBO/rgOkXD52Em3qwvt/mrgKleja3NlsW+QJFdk=";
-        };
-        appimageContents = pkgs.appimageTools.extract {
-          inherit pname version src;
-        };
-        leshade = pkgs.appimageTools.wrapType2 {
-          inherit pname version src;
           extraPkgs = p: [ p.wineWow64Packages.minimal ];
-          extraInstallCommands = ''
-            install -dm755 "$out/share/applications" "$out/share/icons"
-            desktop_file=$(find "${appimageContents}" -maxdepth 1 -name '*.desktop' | head -n 1)
-            if [ -n "$desktop_file" ]; then
-              install -m644 "$desktop_file" "$out/share/applications/leshade.desktop"
-              sed -i 's|^Exec=.*|Exec=leshade %U|' "$out/share/applications/leshade.desktop"
-            fi
-            if [ -d "${appimageContents}/usr/share/icons" ]; then
-              cp -r "${appimageContents}/usr/share/icons/." "$out/share/icons/"
-            else
-              icon_file=$(find "${appimageContents}" -maxdepth 1 \( -name '*.png' -o -name '*.svg' \) | head -n 1)
-              if [ -n "$icon_file" ]; then
-                install -Dm644 "$icon_file" "$out/share/icons/hicolor/512x512/apps/leshade.''${icon_file##*.}"
-              fi
-            fi
-          '';
+        };
+        amethyst = mkAppImage {
+          pname = "amethyst-mod-manager";
+          version = "2.6.6";
+          url = "https://github.com/ChrisDKN/Amethyst-Mod-Manager/releases/download/v2.6.6/AmethystModManager-2.6.6-x86_64.AppImage";
+          hash = "sha256-Z/f6IJELULL50SBGKmTkSpMRo/khxSZqGN7lU7PIoDk=";
+          dwarfs = true;
         };
       in
       {
+        home.sessionVariables.WINEPREFIX = "${config.home.homeDirectory}/games/prefixes/default";
+
+        systemd.user.tmpfiles.rules = [
+          "d %h/games 0755 - - -"
+          "d %h/games/prefixes 0755 - - -"
+          "d %h/games/saves 0755 - - -"
+          "d %h/games/mods 0755 - - -"
+        ];
+
         home.packages =
           with pkgs;
           [
@@ -76,7 +70,7 @@
           ]
           ++ [
             leshade
-            inputs.amethyst-mod-manager.packages.${pkgs.stdenv.hostPlatform.system}.default
+            amethyst
           ];
 
         programs.mangohud = {
@@ -93,7 +87,7 @@
             hud_compact = true;
             hud_no_margin = true;
             position = "top-left";
-            font_size = 18;
+            font_size = 20;
             background_alpha = 0.4;
             round_corners = 4;
             fps = true;

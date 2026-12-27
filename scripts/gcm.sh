@@ -85,20 +85,6 @@ fi
 
 url="${GCM_URL:-https://gemini.google.com/app}"
 
-is_on_battery() {
-	local status_file status
-	for status_file in /sys/class/power_supply/BAT*/status; do
-		[[ -r "$status_file" ]] || continue
-		IFS= read -r status <"$status_file" || continue
-		status="${status#"${status%%[![:space:]]*}"}"
-		status="${status%"${status##*[![:space:]]}"}"
-		if [[ "${status,,}" == "discharging" ]]; then
-			return 0
-		fi
-	done
-	return 1
-}
-
 require_wayland() {
 	if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
 		printf '%s\n' "gcm: no Wayland display detected (WAYLAND_DISPLAY unset)" >&2
@@ -173,8 +159,6 @@ $diff"
 		try_local=0
 		if ((force_local)); then
 			try_local=1
-		elif is_on_battery; then
-			printf '%s\n' "gcm: on battery; falling back to Gemini Web" >&2
 		elif ! command -v ollama >/dev/null 2>&1; then
 			printf '%s\n' "gcm: ollama not found; falling back to Gemini Web" >&2
 		else
@@ -182,11 +166,8 @@ $diff"
 		fi
 
 		if ((try_local)); then
-			warm_state_dir="${XDG_RUNTIME_DIR:-/tmp}/ollama-warm-${UID}"
-			mkdir -p "$warm_state_dir"
-			chmod 700 "$warm_state_dir"
-			warm_inflight_lock="$warm_state_dir/inflight.lock"
 			local_ok=1
+			warm_inflight_lock=""
 
 			if ! command -v ollama-warm >/dev/null 2>&1; then
 				if ((force_local)); then
@@ -195,13 +176,25 @@ $diff"
 				fi
 				printf '%s\n' "gcm: ollama-warm not found; falling back to Gemini Web" >&2
 				local_ok=0
-			elif ! ollama-warm ensure >/dev/null 2>&1; then
+			else
+				ensure_rc=0
 				if ((force_local)); then
+					ollama-warm ensure >/dev/null 2>&1 || ensure_rc=$?
+				else
+					ollama-warm ensure --ac-only >/dev/null 2>&1 || ensure_rc=$?
+				fi
+				if ((ensure_rc == 0)); then
+					warm_inflight_lock=$(ollama-warm lock-path)
+				elif ((ensure_rc == 2)); then
+					printf '%s\n' "gcm: on battery; falling back to Gemini Web" >&2
+					local_ok=0
+				elif ((force_local)); then
 					printf '%s\n' "gcm: failed to ensure local Ollama via ollama-warm" >&2
 					exit 1
+				else
+					printf '%s\n' "gcm: local ollama failed to start; falling back to Gemini Web" >&2
+					local_ok=0
 				fi
-				printf '%s\n' "gcm: local ollama failed to start; falling back to Gemini Web" >&2
-				local_ok=0
 			fi
 
 			if ((local_ok)); then

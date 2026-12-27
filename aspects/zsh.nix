@@ -31,50 +31,6 @@
         imports = [ inputs.nix-index-database.homeModules.default ];
 
         programs = {
-          tmux = {
-            enable = true;
-            terminal = "tmux-256color";
-            keyMode = "vi";
-            baseIndex = 1;
-            escapeTime = 0;
-            historyLimit = 50000;
-            mouse = true;
-            focusEvents = true;
-            customPaneNavigationAndResize = true;
-            extraConfig = ''
-              # WezTerm truecolor & passthrough (keeps Yazi image previews working inside tmux)
-              set -as terminal-features ",wezterm:RGB,xterm-256color:RGB"
-              set -g allow-passthrough on
-              set -g set-clipboard on
-              set -g renumber-windows on
-
-              # Vi copy-mode yanking straight to Wayland clipboard
-              bind -T copy-mode-vi v send-keys -X begin-selection
-              bind -T copy-mode-vi C-v send-keys -X rectangle-toggle
-              bind -T copy-mode-vi y send-keys -X copy-pipe-and-cancel "${wlCopy}"
-
-              # Splits and new windows inherit current directory
-              bind | split-window -h -c "#{pane_current_path}"
-              bind - split-window -v -c "#{pane_current_path}"
-              bind c new-window -c "#{pane_current_path}"
-
-              # Minimal ANSI-adaptive bottom status bar & hairline borders (auto Light/Dark)
-              set -g status-position bottom
-              set -g status-justify left
-              set -g status-style "bg=default,fg=default"
-              set -g status-left-length 32
-              set -g status-right-length 48
-              set -g status-left "#[fg=colour4,bold]  #S #[fg=colour8]│ "
-              set -g status-right "#{?client_prefix,#[fg=colour5,bold]PREFIX │ ,}#[fg=colour8]%H:%M "
-              setw -g window-status-format "#[fg=colour8] #I:#W "
-              setw -g window-status-current-format "#[fg=colour4,bold] #I:#W* "
-              setw -g window-status-separator ""
-              set -g pane-border-style "fg=colour8"
-              set -g pane-active-border-style "fg=colour4"
-              set -g message-style "bg=default,fg=colour4,bold"
-            '';
-          };
-
           zsh = {
             enable = true;
             dotDir = "${config.xdg.configHome}/zsh";
@@ -82,7 +38,7 @@
 
             shellAliases = {
               ns = "nix-search-tv print | fzf --preview 'nix-search-tv preview {}' --scheme history";
-              tm = "tmux new-session -A -s main";
+              ff = "fastfetch";
               lg = "lazygit";
             };
 
@@ -222,7 +178,7 @@
                 zle -N copy-command-line
                 bindkey -M viins '^Xy' copy-command-line
 
-                # Prefix-filtered history search on Up/Down arrows (CSI & SS3 for WezTerm & tmux)
+                # Prefix-filtered history search on Up/Down arrows (CSI & SS3 for WezTerm)
                 autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
                 zle -N up-line-or-beginning-search
                 zle -N down-line-or-beginning-search
@@ -230,59 +186,12 @@
                 bindkey -M viins '^[OA' up-line-or-beginning-search
                 bindkey -M viins '^[[B' down-line-or-beginning-search
                 bindkey -M viins '^[OB' down-line-or-beginning-search
+              '')
 
-                gpatch() {
-                  local dry_run=0
-                  local -a rsync_opts=(
-                    -av
-                    --checksum
-                    --exclude='.git/'
-                    --exclude='.gitignore'
-                    --exclude='.gitattributes'
-                    --exclude='README*'
-                    --exclude='LICENSE*'
-                    --exclude='save/'
-                    --exclude='saves/'
-                    --exclude='www/save/'
-                    --exclude='game/saves/'
-                  )
-
-                  if [[ "''${1:-}" == "--dry" || "''${1:-}" == "-n" ]]; then
-                    dry_run=1
-                    rsync_opts+=(--dry-run)
-                    shift
-                  fi
-
-                  if (( $# != 2 )); then
-                    print -u2 "Usage: gpatch [--dry|-n] <patch-dir> <game-dir>"
-                    return 1
-                  fi
-
-                  local patch_dir="$1"
-                  local game_dir="$2"
-
-                  if [[ ! -d "$patch_dir" ]]; then
-                    print -u2 "gpatch: patch directory not found: $patch_dir"
-                    return 1
-                  fi
-
-                  if [[ ! -d "$game_dir" ]]; then
-                    print -u2 "gpatch: game directory not found: $game_dir"
-                    return 1
-                  fi
-
-                  local repo_root
-                  if ! repo_root=$(git -C "$patch_dir" rev-parse --show-toplevel 2>/dev/null); then
-                    print -u2 "gpatch: not inside a Git repository: $patch_dir"
-                    return 1
-                  fi
-
-                  if (( ! dry_run )); then
-                    git -C "$repo_root" pull --ff-only || return 1
-                  fi
-
-                  rsync "''${rsync_opts[@]}" "''${patch_dir%/}/" "''${game_dir%/}/"
-                }
+              (lib.mkOrder 1500 ''
+                if [[ -t 1 && -z "''${NO_FASTFETCH:-}" && -z "''${NVIM:-}" && -z "''${VSCODE_INJECTION:-}" && -z "''${IN_NIX_SHELL:-}" && -z "''${YAZI_LEVEL:-}" && "$TERM" != "dumb" ]] && (( $+commands[fastfetch] )); then
+                  fastfetch
+                fi
               '')
             ];
           };

@@ -180,7 +180,6 @@ _: {
             "command(git diff)"
             "command(git log)"
             "command(git show)"
-            "command(git branch)"
             "command(git rev-parse)"
             "command(fd)"
             "command(rg)"

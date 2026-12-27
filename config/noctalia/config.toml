@@ -30,8 +30,8 @@ label = "Files"
 prefix = "f"
 glyph = "file-search"
 global = false
-command = "noctalia-file-search"
-exec = "noctalia-launcher-action open {selection}"
+command = "noctalia-launcher files"
+exec = "noctalia-launcher open {selection}"
 
 [shell.launcher.dmenu.entry.google]
 label = "Google"
@@ -39,7 +39,7 @@ prefix = "g"
 glyph = "search"
 global = false
 freeform = true
-exec = "noctalia-launcher-action web google {query}"
+exec = "noctalia-launcher web google {query}"
 
 [shell.launcher.dmenu.entry.nix]
 label = "Nix Packages"
@@ -47,7 +47,7 @@ prefix = "nix"
 glyph = "package"
 global = false
 freeform = true
-exec = "noctalia-launcher-action web nix {query}"
+exec = "noctalia-launcher web nix {query}"
 
 [shell.launcher.dmenu.entry.cmd]
 label = "Run Command"
@@ -147,13 +147,13 @@ enabled = true
 name = "official"
 kind = "git"
 location = "https://github.com/noctalia-dev/official-plugins"
-enabled = true
+enabled = false
 
 [[plugins.source]]
 name = "community"
 kind = "git"
 location = "https://github.com/noctalia-dev/community-plugins"
-enabled = true
+enabled = false
 
 [bar]
 order = ["default"]
@@ -211,7 +211,7 @@ stat = "cpu_usage"
 visualization = "none"
 
 [widget.cpu_usage.actions]
-left = "exec footclient --app-id=dev.elio.sysmon -- btop"
+left = "exec wezterm start --always-new-process --class dev.elio.sysmon -- btop"
 
 [widget.cpu_temp]
 type = "sysmon"
@@ -220,14 +220,14 @@ visualization = "none"
 show_glyph = false
 
 [widget.cpu_temp.actions]
-left = "exec footclient --app-id=dev.elio.sysmon -- btop"
+left = "exec wezterm start --always-new-process --class dev.elio.sysmon -- btop"
 [widget.ram]
 type = "sysmon"
 stat = "ram_pct"
 visualization = "none"
 
 [widget.ram.actions]
-left = "exec footclient --app-id=dev.elio.sysmon -- btop"
+left = "exec wezterm start --always-new-process --class dev.elio.sysmon -- btop"
 
 [widget.weather]
 peek = false
