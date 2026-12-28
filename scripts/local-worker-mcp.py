@@ -1,21 +1,17 @@
-"""Stdio MCP server wrapping on-demand, RTD3-safe local Ollama inference."""
+"""Standalone stdio MCP server for on-demand, RTD3-safe local Ollama inference."""
 
-import fcntl
 import fnmatch
+import functools
 import json
 import os
 import pathlib
 import re
-import shutil
-import socket
 import subprocess
 import sys
 import urllib.error
 import urllib.request
 
-OLLAMA_HOST = "127.0.0.1"
-OLLAMA_PORT = 11434
-OLLAMA_BASE_URL = f"http://{OLLAMA_HOST}:{OLLAMA_PORT}"
+OLLAMA_CHAT_URL = "http://127.0.0.1:11434/api/chat"
 try:
     DEFAULT_NUM_CTX = max(2048, int(os.environ.get("LOCAL_WORKER_NUM_CTX", "16384")))
 except ValueError:
@@ -24,7 +20,9 @@ MAX_INPUT_CHARS = min(36000, DEFAULT_NUM_CTX * 2)
 MAX_FILE_BYTES = 200_000
 DEFAULT_MODEL = os.environ.get("LOCAL_WORKER_MODEL", "qwen3:8b")
 
-SENSITIVE_PATTERNS = (
+_HOME = os.path.expanduser("~")
+_THINK_RE = re.compile(r"^\s*(?:<think>)?.*?</think>\s*", re.DOTALL)
+_SENSITIVE_PATTERNS = (
     ".env",
     ".env.*",
     "*.key",
@@ -41,40 +39,12 @@ SENSITIVE_PATTERNS = (
     "*.pfx",
 )
 
-SENSITIVE_DIRS = (
-    str(pathlib.Path.home() / ".ssh"),
-    str(pathlib.Path.home() / ".config" / "ai"),
-    str(pathlib.Path.home() / ".config" / "docker"),
-    str(pathlib.Path.home() / ".config" / "gh"),
-    str(pathlib.Path.home() / ".config" / "npm"),
-    str(pathlib.Path.home() / ".config" / "rclone"),
-    str(pathlib.Path.home() / ".config" / "syncthing"),
-    str(pathlib.Path.home() / ".local" / "share" / "gnupg"),
-    str(pathlib.Path.home() / ".local" / "share" / "keyrings"),
-)
-
-# Exact regex mirrored from scripts/secret-scan.sh
-SECRET_RE = re.compile(
-    r"((^|[^A-Za-z0-9_-])("
-    r"sk-[A-Za-z0-9_-]{16,}|"
-    r"nvapi-[A-Za-z0-9_-]{16,}|"
-    r"AIza[0-9A-Za-z_-]{35}|"
-    r"gh[pousr]_[A-Za-z0-9]{20,}|"
-    r"github_pat_[A-Za-z0-9_]{22,}|"
-    r"(AKIA|ASIA)[0-9A-Z]{16}|"
-    r"xox[baprs]-[A-Za-z0-9-]{10,}|"
-    r"hf_[A-Za-z0-9]{20,}|"
-    r"eyJ[A-Za-z0-9_-]{10,}\.eyJ"
-    r")|-----BEGIN [A-Z ]*PRIVATE KEY-----)",
-    re.MULTILINE,
-)
-
 TOOLS = [
     {
         "name": "local_status",
         "description": (
-            "Strictly read-only status check (zero GPU wake): reports ollama binary, "
-            "power_source, NVIDIA dGPU runtime_status, 127.0.0.1:11434 reachability, and cached models."
+            "Strictly read-only status check (zero GPU wake): reports power_source, "
+            "NVIDIA dGPU runtime_status, ollama.service active state, and cached models."
         ),
         "inputSchema": {
             "type": "object",
@@ -85,8 +55,8 @@ TOOLS = [
     {
         "name": "local_run",
         "description": (
-            "Supervisor-order-only local model worker on local NVIDIA dGPU (Ollama). "
-            "Uses shared ollama-warm (180s AC / 30s battery idle window)."
+            "Supervisor-order-only local model worker on local NVIDIA dGPU via "
+            "systemd socket-activated Ollama (3m idle stop)."
         ),
         "inputSchema": {
             "type": "object",
@@ -133,20 +103,12 @@ TOOLS = [
 ]
 
 
-def _inflight_lock_path() -> pathlib.Path:
-    runtime_dir = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
-    state_dir = pathlib.Path(runtime_dir) / f"ollama-warm-{os.getuid()}"
-    state_dir.mkdir(parents=True, exist_ok=True)
-    try:
-        os.chmod(state_dir, 0o700)
-    except OSError:
-        pass
-    return state_dir / "inflight.lock"
+def _text(msg: str, err: bool = False) -> dict:
+    return {"content": [{"type": "text", "text": msg}], "isError": err}
 
 
 def _ollama_models_dir() -> pathlib.Path:
-    env_dir = os.environ.get("OLLAMA_MODELS")
-    if env_dir:
+    if env_dir := os.environ.get("OLLAMA_MODELS"):
         return pathlib.Path(env_dir).expanduser()
     xdg_data = os.environ.get("XDG_DATA_HOME")
     base = (
@@ -157,53 +119,26 @@ def _ollama_models_dir() -> pathlib.Path:
     return base / "ollama" / "models"
 
 
-def _is_sensitive_path(raw_path: str) -> str | None:
-    if not raw_path:
-        return None
-    expanded = os.path.expanduser(raw_path)
-    candidates = [os.path.normpath(expanded), os.path.realpath(expanded)]
-    for path in candidates:
-        base = os.path.basename(path)
-        for sdir in SENSITIVE_DIRS:
-            norm_sdir = os.path.normpath(sdir)
-            if path == norm_sdir or path.startswith(norm_sdir + os.sep):
-                return raw_path
-        if path.endswith("/ai/env") or path == "ai/env":
-            return raw_path
-        if path.endswith("/gh/hosts.yml") or path == "gh/hosts.yml":
-            return raw_path
-        if base and any(fnmatch.fnmatch(base, pat) for pat in SENSITIVE_PATTERNS):
-            return raw_path
-    return None
-
-
-def _is_server_reachable(timeout: float = 0.5) -> bool:
-    try:
-        with socket.create_connection((OLLAMA_HOST, OLLAMA_PORT), timeout=timeout):
-            return True
-    except OSError:
-        return False
-
-
 def is_on_battery() -> bool:
     ps_root = pathlib.Path("/sys/class/power_supply")
     if not ps_root.is_dir():
         return False
     for bat in sorted(ps_root.glob("BAT*")):
         try:
-            status = (bat / "status").read_text(encoding="utf-8").strip().lower()
+            if (bat / "status").read_text(
+                encoding="utf-8"
+            ).strip().lower() == "discharging":
+                return True
         except OSError:
             continue
-        if status == "discharging":
-            return True
     return False
 
 
-def _read_dgpu_runtime_status() -> str:
+def read_dgpu_runtime_status() -> str:
     pci_root = pathlib.Path("/sys/bus/pci/devices")
     if not pci_root.is_dir():
         return "unknown"
-    statuses = []
+    statuses: list[str] = []
     for dev in sorted(pci_root.iterdir()):
         try:
             vendor = (dev / "vendor").read_text(encoding="utf-8").strip().lower()
@@ -212,11 +147,97 @@ def _read_dgpu_runtime_status() -> str:
             continue
         if vendor == "0x10de" and cls.startswith("0x03"):
             try:
-                rt = (dev / "power" / "runtime_status").read_text(encoding="utf-8")
-                statuses.append(f"{dev.name}:{rt.strip()}")
+                rt = (
+                    (dev / "power" / "runtime_status")
+                    .read_text(encoding="utf-8")
+                    .strip()
+                )
+                statuses.append(f"{dev.name}:{rt}")
             except OSError:
                 statuses.append(f"{dev.name}:unknown")
     return ", ".join(statuses) if statuses else "not-found"
+
+
+@functools.lru_cache(maxsize=1)
+def _sensitive_dirs() -> tuple[str, ...]:
+    env_file = os.environ.get("SENSITIVE_DIRS_FILE", "").strip()
+    dirs_path = (
+        pathlib.Path(env_file)
+        if env_file
+        else pathlib.Path(__file__).with_name("sensitive-dirs.json")
+    )
+    if not dirs_path.is_file():
+        return ()
+    data = json.loads(dirs_path.read_text(encoding="utf-8"))
+    if not isinstance(data, list):
+        return ()
+    return tuple(
+        os.path.normpath(os.path.expanduser(str(p)))
+        for p in data
+        if isinstance(p, str) and p
+    )
+
+
+def is_sensitive_path(path: str) -> str | None:
+    if not path:
+        return None
+    expanded = os.path.expanduser(
+        path.replace("${HOME}", _HOME).replace("$HOME", _HOME)
+    )
+    for candidate in (os.path.normpath(expanded), os.path.realpath(expanded)):
+        base = os.path.basename(candidate)
+        for sdir in _sensitive_dirs():
+            if candidate == sdir or candidate.startswith(sdir + os.sep):
+                return candidate
+        if candidate.endswith(("/ai/env", "/gh/hosts.yml")) or candidate in (
+            "ai/env",
+            "gh/hosts.yml",
+        ):
+            return candidate
+        if base and any(fnmatch.fnmatch(base, pat) for pat in _SENSITIVE_PATTERNS):
+            return base
+    return None
+
+
+@functools.lru_cache(maxsize=1)
+def _secret_regex() -> re.Pattern[str]:
+    env_file = os.environ.get("SECRET_PATTERNS_FILE", "").strip()
+    patterns_path = (
+        pathlib.Path(env_file)
+        if env_file
+        else pathlib.Path(__file__).with_name("secret-patterns.txt")
+    )
+    lines = [
+        line.strip()
+        for line in patterns_path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    if not lines:
+        raise ValueError(f"No secret patterns found in {patterns_path}")
+    return re.compile("|".join(f"(?:{pat})" for pat in lines), re.MULTILINE)
+
+
+def has_secret(text: str) -> bool:
+    return bool(_secret_regex().search(text))
+
+
+def _post_chat(payload: dict[str, object]) -> tuple[dict[str, object] | None, str]:
+    req = urllib.request.Request(
+        OLLAMA_CHAT_URL,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=180.0) as resp:
+            return json.loads(resp.read().decode("utf-8")), ""
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="replace")
+        if exc.code == 400 and "think" in err_body.lower() and "think" in payload:
+            return _post_chat({k: v for k, v in payload.items() if k != "think"})
+        return None, f"Ollama HTTP {exc.code}: {err_body.strip()}"
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
+        return None, f"Ollama request failed: {exc}"
 
 
 def _list_cached_models() -> list[str]:
@@ -227,125 +248,49 @@ def _list_cached_models() -> list[str]:
     for root, _dirs, files in os.walk(manifests):
         if not files:
             continue
-        rel = pathlib.Path(root).relative_to(manifests)
-        parts = rel.parts
-        # Typical layout: registry.ollama.ai/library/<model>/<tag>
-        if (
-            len(parts) >= 3
-            and parts[0] == "registry.ollama.ai"
-            and parts[1] == "library"
-        ):
-            name = "/".join(parts[2:])
-        else:
-            name = "/".join(parts)
-        for tag in sorted(files):
-            models.append(f"{name}:{tag}")
+        parts = pathlib.Path(root).relative_to(manifests).parts
+        name = (
+            "/".join(parts[2:])
+            if len(parts) >= 3 and parts[:2] == ("registry.ollama.ai", "library")
+            else "/".join(parts)
+        )
+        models.extend(f"{name}:{tag}" for tag in sorted(files))
     return sorted(set(models))
 
 
-def _touch_ollama_warm() -> None:
-    try:
-        subprocess.run(
-            ["ollama-warm", "touch"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
-        pass
-
-
-def _ensure_ollama_running() -> tuple[bool, str]:
-    try:
-        proc = subprocess.run(
-            ["ollama-warm", "ensure"],
-            capture_output=True,
-            text=True,
-            timeout=30,
-            check=False,
-        )
-    except OSError as exc:
-        return False, f"Failed to run ollama-warm ensure: {exc}"
-    except subprocess.TimeoutExpired:
-        return False, "Timed out waiting for ollama-warm ensure."
-    if proc.returncode != 0:
-        detail = (proc.stderr or proc.stdout).strip()
-        return False, f"ollama-warm ensure failed: {detail or proc.returncode}"
-    return True, ""
-
-
-def _post_chat(payload: dict) -> tuple[dict | None, str]:
-    data = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(
-        f"{OLLAMA_BASE_URL}/api/chat",
-        data=data,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=180.0) as resp:
-            body = json.loads(resp.read().decode("utf-8"))
-            return body, ""
-    except urllib.error.HTTPError as exc:
-        err_body = exc.read().decode("utf-8", errors="replace")
-        if exc.code == 400 and "think" in err_body.lower() and "think" in payload:
-            retry_payload = {k: v for k, v in payload.items() if k != "think"}
-            return _post_chat(retry_payload)
-        return None, f"Ollama HTTP {exc.code}: {err_body.strip()}"
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
-        return None, f"Ollama request failed: {exc}"
-
-
 def _handle_local_status() -> dict:
-    ollama_bin = shutil.which("ollama") or "missing"
-    power_source = "battery" if is_on_battery() else "ac"
-    dgpu = _read_dgpu_runtime_status()
-    reachable = _is_server_reachable(timeout=0.3)
+    try:
+        rc = subprocess.run(
+            ["systemctl", "--user", "is-active", "--quiet", "ollama.service"],
+            check=False,
+        ).returncode
+        svc_state = "active" if rc == 0 else "inactive"
+    except OSError:
+        svc_state = "unknown"
     models = _list_cached_models()
-    models_text = ", ".join(models) if models else "(none cached)"
-    text = (
-        f"ollama_bin: {ollama_bin}\n"
-        f"power_source: {power_source}\n"
-        f"dgpu_runtime_status: {dgpu}\n"
-        f"server_127_0_0_1_11434: {'reachable' if reachable else 'stopped'}\n"
+    return _text(
+        f"power_source: {'battery' if is_on_battery() else 'ac'}\n"
+        f"dgpu_runtime_status: {read_dgpu_runtime_status()}\n"
+        f"ollama_service: {svc_state}\n"
         f"models_dir: {_ollama_models_dir()}\n"
-        f"cached_models: {models_text}\n"
+        f"cached_models: {', '.join(models) if models else '(none cached)'}\n"
         f"default_model: {DEFAULT_MODEL}\n"
         f"default_num_ctx: {DEFAULT_NUM_CTX}\n"
         f"max_input_chars: {MAX_INPUT_CHARS}"
     )
-    return {"content": [{"type": "text", "text": text}], "isError": False}
 
 
 def _handle_local_run(args: dict) -> dict:
-    allow_battery = bool(args.get("allow_battery", False))
-    if is_on_battery() and not allow_battery:
-        return {
-            "content": [
-                {
-                    "type": "text",
-                    "text": "[local_worker skipped: on battery; use cloud executor directly]",
-                }
-            ],
-            "isError": False,
-        }
+    if is_on_battery() and not bool(args.get("allow_battery", False)):
+        return _text("[local_worker skipped: on battery; use cloud executor directly]")
 
     instruction = str(args.get("instruction") or "").strip()
     if not instruction:
-        return {
-            "content": [{"type": "text", "text": "Error: instruction is required."}],
-            "isError": True,
-        }
+        return _text("Error: instruction is required.", err=True)
 
     file_paths = args.get("file_paths") or []
     if not isinstance(file_paths, list):
-        return {
-            "content": [
-                {"type": "text", "text": "Error: file_paths must be a list of strings."}
-            ],
-            "isError": True,
-        }
+        return _text("Error: file_paths must be a list of strings.", err=True)
 
     inline_text = str(args.get("inline_text") or "")
     model = str(args.get("model") or DEFAULT_MODEL).strip() or DEFAULT_MODEL
@@ -359,56 +304,21 @@ def _handle_local_run(args: dict) -> dict:
     parts = [f"Instruction:\n{instruction}"]
     for raw_path in file_paths:
         path_str = str(raw_path)
-        blocked = _is_sensitive_path(path_str)
-        if blocked:
-            return {
-                "content": [
-                    {
-                        "type": "text",
-                        "text": f"Error: blocked sensitive path: {blocked}",
-                    }
-                ],
-                "isError": True,
-            }
+        if blocked := is_sensitive_path(path_str):
+            return _text(f"Error: blocked sensitive path: {blocked}", err=True)
         p = pathlib.Path(path_str).expanduser()
         if not p.is_file():
-            return {
-                "content": [
-                    {"type": "text", "text": f"Error: file not found: {path_str}"}
-                ],
-                "isError": True,
-            }
+            return _text(f"Error: file not found: {path_str}", err=True)
         try:
             file_size = p.stat().st_size
-        except OSError as exc:
-            return {
-                "content": [
-                    {"type": "text", "text": f"Error stating {path_str}: {exc}"}
-                ],
-                "isError": True,
-            }
-        if file_size > MAX_FILE_BYTES:
-            return {
-                "content": [
-                    {
-                        "type": "text",
-                        "text": (
-                            f"Error: {path_str} is {file_size} bytes, exceeding "
-                            f"the {MAX_FILE_BYTES}-byte per-file limit."
-                        ),
-                    }
-                ],
-                "isError": True,
-            }
-        try:
+            if file_size > MAX_FILE_BYTES:
+                return _text(
+                    f"Error: {path_str} is {file_size} bytes, exceeding the {MAX_FILE_BYTES}-byte per-file limit.",
+                    err=True,
+                )
             content = p.read_text(encoding="utf-8", errors="replace")
         except OSError as exc:
-            return {
-                "content": [
-                    {"type": "text", "text": f"Error reading {path_str}: {exc}"}
-                ],
-                "isError": True,
-            }
+            return _text(f"Error reading {path_str}: {exc}", err=True)
         parts.append(f"\n--- File: {path_str} ---\n{content}")
 
     if inline_text:
@@ -416,94 +326,52 @@ def _handle_local_run(args: dict) -> dict:
 
     combined = "\n".join(parts)
     if len(combined) > MAX_INPUT_CHARS:
-        return {
-            "content": [
-                {
-                    "type": "text",
-                    "text": (
-                        f"Error: combined input length ({len(combined)} chars) exceeds "
-                        f"the {MAX_INPUT_CHARS}-char limit. Narrow file_paths or inline_text."
-                    ),
-                }
-            ],
-            "isError": True,
+        return _text(
+            f"Error: combined input length ({len(combined)} chars) exceeds the {MAX_INPUT_CHARS}-char limit.",
+            err=True,
+        )
+    if has_secret(combined):
+        return _text(
+            "Error: possible secret/API key/private key detected in input; aborting.",
+            err=True,
+        )
+
+    resp, err = _post_chat(
+        {
+            "model": model,
+            "messages": [{"role": "user", "content": combined}],
+            "stream": False,
+            "think": think,
+            "options": {
+                "num_ctx": DEFAULT_NUM_CTX,
+                "temperature": 0.1,
+                "num_predict": num_predict,
+            },
         }
+    )
+    if err or resp is None:
+        return _text(f"Error: {err}", err=True)
 
-    if SECRET_RE.search(combined):
-        return {
-            "content": [
-                {
-                    "type": "text",
-                    "text": "Error: possible secret/API key/private key detected in input; aborting.",
-                }
-            ],
-            "isError": True,
-        }
-
-    try:
-        ok, err = _ensure_ollama_running()
-        if not ok:
-            return {
-                "content": [{"type": "text", "text": f"Error: {err}"}],
-                "isError": True,
-            }
-
-        with open(_inflight_lock_path(), "a+", encoding="utf-8") as lock_file:
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_SH)
-            try:
-                payload = {
-                    "model": model,
-                    "messages": [{"role": "user", "content": combined}],
-                    "stream": False,
-                    "think": think,
-                    "options": {
-                        "num_ctx": DEFAULT_NUM_CTX,
-                        "num_predict": num_predict,
-                        "temperature": 0.1,
-                    },
-                }
-                resp, err = _post_chat(payload)
-                if err or resp is None:
-                    return {
-                        "content": [{"type": "text", "text": f"Error: {err}"}],
-                        "isError": True,
-                    }
-
-                msg = resp.get("message") or {}
-                reply = str(msg.get("content") or "").strip()
-                if not think:
-                    reply = re.sub(
-                        r"^\s*(?:<think>)?.*?</think>\s*",
-                        "",
-                        reply,
-                        count=1,
-                        flags=re.DOTALL,
-                    ).strip()
-                used_model = str(resp.get("model") or model)
-                prompt_tok = int(resp.get("prompt_eval_count") or 0)
-                eval_tok = int(resp.get("eval_count") or 0)
-                eval_ns = int(resp.get("eval_duration") or 0)
-                tok_s = (eval_tok / (eval_ns / 1e9)) if eval_ns > 0 else 0.0
-                footer = (
-                    f"\n\n[local_worker: model={used_model}, prompt_tok={prompt_tok}, "
-                    f"eval_tok={eval_tok}, tok/s={tok_s:.1f}]"
-                )
-                return {
-                    "content": [{"type": "text", "text": f"{reply}{footer}"}],
-                    "isError": False,
-                }
-            finally:
-                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
-    finally:
-        _touch_ollama_warm()
+    msg = resp.get("message") or {}
+    reply = str(msg.get("content") or "") if isinstance(msg, dict) else ""
+    if not think:
+        reply = _THINK_RE.sub("", reply, count=1)
+    reply = reply.strip()
+    used_model = str(resp.get("model") or model)
+    prompt_tok = int(resp.get("prompt_eval_count") or 0)
+    eval_tok = int(resp.get("eval_count") or 0)
+    eval_ns = int(resp.get("eval_duration") or 0)
+    tok_s = (eval_tok / (eval_ns / 1e9)) if eval_ns > 0 else 0.0
+    return _text(
+        f"{reply}\n\n[local_worker: model={used_model}, prompt_tok={prompt_tok}, eval_tok={eval_tok}, tok/s={tok_s:.1f}]"
+    )
 
 
 def _send_response(msg_id: object, result: object = None, error: object = None) -> None:
     payload: dict[str, object] = {"jsonrpc": "2.0", "id": msg_id}
-    if error is not None:
-        payload["error"] = error
-    else:
-        payload["result"] = result
+    payload["error" if error is not None else "result"] = (
+        error if error is not None else result
+    )
     sys.stdout.write(json.dumps(payload) + "\n")
     sys.stdout.flush()
 
@@ -512,49 +380,35 @@ def _handle_request(req: dict) -> None:
     method = req.get("method")
     msg_id = req.get("id")
     params = req.get("params") or {}
-
     if method == "notifications/initialized":
         return
-
     if method == "initialize":
-        proto = params.get("protocolVersion") or "2024-11-05"
         _send_response(
             msg_id,
             result={
-                "protocolVersion": proto,
+                "protocolVersion": params.get("protocolVersion") or "2024-11-05",
                 "capabilities": {"tools": {}},
                 "serverInfo": {"name": "local_worker", "version": "1.0.0"},
             },
         )
-        return
-
-    if method == "ping":
+    elif method == "ping":
         _send_response(msg_id, result={})
-        return
-
-    if method == "tools/list":
+    elif method == "tools/list":
         _send_response(msg_id, result={"tools": TOOLS})
-        return
-
-    if method == "tools/call":
+    elif method == "tools/call":
         name = params.get("name")
         arguments = params.get("arguments") or {}
         if name == "local_status":
             _send_response(msg_id, result=_handle_local_status())
-            return
-        if name == "local_run":
+        elif name == "local_run":
             _send_response(msg_id, result=_handle_local_run(arguments))
-            return
+        else:
+            _send_response(
+                msg_id, error={"code": -32602, "message": f"Unknown tool: {name}"}
+            )
+    elif msg_id is not None:
         _send_response(
-            msg_id,
-            error={"code": -32602, "message": f"Unknown tool: {name}"},
-        )
-        return
-
-    if msg_id is not None:
-        _send_response(
-            msg_id,
-            error={"code": -32601, "message": f"Method not found: {method}"},
+            msg_id, error={"code": -32601, "message": f"Method not found: {method}"}
         )
 
 
@@ -566,10 +420,7 @@ def main() -> None:
         try:
             req = json.loads(stripped)
         except json.JSONDecodeError:
-            _send_response(
-                None,
-                error={"code": -32700, "message": "Parse error"},
-            )
+            _send_response(None, error={"code": -32700, "message": "Parse error"})
             continue
         if isinstance(req, dict):
             _handle_request(req)

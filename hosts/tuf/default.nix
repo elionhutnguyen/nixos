@@ -17,7 +17,6 @@
         imports = [ ./_hardware-configuration.nix ];
 
         boot = {
-          initrd.kernelModules = [ "amdgpu" ];
           kernelModules = [ "asus_nb_wmi" ];
           extraModprobeConfig = ''
             options rtw88_pci disable_aspm=1
@@ -31,7 +30,7 @@
           displayManager.noctalia-greeter.settings.output.scales = "eDP-1:1";
 
           udev.extraRules = ''
-            ACTION=="add|change", SUBSYSTEM=="power_supply", ATTR{charge_control_end_threshold}!="", ATTR{charge_control_end_threshold}="80"
+            ACTION=="add|change", SUBSYSTEM=="power_supply", ATTR{charge_control_end_threshold}!="", ATTR{charge_control_end_threshold}!="80", ATTR{charge_control_end_threshold}="80"
           '';
         };
 

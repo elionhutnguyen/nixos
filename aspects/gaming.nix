@@ -73,6 +73,18 @@ _: {
             amethyst
           ];
 
+        xdg = {
+          desktopEntries.amethyst-nxm = {
+            name = "Amethyst NXM Handler";
+            exec = "${amethyst}/bin/amethyst-mod-manager --nxm %u";
+            noDisplay = true;
+            mimeType = [ "x-scheme-handler/nxm" ];
+          };
+          mimeApps.defaultApplications = {
+            "x-scheme-handler/nxm" = [ "amethyst-nxm.desktop" ];
+          };
+        };
+
         programs.mangohud = {
           enable = true;
           enableSessionWide = false;

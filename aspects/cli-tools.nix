@@ -74,8 +74,14 @@ _: {
       programs = {
         ripgrep.enable = true;
         fd.enable = true;
-        btop.enable = true;
-        bat.enable = true;
+        btop = {
+          enable = true;
+          settings.color_theme = "TTY";
+        };
+        bat = {
+          enable = true;
+          config.theme = "ansi";
+        };
         fastfetch = {
           enable = true;
           settings = {
@@ -140,14 +146,6 @@ _: {
                   for = "unix";
                 }
               ];
-              pdf = [
-                {
-                  run = "sioyek %s";
-                  orphan = true;
-                  desc = "Sioyek";
-                  for = "unix";
-                }
-              ];
               browser = [
                 {
                   run = "brave-origin %s";
@@ -172,14 +170,6 @@ _: {
                   for = "unix";
                 }
               ];
-              image = [
-                {
-                  run = "swayimg %s";
-                  orphan = true;
-                  desc = "Swayimg";
-                  for = "unix";
-                }
-              ];
               annotate = [
                 {
                   run = "noctalia msg annotate %s1";
@@ -188,28 +178,12 @@ _: {
                   for = "unix";
                 }
               ];
-              play = [
-                {
-                  run = "mpv %s";
-                  orphan = true;
-                  desc = "MPV";
-                  for = "unix";
-                }
-              ];
-              office = [
-                {
-                  run = "onlyoffice-desktopeditors %s";
-                  orphan = true;
-                  desc = "OnlyOffice";
-                  for = "unix";
-                }
-              ];
             };
             open.prepend_rules = [
               {
                 mime = "application/pdf";
                 use = [
-                  "pdf"
+                  "open"
                   "browser"
                   "firefox"
                 ];
@@ -217,23 +191,15 @@ _: {
               {
                 mime = "image/*";
                 use = [
-                  "image"
+                  "open"
                   "annotate"
                   "browser"
                   "firefox"
                 ];
               }
               {
-                mime = "application/dicom";
-                use = [ "image" ];
-              }
-              {
                 url = "*.dcm";
-                use = [ "image" ];
-              }
-              {
-                mime = "{audio,video}/*";
-                use = [ "play" ];
+                use = [ "open" ];
               }
               {
                 url = "*.{csv,tsv,parquet,sqlite,db}";
@@ -242,10 +208,6 @@ _: {
                   "edit"
                   "vscode"
                 ];
-              }
-              {
-                url = "*.{doc,docx,xls,xlsx,ppt,pptx,odt,ods,odp,rtf}";
-                use = [ "office" ];
               }
               {
                 url = "*.{html,htm}";

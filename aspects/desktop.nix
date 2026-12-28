@@ -1,6 +1,7 @@
 # aspects/desktop.nix
-# Aspect: Umbriel + Noctalia v5 + Noctalia Greeter + WezTerm
-_: {
+# Aspect: Umbriel + Noctalia v5 + Noctalia Greeter + WezTerm + Typography/GTK/Qt/Cursor theming
+{ lib, ... }:
+{
   den.aspects.desktop = {
     nixos =
       {
@@ -10,6 +11,35 @@ _: {
         ...
       }:
       {
+        fonts = {
+          enableDefaultPackages = true;
+          packages = with pkgs; [
+            inter
+            noto-fonts
+            noto-fonts-cjk-sans
+            noto-fonts-cjk-serif
+            nerd-fonts.jetbrains-mono
+          ];
+          fontconfig = {
+            subpixel.rgba = "rgb";
+            defaultFonts = {
+              serif = [
+                "Noto Serif"
+                "Noto Serif CJK TC"
+                "Noto Serif CJK SC"
+              ];
+              sansSerif = [
+                "Inter"
+                "Noto Sans"
+                "Noto Sans CJK TC"
+                "Noto Sans CJK SC"
+              ];
+              monospace = [ "JetBrainsMono Nerd Font" ];
+              emoji = [ "Noto Color Emoji" ];
+            };
+          };
+        };
+
         programs = {
           dconf.enable = true;
           umbriel.enable = true;
@@ -27,7 +57,6 @@ _: {
             pkgs.wlr-randr
             pkgs.jq
             pkgs.ddcutil
-            config.services.displayManager.noctalia-greeter.package
           ];
           sessionVariables = {
             NIXOS_OZONE_WL = "1";
@@ -44,14 +73,12 @@ _: {
 
           displayManager.noctalia-greeter = {
             enable = true;
-            passwordlessSyncUsers = [ "elio" ];
             cursorTheme = {
               package = pkgs.bibata-cursors;
               name = "Bibata-Modern-Classic";
             };
             settings = {
               session.default = "umbriel";
-              user.default = "elio";
               appearance = {
                 scheme = "Catppuccin";
                 theme_mode = "dark";
@@ -84,7 +111,6 @@ _: {
     homeManager =
       {
         config,
-        lib,
         pkgs,
         ...
       }:
@@ -101,42 +127,20 @@ _: {
           text = builtins.readFile ../scripts/noctalia-launcher.sh;
         };
 
-        displayWake = pkgs.writeShellApplication {
-          name = "display-wake";
-          runtimeInputs = [
-            pkgs.coreutils
-            pkgs.gawk
+        displayCtl = pkgs.writeShellApplication {
+          name = "display-ctl";
+          runtimeInputs = with pkgs; [
+            jq
+            gawk
+            fzf
+            wl-mirror
+            wlr-randr
+            procps
+            util-linux
+            libnotify
+            coreutils
           ];
-          text = builtins.readFile ../scripts/display-wake.sh;
-        };
-
-        displayMode = pkgs.writeShellApplication {
-          name = "display-mode";
-          runtimeInputs =
-            (with pkgs; [
-              jq
-              gawk
-              fzf
-              wl-mirror
-              wlr-randr
-              procps
-              util-linux
-              libnotify
-              coreutils
-            ])
-            ++ [ displayWake ];
-          text = builtins.readFile ../scripts/display-mode.sh;
-        };
-
-        lidHandler = pkgs.writeShellApplication {
-          name = "lid-handler";
-          runtimeInputs = [
-            pkgs.jq
-            pkgs.wlr-randr
-            pkgs.coreutils
-            displayWake
-          ];
-          text = builtins.readFile ../scripts/lid-handler.sh;
+          text = builtins.readFile ../scripts/display-ctl.sh;
         };
 
         screenOcr = pkgs.writeShellApplication {
@@ -159,24 +163,41 @@ _: {
         };
       in
       {
+        gtk = {
+          enable = true;
+          theme = {
+            name = "adw-gtk3";
+            package = pkgs.adw-gtk3;
+          };
+          iconTheme = {
+            name = "MoreWaita";
+            package = pkgs.morewaita-icon-theme;
+          };
+          gtk4.theme = null;
+        };
+
+        qt = {
+          enable = true;
+          platformTheme.name = "gtk3";
+        };
+
         home = {
           packages = [
-            displayMode
-            displayWake
-            lidHandler
+            displayCtl
             noctaliaLauncher
             screenOcr
           ];
 
-          sessionVariables.TERMINAL = "wezterm";
-        };
-
-        services.swayidle = {
-          enable = true;
-          events = {
-            before-sleep = "noctalia msg session lock";
-            after-resume = "${lib.getExe displayWake}";
+          pointerCursor = {
+            enable = true;
+            package = pkgs.bibata-cursors;
+            name = "Bibata-Modern-Classic";
+            size = 24;
+            gtk.enable = true;
+            x11.enable = true;
           };
+
+          sessionVariables.TERMINAL = "wezterm";
         };
 
         programs.wezterm = {
@@ -222,5 +243,21 @@ _: {
           };
         };
       };
+
+    includes = [
+      (
+        { host, ... }:
+        let
+          userNames = builtins.attrNames host.users;
+          primaryUser = builtins.head userNames;
+        in
+        lib.optionalAttrs (userNames != [ ]) {
+          nixos.services.displayManager.noctalia-greeter = {
+            passwordlessSyncUsers = userNames;
+            settings.user.default = primaryUser;
+          };
+        }
+      )
+    ];
   };
 }

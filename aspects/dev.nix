@@ -1,7 +1,7 @@
-# aspects/vcs.nix
-# Aspect: Git VCS suite with Delta, LazyGit, GH & standalone AI commit helper (gcm)
+# aspects/dev.nix
+# Aspect: Neovim editor & Git VCS suite (Delta, LazyGit, GH, SSH, standalone gcm)
 _: {
-  den.aspects.vcs.homeManager =
+  den.aspects.dev.homeManager =
     { config, pkgs, ... }:
     let
       sshSigningKey = "${config.home.homeDirectory}/.ssh/id_ed25519.pub";
@@ -22,19 +22,82 @@ _: {
         ];
         runtimeEnv = {
           SECRET_SCAN_SCRIPT = "${../scripts/secret-scan.sh}";
+          SECRET_PATTERNS_FILE = "${../scripts/secret-patterns.txt}";
         };
         text = builtins.readFile ../scripts/gcm.sh;
       };
     in
     {
-      home.packages = [
-        gcm
-        pkgs.difftastic
-      ];
+      home.packages = [ gcm ];
 
       services.ssh-agent.enable = true;
 
+      xdg.configFile."nvim".source =
+        config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/workspace/nixos/config/nvim";
+
       programs = {
+        neovim = {
+          enable = true;
+          sideloadInitLua = true;
+          defaultEditor = true;
+          viAlias = true;
+          vimAlias = true;
+          vimdiffAlias = true;
+
+          extraPackages = with pkgs; [
+            nixd
+            lua-language-server
+            bash-language-server
+            marksman
+            harper
+            taplo
+            yaml-language-server
+            vscode-langservers-extracted
+          ];
+
+          plugins = with pkgs.vimPlugins; [
+            catppuccin-nvim
+            nvim-web-devicons
+            (nvim-treesitter.withPlugins (
+              p: with p; [
+                bash
+                diff
+                git_config
+                git_rebase
+                gitcommit
+                gitignore
+                json
+                lua
+                luadoc
+                luau
+                markdown
+                markdown_inline
+                nix
+                python
+                query
+                regex
+                sql
+                toml
+                vim
+                vimdoc
+                yaml
+              ]
+            ))
+            oil-nvim
+            plenary-nvim
+            telescope-nvim
+            telescope-fzf-native-nvim
+            telescope-ui-select-nvim
+            nvim-lspconfig
+            blink-cmp
+            conform-nvim
+            gitsigns-nvim
+            which-key-nvim
+            mini-nvim
+            render-markdown-nvim
+          ];
+        };
+
         ssh = {
           enable = true;
           enableDefaultConfig = false;
@@ -49,6 +112,7 @@ _: {
           enable = true;
           enableGitIntegration = true;
           options = {
+            syntax-theme = "ansi";
             navigate = true;
             side-by-side = true;
             line-numbers = true;
@@ -129,7 +193,6 @@ _: {
               st = "status -sb";
               lg = "log --graph --abbrev-commit --decorate --format=format:'%C(bold blue)%h%C(reset) - %C(bold green)(%ar)%C(reset) %C(white)%s%C(reset) %C(dim white)- %an%C(reset)%C(auto)%d%C(reset)'";
               unstage = "restore --staged";
-              difft = "-c diff.external=difft diff";
             };
           };
         };

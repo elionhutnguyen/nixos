@@ -143,18 +143,6 @@ kind = "path"
 location = "~/workspace/nixos/config/noctalia"
 enabled = true
 
-[[plugins.source]]
-name = "official"
-kind = "git"
-location = "https://github.com/noctalia-dev/official-plugins"
-enabled = false
-
-[[plugins.source]]
-name = "community"
-kind = "git"
-location = "https://github.com/noctalia-dev/community-plugins"
-enabled = false
-
 [bar]
 order = ["default"]
 
@@ -272,7 +260,7 @@ timeout = 300.0
 enabled = true
 action = "screen_off"
 timeout = 600.0
-resume_command = "display-wake"
+resume_command = "display-ctl wake"
 
 [notification]
 max_visible = 4

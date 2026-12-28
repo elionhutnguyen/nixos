@@ -103,7 +103,7 @@ local function refresh()
 			{ "Mode", target and target.mode or "n/a" },
 			{ "HDR", target and target.hdr or "n/a" },
 			{ "Scanout", target and target.scanout or "n/a" },
-			{ "Click", "Open display-mode" },
+			{ "Click", "Open display-ctl" },
 		})
 	end)
 end
@@ -121,7 +121,7 @@ end
 
 function onClick()
 	noctalia.runAsync(
-		{ "wezterm", "start", "--always-new-process", "--class", "dev.elio.display-mode", "--", "display-mode" },
+		{ "wezterm", "start", "--always-new-process", "--class", "dev.elio.display-mode", "--", "display-ctl" },
 		function() end
 	)
 end

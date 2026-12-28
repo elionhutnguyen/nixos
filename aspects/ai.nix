@@ -1,7 +1,7 @@
-# aspects/antigravity.nix
-# Aspect: Google Antigravity CLI (`agy`) & unified `ai` workflow CLI
+# aspects/ai.nix
+# Aspect: Google Antigravity CLI (`agy`), unified `ai` CLI & RTD3-safe socket-activated Ollama
 _: {
-  den.aspects.antigravity.homeManager =
+  den.aspects.ai.homeManager =
     {
       config,
       lib,
@@ -9,55 +9,72 @@ _: {
       ...
     }:
     let
-      globalGemini = "${config.home.homeDirectory}/workspace/nixos/config/gemini/GEMINI.md";
-      jq = lib.getExe pkgs.jq;
+      home = config.home.homeDirectory;
+      globalGemini = "${home}/workspace/nixos/config/gemini/GEMINI.md";
 
-      preGuardScript = pkgs.writeShellScript "agy-pre-guard" ''
-        exec ${lib.getExe pkgs.python3} ${../scripts/agy-pre-guard.py}
-      '';
+      sensitiveDirs = map (rel: "${home}/${rel}") [
+        ".ssh"
+        ".config/rclone"
+        ".config/gh"
+        ".config/ai"
+        ".config/syncthing"
+        ".config/npm"
+        ".config/docker"
+        ".local/share/gnupg"
+        ".local/share/keyrings"
+      ];
 
-      postFormatScript = pkgs.writeShellScript "agy-post-format" ''
-        payload=$(cat)
-        {
-          IFS= read -r err || true
-          IFS= read -r cwd || true
-          IFS= read -r path || true
-        } < <(
-          printf '%s' "$payload" | ${jq} -r '
-            (if .error then "1" else "" end),
-            (.cwd // .workspacePaths[0] // ""),
-            (.toolCall.args.Path // .toolCall.args.path // "")
-          ' 2>/dev/null || true
-        )
-        if [ -n "$err" ]; then
-          printf '{}\n'
-          exit 0
-        fi
-        if [ -n "$path" ] && [ "''${path#/}" = "$path" ] && [ -n "$cwd" ]; then
-          path="$cwd/$path"
-        fi
-        if [ -n "$path" ] && [ -f "$path" ]; then
-          case "$path" in
-            *.nix)  ${lib.getExe pkgs.nixfmt} -- "$path" >/dev/null 2>&1 || true ;;
-            *.py)   ${lib.getExe pkgs.ruff} format --no-cache -- "$path" >/dev/null 2>&1 || true ;;
-            *.lua)  ${lib.getExe pkgs.stylua} -- "$path" >/dev/null 2>&1 || true ;;
-            *.luau) ${lib.getExe pkgs.stylua} -- "$path" >/dev/null 2>&1 || true ;;
-            *.sh)   ${lib.getExe pkgs.shfmt} -w -- "$path" >/dev/null 2>&1 || true ;;
-          esac
-        fi
-        printf '{}\n'
-      '';
-
-      ollamaWarm = pkgs.writeShellApplication {
-        name = "ollama-warm";
+      postFormatScript = pkgs.writeShellApplication {
+        name = "agy-post-format";
         runtimeInputs = [
-          pkgs.coreutils
-          pkgs.curl
-          pkgs.util-linux
-          pkgs.ollama-cuda
+          pkgs.jq
+          pkgs.nixfmt
+          pkgs.ruff
+          pkgs.stylua
+          pkgs.shfmt
         ];
-        text = builtins.readFile ../scripts/ollama-warm.sh;
+        text = ''
+          payload=$(cat)
+          {
+            IFS= read -r err || true
+            IFS= read -r cwd || true
+            IFS= read -r path || true
+          } < <(
+            printf '%s' "$payload" | jq -r '
+              (if .error then "1" else "" end),
+              (.cwd // .workspacePaths[0] // ""),
+              (.toolCall.args.Path // .toolCall.args.path // "")
+            ' 2>/dev/null || true
+          )
+          if [ -n "$err" ]; then
+            printf '{}\n'
+            exit 0
+          fi
+          if [ -n "$path" ] && [ "''${path#/}" = "$path" ] && [ -n "$cwd" ]; then
+            path="$cwd/$path"
+          fi
+          if [ -n "$path" ] && [ -f "$path" ]; then
+            case "$path" in
+              *.nix)  nixfmt -- "$path" >/dev/null 2>&1 || true ;;
+              *.py)   ruff format --no-cache -- "$path" >/dev/null 2>&1 || true ;;
+              *.lua)  stylua -- "$path" >/dev/null 2>&1 || true ;;
+              *.luau) stylua -- "$path" >/dev/null 2>&1 || true ;;
+              *.sh)   shfmt -w -- "$path" >/dev/null 2>&1 || true ;;
+            esac
+          fi
+          printf '{}\n'
+        '';
       };
+
+      ollamaWait = pkgs.writeShellScript "ollama-wait" ''
+        for _ in $(${pkgs.coreutils}/bin/seq 1 75); do
+          if ${lib.getExe pkgs.curl} -sf http://127.0.0.1:11435/api/tags >/dev/null 2>&1; then
+            exit 0
+          fi
+          ${pkgs.coreutils}/bin/sleep 0.2
+        done
+        exit 1
+      '';
 
       ai = pkgs.writeShellApplication {
         name = "ai";
@@ -77,6 +94,7 @@ _: {
         ];
         runtimeEnv = {
           SECRET_SCAN_SCRIPT = "${../scripts/secret-scan.sh}";
+          SECRET_PATTERNS_FILE = "${../scripts/secret-patterns.txt}";
         };
         text = builtins.readFile ../scripts/ai.sh;
       };
@@ -85,9 +103,12 @@ _: {
         name = "local-worker-mcp";
         runtimeInputs = [
           pkgs.python3
-          pkgs.ollama-cuda
-          ollamaWarm
+          pkgs.systemd
         ];
+        runtimeEnv = {
+          SECRET_PATTERNS_FILE = "${../scripts/secret-patterns.txt}";
+          SENSITIVE_DIRS_FILE = "${pkgs.writeText "sensitive-dirs.json" (builtins.toJSON sensitiveDirs)}";
+        };
         text = ''
           exec python3 -B ${../scripts/local-worker-mcp.py} "$@"
         '';
@@ -97,7 +118,6 @@ _: {
       home = {
         packages = [
           ai
-          ollamaWarm
           pkgs.ollama-cuda
         ];
         sessionVariables.OLLAMA_MODELS = "${config.xdg.dataHome}/ollama/models";
@@ -105,30 +125,66 @@ _: {
           ".gemini/GEMINI.md".source = config.lib.file.mkOutOfStoreSymlink globalGemini;
           ".gemini/config/hooks.json".text = builtins.toJSON {
             elio-guardrails = {
-              PreToolUse = [
-                {
-                  matcher = "read_file|write_file|edit_file|run_command";
-                  hooks = [
-                    {
-                      type = "command";
-                      command = "${preGuardScript}";
-                      timeout = 10;
-                    }
-                  ];
-                }
-              ];
               PostToolUse = [
                 {
                   matcher = "write_file|edit_file";
                   hooks = [
                     {
                       type = "command";
-                      command = "${postFormatScript}";
+                      command = lib.getExe postFormatScript;
                       timeout = 20;
                     }
                   ];
                 }
               ];
+            };
+          };
+        };
+      };
+
+      systemd.user = {
+        sockets.ollama-proxy = {
+          Socket.ListenStream = "127.0.0.1:11434";
+          Install.WantedBy = [ "sockets.target" ];
+        };
+
+        services = {
+          ollama-proxy = {
+            Unit = {
+              Description = "Idle-stopping proxy for Ollama";
+              Requires = [
+                "ollama.service"
+                "ollama-proxy.socket"
+              ];
+              After = [
+                "ollama.service"
+                "ollama-proxy.socket"
+              ];
+            };
+            Service = {
+              Type = "notify";
+              ExecStart = "${pkgs.systemd}/lib/systemd/systemd-socket-proxyd --exit-idle-time=3m 127.0.0.1:11435";
+            };
+          };
+
+          ollama = {
+            Unit = {
+              Description = "On-demand Ollama server (RTD3-safe)";
+              StopWhenUnneeded = true;
+            };
+            Service = {
+              Type = "simple";
+              Environment = [
+                "OLLAMA_HOST=127.0.0.1:11435"
+                "OLLAMA_MODELS=${config.xdg.dataHome}/ollama/models"
+                "OLLAMA_KEEP_ALIVE=3m"
+                "OLLAMA_FLASH_ATTENTION=1"
+                "OLLAMA_KV_CACHE_TYPE=q8_0"
+                "OLLAMA_MAX_LOADED_MODELS=1"
+              ];
+              ExecStart = "${lib.getExe pkgs.ollama-cuda} serve";
+              ExecStartPost = "${ollamaWait}";
+              TimeoutStartSec = 20;
             };
           };
         };
@@ -162,9 +218,6 @@ _: {
             "read_file(/run/opengl-driver)"
             "read_file(/etc)"
             "write_file(/tmp)"
-            "command(nix eval)"
-            "command(nix flake show)"
-            "command(nix flake metadata)"
             "command(nixfmt)"
             "command(statix)"
             "command(deadnix)"
@@ -187,36 +240,34 @@ _: {
 
           # Terminal sandbox requires absolute paths for global read_file/write_file deny rules
           # (relative paths like `.env` or `data/` cause `sandbox configuration error: non-absolute file path`).
-          deny = [
-            "read_file(${config.home.homeDirectory}/.ssh)"
-            "write_file(${config.home.homeDirectory}/.ssh)"
-            "read_file(${config.home.homeDirectory}/.config/rclone)"
-            "write_file(${config.home.homeDirectory}/.config/rclone)"
-            "read_file(${config.home.homeDirectory}/.config/gh)"
-            "write_file(${config.home.homeDirectory}/.config/gh)"
-            "read_file(${config.home.homeDirectory}/.config/ai)"
-            "write_file(${config.home.homeDirectory}/.config/ai)"
-            "read_file(${config.home.homeDirectory}/.config/syncthing)"
-            "write_file(${config.home.homeDirectory}/.config/syncthing)"
-            "read_file(${config.home.homeDirectory}/.config/npm)"
-            "write_file(${config.home.homeDirectory}/.config/npm)"
-            "read_file(${config.home.homeDirectory}/.config/docker)"
-            "write_file(${config.home.homeDirectory}/.config/docker)"
-            "read_file(${config.home.homeDirectory}/.local/share/gnupg)"
-            "write_file(${config.home.homeDirectory}/.local/share/gnupg)"
-            "read_file(${config.home.homeDirectory}/.local/share/keyrings)"
-            "write_file(${config.home.homeDirectory}/.local/share/keyrings)"
-            "command(rm)"
-            "command(sudo)"
-            "command(gh auth token)"
-            "command(nix-env)"
-            "command(nix profile)"
-            "command(nix-collect-garbage)"
-            "command(uv tool install)"
-            "command(uv pip)"
-          ];
+          deny =
+            (lib.concatMap (d: [
+              "read_file(${d})"
+              "write_file(${d})"
+            ]) sensitiveDirs)
+            ++ [
+              "read_file(${home}/.netrc)"
+              "write_file(${home}/.netrc)"
+              "read_file(${home}/.git-credentials)"
+              "write_file(${home}/.git-credentials)"
+              "command(rm)"
+              "command(unlink)"
+              "command(shred)"
+              "command(sudo)"
+              "command(gh auth token)"
+              "command(nix-env)"
+              "command(nix profile)"
+              "command(nix-collect-garbage)"
+              "command(uv tool install)"
+              "command(uv pip)"
+            ];
 
           ask = [
+            "command(sh)"
+            "command(bash)"
+            "command(zsh)"
+            "command(xargs)"
+            "command(env)"
             "command(git add)"
             "command(git commit)"
             "command(git checkout)"
@@ -244,11 +295,14 @@ _: {
             "command(gh api)"
             "command(nh)"
             "command(nixos-rebuild)"
+            "command(nix eval)"
+            "command(nix flake show)"
+            "command(nix flake metadata)"
+            "command(nix flake check)"
             "command(nix build)"
             "command(nix run)"
             "command(nix develop)"
             "command(nix shell)"
-            "command(nix flake check)"
             "command(nix flake update)"
             "command(nix flake lock)"
             "command(rclone)"

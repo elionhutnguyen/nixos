@@ -23,17 +23,14 @@
 
     aspects.laptop-base.includes = with den.aspects; [
       system
-      nix-daemon
       nvidia-prime
       locale
-      storage
       media
       gaming
       xdg
-      theming
       desktop
       zsh
-      browsers
+      apps
     ];
 
     schema.user.includes = [ den.batteries.user-aspects ];

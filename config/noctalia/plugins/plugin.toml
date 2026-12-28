@@ -20,3 +20,7 @@ entry = "layout.luau"
 [[widget]]
 id = "display"
 entry = "display.luau"
+
+[[service]]
+id = "resume"
+entry = "resume.luau"

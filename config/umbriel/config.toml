@@ -4,8 +4,8 @@
 # Includes
 [include.optional]
 files = [
-  "/home/elio/.config/umbriel/display-profile.toml",
-  "/home/elio/.config/umbriel/noctalia.toml",
+  "~/.config/umbriel/display-profile.toml",
+  "~/.config/umbriel/noctalia.toml",
 ]
 
 # General
@@ -22,8 +22,8 @@ back_and_forth = true
 
 # Lid events
 [events]
-lid_close = "lid-handler close"
-lid_open = "lid-handler open"
+lid_close = "display-ctl lid close"
+lid_open = "display-ctl lid open"
 
 # Inputs
 [input]
@@ -212,29 +212,23 @@ match.title = '^Red Dead Redemption 2$'
 default_fullscreen = true
 
 [[window_rule]]
-match.app_id = '^dev\.elio\.(display-mode|scrollback)$'
-blur = false
-dim_behind = 0.35
-
-[[window_rule]]
-match.app_id = '^dev\.elio\.sysmon$'
+match.app_id = '^dev\.elio\.(sysmon|scratch-term)$'
 default_floating = true
 default_floating_size = { width = 0.82, height = 0.78 }
 
 [[window_rule]]
 match.app_id = '^dev\.elio\.display-mode$'
+blur = false
+dim_behind = 0.35
 default_floating = true
 default_floating_size_px = { width = 860, height = 380 }
 
 [[window_rule]]
 match.app_id = '^dev\.elio\.scrollback$'
+blur = false
+dim_behind = 0.35
 default_floating = true
 default_floating_size = { width = 0.85, height = 0.85 }
-
-[[window_rule]]
-match.app_id = '^dev\.elio\.scratch-term$'
-default_floating = true
-default_floating_size = { width = 0.82, height = 0.78 }
 
 [[window_rule]]
 match.app_id = '^(mpv|sioyek)$'
@@ -246,29 +240,13 @@ block_capture = true
 windowed_fullscreen = true
 
 [[window_rule]]
-match.app_id = '^(it\.catboy\.ripdrag|ripdrag)$'
-default_floating = true
-
-[[window_rule]]
-match.app_id = '^xdg-desktop-portal.*$'
-default_floating = true
-
-[[window_rule]]
-match.app_id = '^dev\.noctalia\.UmbrielSharePicker$'
+match.app_id = '^(it\.catboy\.ripdrag|ripdrag|xdg-desktop-portal.*|dev\.noctalia\.UmbrielSharePicker|org\.fcitx\..*|fcitx5-config-qt)$'
 default_floating = true
 
 [[window_rule]]
 match.app_id = '^dev\.noctalia\.Noctalia$'
 default_floating = true
 default_floating_size = { width = 0.65, height = 0.80 }
-
-[[window_rule]]
-match.app_id = '^org\.fcitx\..*$'
-default_floating = true
-
-[[window_rule]]
-match.app_id = '^fcitx5-config-qt$'
-default_floating = true
 
 [[window_rule]]
 match.title = '^(Open File.*|Save File.*)$'
@@ -293,8 +271,8 @@ shadow = false
 "Mod+T" = { action = "spawn wezterm start --always-new-process", repeat = false }                                                 # Open Terminal (WezTerm)
 "Mod+W" = { action = "spawn brave-origin", repeat = false }                                                                       # Open Browser (Brave Origin)
 "Mod+E" = { action = "spawn wezterm start --always-new-process -- yazi", repeat = false }                                         # File Manager (Yazi)
-"Mod+P" = { action = "spawn wezterm start --always-new-process --class dev.elio.display-mode -- display-mode", repeat = false } # Display Mode Picker
-"Mod+Ctrl+P" = { action = "spawn display-wake --probe", repeat = false }                                                          # Force wake stuck external display
+"Mod+P" = { action = "spawn wezterm start --always-new-process --class dev.elio.display-mode -- display-ctl", repeat = false } # Display Mode Picker
+"Mod+Ctrl+P" = { action = "spawn display-ctl wake --probe", repeat = false }                                                          # Force wake stuck external display
 "Mod+Alt+C" = { action = "spawn ai check deep", repeat = false }                                                                  # AI Check Deep (clipboard)
 "Mod+Alt+R" = { action = "spawn ai check back", repeat = false }                                                                  # AI Check Reconcile
 "Mod+Alt+S" = { action = "spawn noctalia msg screenshot-region --annotate", repeat = false }                                      # Screenshot & Annotate

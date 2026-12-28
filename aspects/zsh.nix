@@ -87,7 +87,7 @@
                 zstyle ':completion:*' menu no
                 zstyle ':completion:*:descriptions' format '[%d]'
                 zstyle ':fzf-tab:*' switch-group '<' '>'
-                zstyle ':fzf-tab:complete:cd:*' fzf-preview '${lib.getExe' pkgs.coreutils "ls"} -1 --color=always $realpath'
+                zstyle ':fzf-tab:complete:cd:*' fzf-preview '${ls} -1 --color=always $realpath'
               '')
 
               (lib.mkOrder 1000 ''

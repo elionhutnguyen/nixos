@@ -4,71 +4,29 @@ usage() {
 	cat <<'EOF'
 Usage: ai <check|inst|pack> [args...]
 
-Unified AI workflow CLI.
-
 Subcommands:
   check [deep|fast|back] [path...]  Audit draft via agy/Claude Web or reconcile reply
-  inst [-p|--print] [target...]     Combine GEMINI.md / Markdown instructions
+  inst [-p|--print] [target...]     Combine GEMINI.md / Markdown instructions (default: core)
   pack [-f|--file] [-c|--code] [path...] [-- repomix-flags...]
                                     Pack files/folders via repomix into /tmp/ai-pack-*.md
-
-Options:
   -h, --help                        Show this help message
 EOF
 }
 
-usage_check() {
-	cat <<'EOF'
-Usage: ai check [deep|fast|back] [path...]
-
-Verify a draft from clipboard (0 paths) or paths (file, stdin '-', or dir).
-
-Subcommands:
-  deep [path...]  Audit via agy Claude Opus medium (default; fallback: Claude Web)
-  fast [path...]  Copy audit prompt and open Claude Web
-  back            Wrap reviewer reply on clipboard in reconciliation prompt
-
-Options:
-  -h, --help      Show this help message
-EOF
-}
-
-usage_inst() {
-	cat <<'EOF'
-Usage: ai inst [-p|--print] [core|project|dir|file]...
-
-Combine selected GEMINI.md / Markdown files (default: core) in order and copy
-to the Wayland clipboard (or print to stdout with -p/--print).
-
-Options:
-  -p, --print   Print compiled Markdown to stdout without touching clipboard
-  -h, --help    Show this help message
-EOF
-}
-
-usage_pack() {
-	cat <<'EOF'
-Usage: ai pack [-f|--file] [-c|--code] [path...] [-- repomix-flags...]
-
-Pack directories or files via repomix into /tmp/ai-pack-*.md and copy raw
-Markdown text to the Wayland clipboard by default. Pass -c/--code to apply
-.aiignore; explicitly passed files always bypass .aiignore.
-
-Options:
-  -f, --file    Copy a file:// URI list (text/uri-list) instead of raw Markdown
-  -c, --code    Apply .aiignore to pack codebase only
-  -h, --help    Show this help message
-  --            Forward remaining flags directly to repomix
-EOF
+clip_get() { wl-paste -n --type text 2>/dev/null || true; }
+clip_set() { printf '%s' "$1" | wl-copy >/dev/null 2>&1 9>&-; }
+copy_uri() {
+	python3 -c 'import pathlib, sys; sys.stdout.write(pathlib.Path(sys.argv[1]).resolve().as_uri() + "\r\n")' "$1" |
+		wl-copy -t text/uri-list >/dev/null 2>&1
 }
 
 find_aiignore_root() {
 	local dir="$1"
 	while true; do
-		if [[ -f "$dir/.aiignore" ]]; then
+		[[ -f "$dir/.aiignore" ]] && {
 			printf '%s\n' "$dir"
 			return 0
-		fi
+		}
 		[[ -e "$dir/.git" || "$dir" == "/" ]] && return 1
 		dir=$(dirname -- "$dir")
 	done
@@ -76,13 +34,13 @@ find_aiignore_root() {
 
 pack_paths_to_file() {
 	local ignore_aiignore=0
-	if [[ "${1:-}" == "--no-aiignore" ]]; then
+	[[ "${1:-}" == "--no-aiignore" ]] && {
 		ignore_aiignore=1
 		shift
-	fi
+	}
 	local out="$1"
 	shift
-	local paths=() extra_flags=()
+	local -a paths=() extra_flags=()
 	while (($# > 0)); do
 		if [[ "$1" == "--" ]]; then
 			shift
@@ -92,19 +50,13 @@ pack_paths_to_file() {
 		paths+=("$1")
 		shift
 	done
-
 	local p abs_p aiignore_root rel_p
 	{
 		for p in "${paths[@]}"; do
 			if [[ -d "$p" ]]; then
-				if ((ignore_aiignore == 0)); then
-					abs_p=$(realpath -- "$p")
-					if aiignore_root=$(find_aiignore_root "$abs_p"); then
-						rel_p=$(realpath --relative-to="$aiignore_root" -- "$abs_p")
-						(cd "$aiignore_root" && fd --hidden --exclude .git --ignore-file "$aiignore_root/.aiignore" --type f --absolute-path . "$rel_p")
-					else
-						fd --hidden --exclude .git --type f --absolute-path . "$p"
-					fi
+				if ((ignore_aiignore == 0)) && abs_p=$(realpath -- "$p") && aiignore_root=$(find_aiignore_root "$abs_p"); then
+					rel_p=$(realpath --relative-to="$aiignore_root" -- "$abs_p")
+					(cd "$aiignore_root" && fd --hidden --exclude .git --ignore-file "$aiignore_root/.aiignore" --type f --absolute-path . "$rel_p")
 				else
 					fd --hidden --exclude .git --type f --absolute-path . "$p"
 				fi
@@ -121,7 +73,7 @@ cmd_check() {
 	if (($# > 0)); then
 		case "$1" in
 		-h | --help)
-			usage_check
+			usage
 			exit 0
 			;;
 		deep | fast | back)
@@ -130,7 +82,7 @@ cmd_check() {
 			;;
 		-*)
 			printf 'ai check: unknown option: %s\n' "$1" >&2
-			usage_check >&2
+			usage >&2
 			exit 1
 			;;
 		esac
@@ -139,10 +91,8 @@ cmd_check() {
 	local config_file="${XDG_CONFIG_HOME:-$HOME/.config}/ai/env"
 	AGY_OPUS_MODEL="claude-opus-5-5-medium"
 	AGY_EFFORT="medium"
-	if [[ -f "$config_file" ]]; then
-		# shellcheck source=/dev/null
-		source "$config_file"
-	fi
+	# shellcheck source=/dev/null
+	[[ -f "$config_file" ]] && source "$config_file"
 
 	local log_dir="${XDG_RUNTIME_DIR:-/tmp}/ai-${UID}"
 	local work_dir="$log_dir/agy_sandbox"
@@ -153,34 +103,12 @@ cmd_check() {
 		notify-send "ai check" "$1" 9>&- || true
 		printf '[ai check] %s\n' "$1" >&2
 	}
-	clip_get() { wl-paste -n --type text 2>/dev/null || true; }
-	clip_set() { printf '%s' "$1" | wl-copy >/dev/null 2>&1 9>&-; }
 	open_claude_web() { setsid -f xdg-open "https://claude.ai/new" </dev/null >/dev/null 2>&1 9>&-; }
-
 	is_optimal() {
 		local cleaned
 		cleaned=$(printf '%s' "$1" | tr -d '\r' | sed -e '/^[[:space:]]*$/d' -e 's/^[[:space:]`*#]*//' -e 's/[[:space:]`*.]*$//')
 		[[ "$cleaned" == "STATUS: OPTIMAL" ]]
 	}
-
-	build_audit_prompt() {
-		cat <<EOF
-Ignore any formatting rules that add a TLDR, preamble, or wrapper text when replying STATUS: OPTIMAL.
-
-You are a strict, independent peer reviewer. Audit the draft below ONLY for:
-1. Hallucinated facts, citations, numbers, APIs, or CLI flags
-2. Logic gaps, framing bias, hidden assumptions, or safety/privacy risks
-3. Simpler, higher-accuracy alternatives
-
-Report ONLY Critical errors and Major upgrades, ranked by impact.
-If the draft is accurate, safe, and already solid, reply ONLY with:
-STATUS: OPTIMAL
-
---- DRAFT TO AUDIT ---
-$1
-EOF
-	}
-
 	build_reconcile_prompt() {
 		cat <<EOF
 An independent peer reviewer ($1) audited your previous draft.
@@ -197,26 +125,26 @@ EOF
 	}
 
 	if [[ "$action" == "back" ]]; then
-		if (($# > 0)); then
+		(($# > 0)) && {
 			printf 'ai check back: unexpected argument: %s\n' "$1" >&2
 			exit 1
-		fi
+		}
 		local audit
 		audit=$(clip_get)
-		if [[ -z "${audit//[[:space:]]/}" ]]; then
+		[[ -z "${audit//[[:space:]]/}" ]] && {
 			notify "Clipboard is empty — copy the reviewer reply first."
 			exit 1
-		fi
+		}
 		clip_set "$(build_reconcile_prompt "External Web Reviewer" "$audit")"
 		notify "Reconciliation prompt copied -> Press Ctrl+V back in AI Studio!"
 		return 0
 	fi
 
-	local paths=()
+	local -a paths=()
 	while (($# > 0)); do
 		case "$1" in
 		-h | --help)
-			usage_check
+			usage
 			exit 0
 			;;
 		--)
@@ -261,25 +189,40 @@ EOF
 			idx=$((idx + 1))
 		done
 	fi
-
-	if [[ -z "${draft//[[:space:]]/}" ]]; then
+	[[ -z "${draft//[[:space:]]/}" ]] && {
 		notify "Draft is empty — copy text or pass path(s)."
 		exit 1
-	fi
+	}
 
 	exec 9>"$log_dir/check.lock"
-	if ! flock -n 9; then
+	flock -n 9 || {
 		notify "Already running — ignoring duplicate trigger."
 		exit 0
-	fi
-	if bash "${SECRET_SCAN_SCRIPT}" <<<"$draft"; then
+	}
+	bash "${SECRET_SCAN_SCRIPT}" <<<"$draft" && {
 		notify "ABORTED: Possible secret/API key/private key detected."
 		exit 1
-	fi
+	}
 	printf '%s\n' "$draft" >"$log_dir/01_draft.md"
 
 	local prompt label reply prompt_bytes fail_reason=""
-	prompt=$(build_audit_prompt "$draft")
+	prompt=$(
+		cat <<EOF
+Ignore any formatting rules that add a TLDR, preamble, or wrapper text when replying STATUS: OPTIMAL.
+
+You are a strict, independent peer reviewer. Audit the draft below ONLY for:
+1. Hallucinated facts, citations, numbers, APIs, or CLI flags
+2. Logic gaps, framing bias, hidden assumptions, or safety/privacy risks
+3. Simpler, higher-accuracy alternatives
+
+Report ONLY Critical errors and Major upgrades, ranked by impact.
+If the draft is accurate, safe, and already solid, reply ONLY with:
+STATUS: OPTIMAL
+
+--- DRAFT TO AUDIT ---
+$draft
+EOF
+	)
 	if [[ "$action" == "fast" ]]; then
 		clip_set "$prompt"
 		open_claude_web
@@ -310,15 +253,13 @@ EOF
 }
 
 cmd_inst() {
-	local print_mode=0 targets=()
+	local print_mode=0
+	local -a targets=()
 	while (($# > 0)); do
 		case "$1" in
-		-p | --print)
-			print_mode=1
-			shift
-			;;
+		-p | --print) print_mode=1 ;;
 		-h | --help)
-			usage_inst
+			usage
 			exit 0
 			;;
 		--)
@@ -328,38 +269,26 @@ cmd_inst() {
 			;;
 		-*)
 			printf 'ai inst: unknown option: %s\n' "$1" >&2
-			usage_inst >&2
+			usage >&2
 			exit 1
 			;;
-		*)
-			targets+=("$1")
-			shift
-			;;
+		*) targets+=("$1") ;;
 		esac
+		shift
 	done
-
-	if ((! print_mode)) && [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
+	((! print_mode)) && [[ -z "${WAYLAND_DISPLAY:-}" ]] && {
 		printf '%s\n' "ai inst: WAYLAND_DISPLAY unset; pass -p/--print to print to stdout" >&2
 		exit 1
-	fi
+	}
 
-	local core_file="${AISYS_CORE:-$HOME/workspace/nixos/config/gemini/GEMINI.md}"
-	local core_real=""
-	if [[ -f "$core_file" ]]; then
-		core_real=$(realpath -- "$core_file")
-	fi
-	if ((${#targets[@]} == 0)); then
-		targets=("core")
-	fi
+	local core_file="${AISYS_CORE:-$HOME/.gemini/GEMINI.md}" core_real=""
+	[[ -f "$core_file" ]] && core_real=$(realpath -- "$core_file")
+	((${#targets[@]} == 0)) && targets=("core")
 
-	local t p real content base parent label compiled="" summary="" size_bytes size_kb tokens
+	local t p content base label compiled="" summary="" size_bytes size_kb tokens
 	declare -A seen=()
 	for t in "${targets[@]}"; do
-		if [[ "$t" == "core" ]]; then
-			if [[ -z "$core_real" ]]; then
-				printf 'ai inst: core file not found: %s\n' "$core_file" >&2
-				exit 1
-			fi
+		if [[ "$t" == "core" && -n "$core_real" ]]; then
 			p="$core_real"
 		elif [[ -f "$t" ]]; then
 			p=$(realpath -- "$t")
@@ -368,67 +297,44 @@ cmd_inst() {
 		elif [[ "$t" != */* && "$t" != "." && "$t" != ".." && -f "$HOME/workspace/$t/GEMINI.md" ]]; then
 			p=$(realpath -- "$HOME/workspace/$t/GEMINI.md")
 		else
-			printf "ai inst: target not found: %s (expected 'core', file, dir with GEMINI.md, or ~/workspace/%s/GEMINI.md)\n" "$t" "$t" >&2
+			printf 'ai inst: target not found: %s\n' "$t" >&2
 			exit 1
 		fi
-		real="$p"
-		if [[ -n "${seen[$real]:-}" ]]; then
-			continue
-		fi
-		seen["$real"]=1
-		content=$(cat -- "$real")
-		if [[ -z "${content//[[:space:]]/}" ]]; then
-			continue
-		fi
-		if [[ -n "$compiled" ]]; then
-			compiled+=$'\n\n---\n\n'
-		fi
-		compiled+="$content"
-		base=$(basename -- "$real")
-		if [[ "$real" == "$core_real" ]]; then
+		[[ -n "${seen[$p]:-}" ]] && continue
+		seen["$p"]=1
+		content=$(cat -- "$p")
+		[[ -z "${content//[[:space:]]/}" ]] && continue
+		compiled+="${compiled:+$'\n\n---\n\n'}$content"
+		base=$(basename -- "$p")
+		if [[ "$p" == "$core_real" ]]; then
 			label="core"
 		elif [[ "$base" == "GEMINI.md" ]]; then
-			parent=$(basename -- "$(dirname -- "$real")")
-			label="$parent/$base"
+			label="$(basename -- "$(dirname -- "$p")")/$base"
 		else
 			label="$base"
 		fi
 		summary+="${summary:+ + }$label"
 	done
 
-	if [[ -n "$compiled" ]]; then
-		compiled+=$'\n'
-	fi
+	[[ -n "$compiled" ]] && compiled+=$'\n'
 	size_bytes=$(LC_ALL=C printf '%s' "$compiled" | wc -c)
 	size_kb=$(awk -v b="$size_bytes" 'BEGIN { printf "%.1f", b/1024 }')
 	tokens=$(((size_bytes + 2) / 4))
-	if ((tokens < 1)); then
-		tokens=1
-	fi
+	((tokens < 1)) && tokens=1
 	printf 'ai inst: %s — %s KB (~%d tokens)\n' "$summary" "$size_kb" "$tokens" >&2
-
-	if ((print_mode)); then
-		printf '%s' "$compiled"
-	else
-		printf '%s' "$compiled" | wl-copy >/dev/null 2>&1
-	fi
+	if ((print_mode)); then printf '%s' "$compiled"; else clip_set "$compiled"; fi
 }
 
 cmd_pack() {
 	umask 077
-	local file_uri_mode=0 code_only=0 paths=() extra_flags=()
+	local file_uri_mode=0 code_only=0
+	local -a paths=() extra_flags=()
 	while (($# > 0)); do
 		case "$1" in
-		-f | --file)
-			file_uri_mode=1
-			shift
-			;;
-		-c | --code)
-			code_only=1
-			shift
-			;;
+		-f | --file) file_uri_mode=1 ;;
+		-c | --code) code_only=1 ;;
 		-h | --help)
-			usage_pack
+			usage
 			exit 0
 			;;
 		--)
@@ -438,36 +344,29 @@ cmd_pack() {
 			;;
 		-*)
 			printf 'ai pack: unknown option: %s\n' "$1" >&2
-			usage_pack >&2
+			usage >&2
 			exit 1
 			;;
-		*)
-			paths+=("$1")
-			shift
-			;;
+		*) paths+=("$1") ;;
 		esac
+		shift
 	done
-
-	if ((${#paths[@]} == 0)); then
-		paths=(".")
-	fi
+	((${#paths[@]} == 0)) && paths=(".")
 	local p
 	for p in "${paths[@]}"; do
-		if [[ ! -e "$p" ]]; then
+		[[ -e "$p" ]] || {
 			printf 'ai pack: path not found: %s\n' "$p" >&2
 			exit 1
-		fi
+		}
 	done
 
-	local ts raw_dir safe_dir out bytes size_kb est_tok
+	local ts safe_dir out bytes size_kb est_tok
 	ts=$(date +%Y%m%d-%H%M%S)
 	if ((${#paths[@]} == 1)) && [[ -d "${paths[0]}" ]]; then
-		raw_dir=$(basename -- "$(realpath -- "${paths[0]}")")
-		safe_dir=$(printf '%s' "$raw_dir" | tr -cs 'A-Za-z0-9._-' '-')
+		safe_dir=$(basename -- "$(realpath -- "${paths[0]}")" | tr -cs 'A-Za-z0-9._-' '-')
 		safe_dir="${safe_dir#-}"
 		safe_dir="${safe_dir%-}"
-		: "${safe_dir:=dir}"
-		out=$(mktemp "/tmp/ai-pack-${safe_dir}-${ts}-XXXXXX.md")
+		out=$(mktemp "/tmp/ai-pack-${safe_dir:-dir}-${ts}-XXXXXX.md")
 	else
 		out=$(mktemp "/tmp/ai-pack-multi-${ts}-XXXXXX.md")
 	fi
@@ -481,14 +380,12 @@ cmd_pack() {
 	bytes=$(wc -c <"$out")
 	size_kb=$(awk -v b="$bytes" 'BEGIN { printf "%.1f", b/1024 }')
 	est_tok=$((bytes / 4))
-
 	if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
 		printf 'Packed -> %s (%s KB, ~%d tok; headless: skipped clipboard)\n' "$out" "$size_kb" "$est_tok"
 		return 0
 	fi
 	if ((file_uri_mode)); then
-		python3 -c 'import pathlib, sys; sys.stdout.write(pathlib.Path(sys.argv[1]).resolve().as_uri() + "\r\n")' "$out" |
-			wl-copy -t text/uri-list >/dev/null 2>&1
+		copy_uri "$out"
 		printf 'Packed -> %s (%s KB, ~%d tok; file URI: text/uri-list)\n' "$out" "$size_kb" "$est_tok"
 		notify-send -u low "ai pack" "Copied file URI: $(basename -- "$out")" || true
 	else

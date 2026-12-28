@@ -3,7 +3,7 @@ local function trim(s)
 end
 
 local function refresh()
-	noctalia.runAsync({ "gpu-status", "dgpu" }, function(res)
+	noctalia.runAsync({ "gpu-ctl", "status", "dgpu" }, function(res)
 		local out = trim(res and res.stdout or "")
 		local val = out ~= "" and out or "n/a"
 		local usage, temp = val:match("^(%S+)%s+(%S+)$")

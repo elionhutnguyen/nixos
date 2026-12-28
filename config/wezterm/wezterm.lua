@@ -2,11 +2,11 @@ local wezterm = require("wezterm")
 local act = wezterm.action
 local config = wezterm.config_builder()
 
-local function appearance_settings(appearance)
+local function appearance_scheme(appearance)
 	if appearance and appearance:find("Dark") then
-		return "Catppuccin Mocha", 1.0
+		return "Catppuccin Mocha"
 	end
-	return "Catppuccin Latte", 1.0
+	return "Catppuccin Latte"
 end
 
 -- Make Catppuccin Latte's ANSI color 8 (zsh-autosuggestions) readable
@@ -20,10 +20,9 @@ end
 
 wezterm.on("window-config-reloaded", function(window, _pane)
 	local overrides = window:get_config_overrides() or {}
-	local scheme, opacity = appearance_settings(window:get_appearance())
-	if overrides.color_scheme ~= scheme or overrides.window_background_opacity ~= opacity then
+	local scheme = appearance_scheme(window:get_appearance())
+	if overrides.color_scheme ~= scheme then
 		overrides.color_scheme = scheme
-		overrides.window_background_opacity = opacity
 		window:set_config_overrides(overrides)
 	end
 end)
@@ -77,12 +76,11 @@ config.scrollback_lines = 20000
 config.enable_kitty_graphics = true
 
 -- Appearance & automatic Light/Dark Catppuccin theme
-local initial_scheme, initial_opacity = appearance_settings(wezterm.gui and wezterm.gui.get_appearance() or "Dark")
 config.font = wezterm.font("JetBrainsMono Nerd Font")
 config.font_size = 12.0
-config.window_background_opacity = initial_opacity
+config.window_background_opacity = 1.0
 config.window_padding = { left = 10, right = 10, top = 8, bottom = 8 }
-config.color_scheme = initial_scheme
+config.color_scheme = appearance_scheme(wezterm.gui and wezterm.gui.get_appearance() or "Dark")
 
 config.quick_select_patterns = {
 	-- Nix store paths

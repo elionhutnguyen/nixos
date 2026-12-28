@@ -5,7 +5,7 @@ Declarative NixOS config using **Nix Flakes**, **Den** (aspects), **`import-tree
 ## Mental Model
 - **Flakes (`flake.nix` + `flake.lock`):** Pins `nixpkgs` (`nixos-unstable`), `home-manager`, `den`, `flake-parts`, `import-tree`, `nix-index-database`, `blip`, and `rtl8852bd-bt`.
 - **Auto-import (`import-tree`):** Every `.nix` under `aspects/`, `hosts/`, and `users/` loads automatically; `_`-prefixed files are imported manually.
-- **Den aspects (`aspects/`):** Each aspect bundles `nixos`, `user`, and `homeManager` config. Hosts include `laptop-base` (12 shared aspects in `aspects/defaults.nix`); `users/elio.nix` includes 5 user aspects.
+- **Den aspects (`aspects/`):** Each aspect bundles `nixos`, `user`, and `homeManager` config. Hosts include `laptop-base` (9 shared aspects in `aspects/defaults.nix`); `users/elio.nix` includes 3 user aspects.
 - **Live symlinks vs rebuilds:** Files under `config/` symlink directly into `~/.config/` / `~/.gemini/` (edit live, no rebuild). Changes to `flake.nix`, `aspects/`, `hosts/`, `users/`, or `scripts/` require `nh os switch`.
 
 ## Repo Map
@@ -13,51 +13,42 @@ Declarative NixOS config using **Nix Flakes**, **Den** (aspects), **`import-tree
 nixos/
 ├── flake.nix, flake.lock, GEMINI.md
 ├── hosts/
-│   ├── loq/   # default.nix (Umbriel NVIDIA Primary, battery, Fn+Q), _hardware-configuration.nix, _rtl8852bd-bt.nix
+│   ├── loq/   # default.nix (battery udev, Fn+Q), _hardware-configuration.nix, _rtl8852bd-bt.nix
 │   └── tuf/   # default.nix (rtw88, battery 80%, GPU PCI IDs), _hardware-configuration.nix
-├── users/elio.nix              # Git identity + 5 user aspects
+├── users/elio.nix              # Git identity, SSH key + 3 user aspects (dev, cli-tools, ai)
 ├── config/                     # Live-symlinked dotfiles
 │   ├── gemini/GEMINI.md        # Global AI instructions + local_worker policy
-│   ├── noctalia/               # config.toml, plugins/ (elio/laptop Luau)
+│   ├── noctalia/               # config.toml, plugins/ (elio/laptop Luau + resume.luau)
 │   ├── umbriel/config.toml     # Layout, 1-hand mouse hot corners, keybinds
 │   ├── wezterm/wezterm.lua
 │   └── nvim/init.lua
 ├── scripts/
-│   ├── agy-pre-guard.py        # PreToolUse guardrail hook for agy
 │   ├── ai.sh                   # Unified `ai` CLI (check deep/fast/back, inst, pack)
-│   ├── ollama-warm.sh          # Shared RTD3-safe warm-window Ollama manager
-│   ├── local-worker-mcp.py     # RTD3-safe Ollama MCP server (uses ollama-warm)
-│   ├── gcm.sh                  # Conventional Commit helper (shared ollama-warm on AC, Gemini Web fallback; -w web, -l local)
-│   ├── gpu-status.sh           # RTD3-safe AMD/NVIDIA status
-│   ├── nvidia-drm-probe.sh     # Cold-plug HDMI/DP probe
-│   ├── nvidia-unload.sh        # RTX 5060 shutdown unload fix
-│   ├── display-mode.sh         # Mod+P 2-step Layout -> Signal switcher
-│   ├── display-wake.sh         # Mod+Ctrl+P stuck DPMS recovery
-│   ├── lid-handler.sh          # Clamshell lid handler
+│   ├── local-worker-mcp.py     # Standalone RTD3-safe Ollama MCP server (systemd socket-activated)
+│   ├── gcm.sh                  # Conventional Commit helper (direct curl/jq to Ollama on AC, Gemini Web fallback; -w web, -l local)
+│   ├── gpu-ctl.sh              # Unified RTD3-safe GPU status, DRM connector probe & shutdown unload
+│   ├── start-umbriel-nvidia.sh # Umbriel NVIDIA-primary session launcher
+│   ├── display-ctl.sh          # Unified display mode switcher, DPMS wake & clamshell lid handler
 │   ├── screen-ocr.sh           # Mod+Alt+T Wayland region OCR (EN/ZH-TW/VI)
 │   ├── noctalia-launcher.sh    # Noctalia Everything Launcher (files, open, web)
 │   ├── repo-check.sh           # Linters, formatters & offline flake eval
-│   └── secret-scan.sh          # Shared secret regex for ai/gcm
-└── aspects/                    # 18 consolidated aspects + _mkAppImage.nix helper
+│   ├── secret-patterns.txt     # Shared secret/token regex patterns (single source)
+│   └── secret-scan.sh          # Shared secret scanner for ai/gcm (fail-closed)
+└── aspects/                    # 14 files (12 aspects + defaults.nix + _mkAppImage.nix)
     ├── _mkAppImage.nix         # Shared AppImage extract/wrap helper (leshade, plexo, amethyst-mod-manager)
-    ├── defaults.nix            # stateVersion "26.05", HM defaults, laptop-base
-    ├── system.nix              # Kernel, boot, zram, sysctl, NM/mDNS/hotspot FW, BT, socket SSH, Podman, earlyoom, PPD/UPower/logind, on-demand Waydroid
-    ├── nix-daemon.nix          # Unfree, flakes, nix-ld, nh, GC, cache.nixos-cuda.org
-    ├── nvidia-prime.nix        # Open driver, PRIME offload, RTD3, gpu-status, probe/unload
-    ├── storage.nix             # udisks2/gvfs, Syncthing, Blip, rclone, restic
+    ├── defaults.nix            # stateVersion "26.05", HM defaults, laptop-base (9 aspects)
+    ├── system.nix              # Kernel, boot, Nix daemon/nh/GC/cuda cache, storage (udisks2/gvfs/Syncthing/Blip/rclone/restic), zram, sysctl, NM/FW, BT, SSH, Podman, earlyoom, Waydroid
+    ├── nvidia-prime.nix        # Open driver, PRIME offload, RTD3, gpu-ctl (pinned sudo probe), start-umbriel-nvidia
     ├── locale.nix              # Asia/Taipei, locales, fcitx5 (Bamboo/Pinyin)
-    ├── desktop.nix             # Umbriel, Noctalia v5 + greeter, ddcutil, display-mode/wake, screen-ocr, noctalia-launcher, WezTerm
-    ├── theming.nix             # Fonts, adw-gtk3/MoreWaita, Bibata cursor
     ├── media.nix               # PipeWire (+ mic volume lock & RNNoise), mpv (+ thumbfast), yt-dlp, wiremix, playerctl
     ├── gaming.nix              # gamemode (no renice), ~/games layout + WINEPREFIX, leshade, faugus-launcher, gamescope, ludusavi, amethyst-mod-manager, mangohud
     ├── xdg.nix                 # Clean ~ dirs + default openers
+    ├── desktop.nix             # Umbriel, Noctalia v5 + greeter, ddcutil, fonts/GTK/Qt/cursor, display-ctl, screen-ocr, noctalia-launcher, WezTerm
     ├── zsh.nix                 # Zsh Vi-mode, fastfetch greeting, atuin, fzf-tab, zoxide, starship, helpers
-    ├── browsers.nix            # Brave Origin (policies + flags) & hardened Firefox
-    ├── cli-tools.nix           # ripgrep, fd, fastfetch (RTD3-safe), yazi (+ gg ~/games), age, rga, scrcpy, lan-mouse, systemctl-tui, posting, gallery-dl, Python/uv/ruff/basedpyright/duckdb/visidata, repo-check, linters
-    ├── neovim.nix              # Neovim, Treesitter, LSPs (+ harper)
-    ├── vcs.nix                 # Git (SSH signing, delta, difftastic), gh, lazygit, gcm
-    ├── antigravity.nix         # agy CLI, ai CLI, ollama-cuda (no daemon), local_worker MCP, hooks
-    └── gui-apps.nix            # Anki, Sioyek (xcb), JabRef, Obsidian, PDF Arranger, Foliate, Typst, Materialgram, Plexo, OnlyOffice, VS Code
+    ├── apps.nix                # Brave Origin (policies + flags), hardened Firefox, Anki, Sioyek (xcb), JabRef, Obsidian, PDF Arranger, Foliate, Typst, Materialgram, RustDesk, Plexo, OnlyOffice, VS Code
+    ├── cli-tools.nix           # ripgrep, fd, btop/bat (TTY/ansi), fastfetch (RTD3-safe), yazi (+ gg ~/games), age, rga, scrcpy, lan-mouse, systemctl-tui, posting, gallery-dl, Python/uv/ruff/basedpyright/duckdb/visidata, repo-check, linters
+    ├── dev.nix                 # Neovim (Treesitter, LSPs + harper), Git (SSH signing, delta), gh, lazygit, gcm
+    └── ai.nix                  # agy CLI (PostToolUse format hook), ai CLI, ollama-cuda (socket-activated systemd proxy), local_worker MCP
 ```
 
 ## Daily Workflow
@@ -72,9 +63,9 @@ gcm                                 # Local Ollama commit draft on AC w/ Gemini 
 - **Rollback:** Run `nh os switch` after reverting, or select an earlier generation in `systemd-boot`.
 
 ## Key Hardware & AI Notes
-- **Hybrid AMD/NVIDIA RTD3:** Desktop runs on AMD iGPU; RTX 5060 sleeps in D3cold. Use `gpu-status dgpu` (no wake) and `nvidia-offload <cmd>`.
-- **`Umbriel (NVIDIA Primary)` (`loq`):** Select in greeter for external HDMI/DP (`WLR_DRM_DEVICES="$nv:$amd"`, auto-disables `eDP-1`). Falls back to standard `Umbriel` when undocked.
-- **CUDA Cache, `ollama-warm` & Local AI:** `aspects/nix-daemon.nix` configures `cache.nixos-cuda.org`. `aspects/antigravity.nix` installs `pkgs.ollama-cuda` **without** enabling `services.ollama`. `scripts/ollama-warm.sh` manages a shared warm window (180 s AC / 30 s battery, `flock` inflight-safe) for `gcm` and `local_worker` MCP (`>4 KB` / `≥3` files). First-time rebuild can pass `--option extra-substituters "https://cache.nixos-cuda.org" --option extra-trusted-public-keys "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="`.
+- **Hybrid AMD/NVIDIA RTD3:** Desktop runs on AMD iGPU; RTX 5060 sleeps in D3cold. Use `gpu-ctl status dgpu` (no wake) and `nvidia-offload <cmd>`.
+- **`Umbriel (NVIDIA Primary)` (`nvidia-prime.nix`):** Select in greeter for external HDMI/DP (`WLR_DRM_DEVICES="$nv:$amd"` via dynamic PCI vendor+class lookup, auto-disables `eDP*`). Falls back to standard `Umbriel` when undocked.
+- **CUDA Cache & Socket-Activated Ollama:** `aspects/system.nix` configures `cache.nixos-cuda.org`. `aspects/ai.nix` installs `pkgs.ollama-cuda` behind `ollama-proxy.socket` (`127.0.0.1:11434`) -> `systemd-socket-proxyd --exit-idle-time=3m` -> `ollama.service` (`127.0.0.1:11435`, `StopWhenUnneeded=true`, no `WantedBy`). Idle requests never wake the dGPU; `local_status` checks `systemctl --user is-active ollama.service` without touching `:11434`.
 - **`uv` + `nix-ld`:** `UV_PYTHON_PREFERENCE=only-managed` with `nix-ld` keeps project Python isolated via `uv sync` / `uv run`.
 - **Syncthing:** Configured with `dataDir = "/home/elio/documents"`. Pair devices at `http://127.0.0.1:8384` and ignore `/.obsidian/workspace*.json` in `.stignore`.
 - **Umbriel 1-hand mouse:** `tiled_edge_resize = true`; hot corners `top_left` (overview), `bottom_right` (spread overview), `bottom_left` (launcher); `top_right` omitted. Overview supports close buttons and right-button pan. Wheel binds: `Mod+Wheel` focus, `Mod+Shift+Wheel` move column.

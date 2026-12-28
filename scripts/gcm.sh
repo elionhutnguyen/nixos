@@ -4,11 +4,11 @@ usage() {
 	cat <<'EOF'
 Usage: gcm [-l|--local] [-w|--web] [-n|--no-open] [-c|--copy] [-a|--apply] [-y|--yes] [-h|--help]
 
-Default: uses local Ollama (${GCM_LOCAL_MODEL:-qwen3:8b}) on AC power with automatic
-fallback to Gemini Web if on battery, ollama is unavailable, or local generation fails.
+Default: uses socket-activated Ollama (${GCM_LOCAL_MODEL:-qwen3:8b}) on AC power with
+automatic fallback to Gemini Web if on battery or local generation fails.
 
 Options:
-  -l, --local     Force local Ollama even on battery (RTD3-safe ephemeral serve)
+  -l, --local     Force local Ollama even on battery
   -w, --web       Force Gemini Web clipboard + browser flow
   -n, --no-open   Copy prompt without launching browser
   -c, --copy      Copy prompt (and open browser unless -n), then exit
@@ -26,40 +26,23 @@ apply_only=0
 auto_yes=0
 while (($# > 0)); do
 	case "$1" in
-	-l | --local)
-		force_local=1
-		shift
-		;;
-	-w | --web)
-		force_web=1
-		shift
-		;;
-	-n | --no-open)
-		no_open=1
-		shift
-		;;
-	-c | --copy)
-		copy_only=1
-		shift
-		;;
-	-a | --apply)
-		apply_only=1
-		shift
-		;;
-	-y | --yes)
-		auto_yes=1
-		shift
-		;;
+	-l | --local) force_local=1 ;;
+	-w | --web) force_web=1 ;;
+	-n | --no-open) no_open=1 ;;
+	-c | --copy) copy_only=1 ;;
+	-a | --apply) apply_only=1 ;;
+	-y | --yes) auto_yes=1 ;;
 	-h | --help)
 		usage
 		exit 0
 		;;
 	*)
-		printf '%s\n' "gcm: unknown option: $1" >&2
+		printf 'gcm: unknown option: %s\n' "$1" >&2
 		usage >&2
 		exit 1
 		;;
 	esac
+	shift
 done
 
 if ((force_local && (force_web || copy_only))); then
@@ -67,22 +50,18 @@ if ((force_local && (force_web || copy_only))); then
 	exit 1
 fi
 
-if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || {
 	printf '%s\n' "gcm: not inside a Git repository" >&2
 	exit 1
-fi
-
-if git diff --staged --quiet; then
+}
+git diff --staged --quiet && {
 	printf '%s\n' "gcm: no staged changes (run 'git add' first)" >&2
 	exit 1
-fi
+}
 
 config_file="${XDG_CONFIG_HOME:-$HOME/.config}/ai/env"
-if [[ -f "$config_file" ]]; then
-	# shellcheck source=/dev/null
-	source "$config_file"
-fi
-
+# shellcheck source=/dev/null
+[[ -f "$config_file" ]] && source "$config_file"
 url="${GCM_URL:-https://gemini.google.com/app}"
 
 require_wayland() {
@@ -92,25 +71,32 @@ require_wayland() {
 	fi
 }
 
+is_on_battery() {
+	local f s
+	for f in /sys/class/power_supply/BAT*/status; do
+		[[ -r "$f" ]] || continue
+		s=""
+		read -r s <"$f" || continue
+		[[ "${s,,}" == "discharging" ]] && return 0
+	done
+	return 1
+}
+
 strip_outer_and_fences() {
 	printf '%s\n' "$1" | awk '
 		{ lines[NR] = $0 }
 		END {
-			start = 1
-			end = NR
+			start = 1; end = NR
 			while (start <= end && lines[start] ~ /^[[:space:]]*$/) start++
 			found_end = 0
 			for (j = start; j <= end; j++) {
 				if (lines[j] ~ /<\/think>/) {
 					sub(/^.*<\/think>[[:space:]]*/, "", lines[j])
 					start = (lines[j] ~ /^[[:space:]]*$/) ? j + 1 : j
-					found_end = 1
-					break
+					found_end = 1; break
 				}
 			}
-			if (!found_end && start <= end && lines[start] ~ /^[[:space:]]*<think>/) {
-				start = end + 1
-			}
+			if (!found_end && start <= end && lines[start] ~ /^[[:space:]]*<think>/) start = end + 1
 			while (start <= end && lines[start] ~ /^[[:space:]]*$/) start++
 			while (end >= start && lines[end] ~ /^[[:space:]]*$/) end--
 			if (start <= end && lines[start] ~ /^[[:space:]]*```/) start++
@@ -120,6 +106,54 @@ strip_outer_and_fences() {
 			for (i = start; i <= end; i++) print lines[i]
 		}
 	'
+}
+
+ollama_chat() {
+	local model="$1" num_ctx="$2" prompt="$3"
+	local payload resp http_code body
+	payload=$(jq -n --arg m "$model" --arg p "$prompt" --argjson ctx "$num_ctx" \
+		'{model:$m,messages:[{role:"user",content:$p}],stream:false,think:false,options:{num_ctx:$ctx,temperature:0.1}}')
+	resp=$(curl -sS --max-time 180 -w '\n%{http_code}' -H 'Content-Type: application/json' \
+		-d "$payload" http://127.0.0.1:11434/api/chat 2>/dev/null) || return 1
+	http_code="${resp##*$'\n'}"
+	body="${resp%$'\n'*}"
+	if [[ "$http_code" == "400" && "${body,,}" == *"think"* ]]; then
+		payload=$(printf '%s' "$payload" | jq 'del(.think)')
+		resp=$(curl -sS --max-time 180 -w '\n%{http_code}' -H 'Content-Type: application/json' \
+			-d "$payload" http://127.0.0.1:11434/api/chat 2>/dev/null) || return 1
+		http_code="${resp##*$'\n'}"
+		body="${resp%$'\n'*}"
+	fi
+	[[ "$http_code" == "200" ]] || return 1
+	printf '%s' "$body" | jq -r '.message.content // empty'
+}
+
+confirm_commit() {
+	local msg="$1" reply
+	printf '%s\n' "$msg"
+	if ((auto_yes)); then
+		git commit -m "$msg"
+		exit 0
+	fi
+	if ! read -r -p "Commit with this message? [Y/e/r/n] " reply; then
+		printf '\n%s\n' "gcm: aborted" >&2
+		exit 1
+	fi
+	case "$reply" in
+	"" | [Yy])
+		git commit -m "$msg"
+		exit 0
+		;;
+	[Ee])
+		git commit -e -m "$msg"
+		exit 0
+		;;
+	[Rr]) return 1 ;;
+	*)
+		printf '%s\n' "gcm: aborted" >&2
+		exit 1
+		;;
+	esac
 }
 
 prompt_trimmed=""
@@ -135,9 +169,7 @@ if ((! apply_only)); then
 		gcm_num_ctx=8192
 	fi
 	max_diff_chars=$((gcm_num_ctx * 2))
-	if ((max_diff_chars > 16000)); then
-		max_diff_chars=16000
-	fi
+	((max_diff_chars > 16000)) && max_diff_chars=16000
 	diff="${full_diff:0:$max_diff_chars}"
 	prompt="Output ONLY a raw Conventional Commit message for the staged Git diff below (no markdown code fences, no preamble or explanation).
 
@@ -152,150 +184,39 @@ $stat
 
 Staged diff (lockfiles excluded, truncated to ${max_diff_chars} chars):
 $diff"
-
 	prompt_trimmed=$(strip_outer_and_fences "$prompt")
 
 	if ((force_local || (! copy_only && ! no_open && ! force_web))); then
-		try_local=0
-		if ((force_local)); then
-			try_local=1
-		elif ! command -v ollama >/dev/null 2>&1; then
-			printf '%s\n' "gcm: ollama not found; falling back to Gemini Web" >&2
+		if ((! force_local)) && is_on_battery; then
+			printf '%s\n' "gcm: on battery; falling back to Gemini Web" >&2
 		else
-			try_local=1
-		fi
-
-		if ((try_local)); then
-			local_ok=1
-			warm_inflight_lock=""
-
-			if ! command -v ollama-warm >/dev/null 2>&1; then
-				if ((force_local)); then
-					printf '%s\n' "gcm: ollama-warm not found in PATH" >&2
-					exit 1
-				fi
-				printf '%s\n' "gcm: ollama-warm not found; falling back to Gemini Web" >&2
-				local_ok=0
-			else
-				ensure_rc=0
-				if ((force_local)); then
-					ollama-warm ensure >/dev/null 2>&1 || ensure_rc=$?
-				else
-					ollama-warm ensure --ac-only >/dev/null 2>&1 || ensure_rc=$?
-				fi
-				if ((ensure_rc == 0)); then
-					warm_inflight_lock=$(ollama-warm lock-path)
-				elif ((ensure_rc == 2)); then
-					printf '%s\n' "gcm: on battery; falling back to Gemini Web" >&2
-					local_ok=0
-				elif ((force_local)); then
-					printf '%s\n' "gcm: failed to ensure local Ollama via ollama-warm" >&2
-					exit 1
-				else
-					printf '%s\n' "gcm: local ollama failed to start; falling back to Gemini Web" >&2
-					local_ok=0
-				fi
-			fi
-
-			if ((local_ok)); then
-				local_model="${GCM_LOCAL_MODEL:-qwen3:8b}"
-				generate_local() {
-					local payload http_code body
-					payload=$(jq -n \
-						--arg model "$local_model" \
-						--arg content "$prompt" \
-						--argjson num_ctx "$gcm_num_ctx" \
-						'{model: $model, messages: [{role: "user", content: $content}], stream: false, think: false, options: {num_ctx: $num_ctx, temperature: 0.1}}') || return 1
-					body=$(curl -sS --max-time 180 -w '\n%{http_code}' \
-						-H 'Content-Type: application/json' \
-						-d "$payload" \
-						http://127.0.0.1:11434/api/chat) || return 1
-					http_code="${body##*$'\n'}"
-					body="${body%$'\n'*}"
-					if [[ "$http_code" == "400" && "${body,,}" == *"think"* ]]; then
-						payload=$(printf '%s' "$payload" | jq 'del(.think)') || return 1
-						body=$(curl -sS --max-time 180 -w '\n%{http_code}' \
-							-H 'Content-Type: application/json' \
-							-d "$payload" \
-							http://127.0.0.1:11434/api/chat) || return 1
-						http_code="${body##*$'\n'}"
-						body="${body%$'\n'*}"
-					fi
-					if [[ "$http_code" != "200" ]]; then
-						printf 'gcm: local Ollama error (HTTP %s): %s\n' "$http_code" "$body" >&2
-						return 1
-					fi
-					printf '%s' "$body" | jq -r '.message.content // empty'
-				}
-
-				release_inflight() {
-					ollama-warm touch >/dev/null 2>&1 || true
-					exec 9>&- || true
-				}
-				trap release_inflight EXIT INT TERM
-
-				while true; do
-					exec 9>"$warm_inflight_lock"
-					flock -s 9
-					gen_ok=1
-					raw_msg=$(generate_local) || gen_ok=0
-					ollama-warm touch >/dev/null 2>&1 || true
-					exec 9>&-
-					if ((! gen_ok)); then
-						if ((force_local)); then
-							exit 1
-						fi
-						printf '%s\n' "gcm: local generation failed; falling back to Gemini Web" >&2
-						break
-					fi
-					msg=$(strip_outer_and_fences "$raw_msg")
-					if [[ -z "$msg" ]]; then
-						if ((force_local)); then
-							printf '%s\n' "gcm: local model returned an empty commit message" >&2
-							exit 1
-						fi
-						printf '%s\n' "gcm: local model returned empty message; falling back to Gemini Web" >&2
-						break
-					fi
-					printf '%s\n' "$msg"
-					if ((auto_yes)); then
-						git commit -m "$msg"
-						exit 0
-					fi
-					if ! read -r -p "Commit with this message? [Y/e/r/n] " reply; then
-						printf '\n%s\n' "gcm: aborted" >&2
+			local_model="${GCM_LOCAL_MODEL:-qwen3:8b}"
+			while true; do
+				if ! raw_msg=$(ollama_chat "$local_model" "$gcm_num_ctx" "$prompt"); then
+					if ((force_local)); then
+						printf '%s\n' "gcm: local generation failed" >&2
 						exit 1
 					fi
-					case "$reply" in
-					"" | [Yy])
-						git commit -m "$msg"
-						exit 0
-						;;
-					[Ee])
-						git commit -e -m "$msg"
-						exit 0
-						;;
-					[Rr])
-						continue
-						;;
-					*)
-						printf '%s\n' "gcm: aborted" >&2
+					printf '%s\n' "gcm: local generation failed; falling back to Gemini Web" >&2
+					break
+				fi
+				msg=$(strip_outer_and_fences "$raw_msg")
+				if [[ -z "$msg" ]]; then
+					if ((force_local)); then
+						printf '%s\n' "gcm: local model returned an empty commit message" >&2
 						exit 1
-						;;
-					esac
-				done
-				trap - EXIT INT TERM
-			fi
+					fi
+					printf '%s\n' "gcm: local model returned empty message; falling back to Gemini Web" >&2
+					break
+				fi
+				confirm_commit "$msg" || continue
+			done
 		fi
 	fi
 
 	require_wayland
 	printf '%s' "$prompt" | wl-copy >/dev/null 2>&1
-
-	if ((! no_open)); then
-		setsid -f xdg-open "$url" </dev/null >/dev/null 2>&1
-	fi
-
+	((! no_open)) && setsid -f xdg-open "$url" </dev/null >/dev/null 2>&1
 	if ((copy_only)); then
 		if ((no_open)); then
 			printf '%s\n' "gcm: prompt copied to clipboard." >&2
@@ -314,17 +235,14 @@ while true; do
 			printf '\n%s\n' "gcm: aborted" >&2
 			exit 1
 		fi
-		case "$ready" in
-		[Qq])
+		case "$ready" in [Qq])
 			printf '%s\n' "gcm: aborted" >&2
 			exit 1
 			;;
 		esac
 	fi
-
 	raw_msg=$(wl-paste -n --type text 2>/dev/null || true)
 	msg=$(strip_outer_and_fences "$raw_msg")
-
 	if [[ -z "$msg" || (-n "$prompt_trimmed" && "$msg" == "$prompt_trimmed") || "$msg" == "Output ONLY a raw Conventional Commit message"* ]]; then
 		if ((auto_yes)); then
 			printf '%s\n' "gcm: clipboard is empty or still contains the prompt; aborting" >&2
@@ -334,32 +252,5 @@ while true; do
 		need_wait=1
 		continue
 	fi
-
-	printf '%s\n' "$msg"
-	if ((auto_yes)); then
-		git commit -m "$msg"
-		break
-	fi
-
-	if ! read -r -p "Commit with this message? [Y/e/r/n] " reply; then
-		printf '\n%s\n' "gcm: aborted" >&2
-		exit 1
-	fi
-	case "$reply" in
-	"" | [Yy])
-		git commit -m "$msg"
-		break
-		;;
-	[Ee])
-		git commit -e -m "$msg"
-		break
-		;;
-	[Rr])
-		need_wait=1
-		;;
-	*)
-		printf '%s\n' "gcm: aborted" >&2
-		exit 1
-		;;
-	esac
+	confirm_commit "$msg" || need_wait=1
 done
