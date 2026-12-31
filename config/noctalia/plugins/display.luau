@@ -85,7 +85,6 @@ local function refresh()
 			local h = ext.hdr:lower()
 			local isHdr = (h == "on" or h:sub(1, 3) == "on " or h:find("active", 1, true) ~= nil)
 				and h:find("inactive", 1, true) == nil
-				and h ~= "off"
 			local tag = isHdr and "HDR" or "SDR"
 			barWidget.setGlyph("device-desktop")
 			barWidget.setText(roundedHz .. " " .. tag)

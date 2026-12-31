@@ -374,7 +374,7 @@ cmd_mode() {
 			;;
 		hdr)
 			apply_profile "hdr" "$hdr_mode" \
-				$'mode = "'"$hdr_mode"$'"\nbit_depth = '"$hdr_bits"$'\nhdr = "on"\nsdr_transfer = "gamma22"\nsdr_white = 203\ndirect_scanout = false\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
+				$'mode = "'"$hdr_mode"$'"\nbit_depth = '"$hdr_bits"$'\nhdr = "on"\nsdr_transfer = "gamma22"\nsdr_white = 300\ndirect_scanout = false\nvrr = "fullscreen"\nscale = 1.0\ncyclic_workspaces = true'
 			signal_label="HDR ($(mode_hz "$hdr_mode") Hz · ${hdr_bits}-bit)"
 			;;
 		*)

@@ -11,7 +11,6 @@
         nixpkgs.config.allowUnfree = true;
 
         boot = {
-          kernelPackages = pkgs.linuxPackages;
           loader = {
             systemd-boot = {
               enable = true;

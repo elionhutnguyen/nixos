@@ -17,11 +17,11 @@ case "${1:-}" in
 files)
 	ignore_file="${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/file-ignore"
 	cd "$HOME" || exit
+	fd_args=(--hidden --max-results 5000 --format $'{/}\t~/{}')
 	if [[ -r "$ignore_file" ]]; then
-		fd --hidden --follow --max-results 5000 --ignore-file "$ignore_file" --format $'{/}\t~/{}' . 2>/dev/null || true
-	else
-		fd --hidden --follow --max-results 5000 --format $'{/}\t~/{}' . 2>/dev/null || true
+		fd_args+=(--ignore-file "$ignore_file")
 	fi
+	fd "${fd_args[@]}" . 2>/dev/null || true
 	;;
 open)
 	shift

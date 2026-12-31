@@ -23,7 +23,7 @@
       }:
       let
         wlCopy = lib.getExe' pkgs.wl-clipboard "wl-copy";
-        fd = lib.getExe pkgs.fd;
+        fdBase = "${lib.getExe pkgs.fd} --hidden --exclude .git --exclude node_modules --exclude .venv --exclude .cache";
         bat = lib.getExe pkgs.bat;
         ls = lib.getExe' pkgs.coreutils "ls";
       in
@@ -33,13 +33,11 @@
         programs = {
           zsh = {
             enable = true;
-            dotDir = "${config.xdg.configHome}/zsh";
             defaultKeymap = "viins";
 
             shellAliases = {
               ns = "nix-search-tv print | fzf --preview 'nix-search-tv preview {}' --scheme history";
               ff = "fastfetch";
-              lg = "lazygit";
             };
 
             autosuggestion = {
@@ -196,10 +194,7 @@
             ];
           };
 
-          nix-index = {
-            enable = true;
-            enableZshIntegration = true;
-          };
+          nix-index.enable = true;
 
           nix-index-database.comma.enable = true;
 
@@ -210,13 +205,13 @@
 
           fzf = {
             enable = true;
-            defaultCommand = "${fd} --type f --hidden --follow --exclude .git";
+            defaultCommand = "${fdBase} --type f";
             fileWidget = {
-              command = "${fd} --type f --hidden --follow --exclude .git";
+              command = "${fdBase} --type f";
               options = [ "--preview '${bat} --color=always --style=numbers --line-range=:200 {}'" ];
             };
             changeDirWidget = {
-              command = "${fd} --type d --hidden --follow --exclude .git";
+              command = "${fdBase} --type d";
               options = [ "--preview '${ls} -1 --color=always {}'" ];
             };
             historyWidget.command = "";
@@ -235,7 +230,6 @@
 
           atuin = {
             enable = true;
-            enableZshIntegration = true;
             flags = [ "--disable-up-arrow" ];
             settings = {
               auto_sync = false;

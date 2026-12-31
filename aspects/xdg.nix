@@ -114,7 +114,6 @@ _: {
           userDirs = {
             enable = true;
             createDirectories = false;
-            setSessionVariables = false;
 
             # Keep only lowercase documents, downloads, pictures, and videos in ~
             documents = "${config.home.homeDirectory}/documents";

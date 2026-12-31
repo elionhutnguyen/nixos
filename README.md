@@ -35,18 +35,18 @@ nixos/
 │   ├── secret-patterns.txt     # Shared secret/token regex patterns (single source)
 │   └── secret-scan.sh          # Shared secret scanner for ai/gcm (fail-closed)
 └── aspects/                    # 14 files (12 aspects + defaults.nix + _mkAppImage.nix)
-    ├── _mkAppImage.nix         # Shared AppImage extract/wrap helper (leshade, plexo, amethyst-mod-manager)
+    ├── _mkAppImage.nix         # Shared AppImage extract/wrap helper (plexo, amethyst-mod-manager)
     ├── defaults.nix            # stateVersion "26.05", HM defaults, laptop-base (9 aspects)
     ├── system.nix              # Kernel, boot, Nix daemon/nh/GC/cuda cache, storage (udisks2/gvfs/Syncthing/Blip/rclone/restic), zram, sysctl, NM/FW, BT, SSH, Podman, earlyoom, Waydroid
     ├── nvidia-prime.nix        # Open driver, PRIME offload, RTD3, gpu-ctl (pinned sudo probe), start-umbriel-nvidia
     ├── locale.nix              # Asia/Taipei, locales, fcitx5 (Bamboo/Pinyin)
     ├── media.nix               # PipeWire (+ mic volume lock & RNNoise), mpv (+ thumbfast), yt-dlp, wiremix, playerctl
-    ├── gaming.nix              # gamemode (no renice), ~/games layout + WINEPREFIX, leshade, faugus-launcher, gamescope, ludusavi, amethyst-mod-manager, mangohud
+    ├── gaming.nix              # gamemode (no renice), ~/games layout + WINEPREFIX, faugus-launcher, gamescope, amethyst-mod-manager, mangohud
     ├── xdg.nix                 # Clean ~ dirs + default openers
     ├── desktop.nix             # Umbriel, Noctalia v5 + greeter, ddcutil, fonts/GTK/Qt/cursor, display-ctl, screen-ocr, noctalia-launcher, WezTerm
     ├── zsh.nix                 # Zsh Vi-mode, fastfetch greeting, atuin, fzf-tab, zoxide, starship, helpers
     ├── apps.nix                # Brave Origin (policies + flags), hardened Firefox, Anki, Sioyek (xcb), JabRef, Obsidian, PDF Arranger, Foliate, Typst, Materialgram, RustDesk, Plexo, OnlyOffice, VS Code
-    ├── cli-tools.nix           # ripgrep, fd, btop/bat (TTY/ansi), fastfetch (RTD3-safe), yazi (+ gg ~/games), age, rga, scrcpy, lan-mouse, systemctl-tui, posting, gallery-dl, Python/uv/ruff/basedpyright/duckdb/visidata, repo-check, linters
+    ├── cli-tools.nix           # ripgrep, fd, btop/bat (TTY/ansi), fastfetch (RTD3-safe), yazi (+ gG ~/games), age, rga, scrcpy, lan-mouse, systemctl-tui, posting, gallery-dl, uv/ruff/basedpyright/duckdb/visidata, repo-check, linters
     ├── dev.nix                 # Neovim (Treesitter, LSPs + harper), Git (SSH signing, delta), gh, lazygit, gcm
     └── ai.nix                  # agy CLI (PostToolUse format hook), ai CLI, ollama-cuda (socket-activated systemd proxy), local_worker MCP
 ```

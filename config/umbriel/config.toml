@@ -14,7 +14,6 @@ mod_key = "Super"
 xwayland = true
 nvidia_sync_workaround = false
 attach_modal_dialogs = true
-autostart = []
 
 # Workspaces
 [workspaces]
@@ -31,7 +30,7 @@ tiled_edge_resize = true
 
 [input.keyboard]
 layout = "us"
-options = "caps:escape,ctrl:swap_rwin_rctl"
+options = "caps:escape"
 repeat_delay = 300
 repeat_rate = 40
 numlock_toggle = true
@@ -264,7 +263,9 @@ match.app_id = '^(Waydroid|waydroid\..*)$'
 default_scrolling_extent_px = 540
 border_width = 0
 shadow = false
+
 # Keybindings
+# Grammar: 2 keys = Primary | +Shift = Move/Reverse (+ Mod+Shift+S screenshot) | +Ctrl = Escalate | +Alt = Variant
 # Note: Mod+Left-drag (move) and Mod+Right-drag (resize) are built-in.
 [keybinds]
 # Core Apps & Tools
@@ -276,7 +277,8 @@ shadow = false
 "Mod+Alt+C" = { action = "spawn ai check deep", repeat = false }                                                                  # AI Check Deep (clipboard)
 "Mod+Alt+R" = { action = "spawn ai check back", repeat = false }                                                                  # AI Check Reconcile
 "Mod+Alt+S" = { action = "spawn noctalia msg screenshot-region --annotate", repeat = false }                                      # Screenshot & Annotate
-"Print" = { action = "spawn noctalia msg screenshot-region --no-annotate --copy-to-clipboard --no-save-to-file", repeat = false } # Quick Screenshot to Clipboard
+"Print" = { action = "spawn noctalia msg screenshot-region --no-annotate --copy-to-clipboard --no-save-to-file", repeat = false }       # Quick Screenshot to Clipboard
+"Mod+Shift+S" = { action = "spawn noctalia msg screenshot-region --no-annotate --copy-to-clipboard --no-save-to-file", repeat = false } # Quick Screenshot to Clipboard
 "Mod+Alt+T" = { action = "spawn screen-ocr", repeat = false }                                                                     # Screen Region OCR
 
 # Noctalia Shell & Session

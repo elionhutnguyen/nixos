@@ -34,13 +34,6 @@ _: {
       { config, pkgs, ... }:
       let
         mkAppImage = import ./_mkAppImage.nix { inherit pkgs; };
-        leshade = mkAppImage {
-          pname = "leshade";
-          version = "2.5.0";
-          url = "https://github.com/Ishidawg/LeShade/releases/download/2.5.0/LeShade-x86_64.AppImage";
-          hash = "sha256-TwZAmBO/rgOkXD52Em3qwvt/mrgKleja3NlsW+QJFdk=";
-          extraPkgs = p: [ p.wineWow64Packages.minimal ];
-        };
         amethyst = mkAppImage {
           pname = "amethyst-mod-manager";
           version = "2.6.6";
@@ -55,7 +48,6 @@ _: {
         systemd.user.tmpfiles.rules = [
           "d %h/games 0755 - - -"
           "d %h/games/prefixes 0755 - - -"
-          "d %h/games/saves 0755 - - -"
           "d %h/games/mods 0755 - - -"
         ];
 
@@ -64,12 +56,10 @@ _: {
           [
             faugus-launcher
             gamescope
-            ludusavi
             steam-run
             winetricks
           ]
           ++ [
-            leshade
             amethyst
           ];
 

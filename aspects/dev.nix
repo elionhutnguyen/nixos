@@ -209,8 +209,6 @@ _: {
 
         lazygit = {
           enable = true;
-          # Disabled so HM does not emit `function lg()` colliding with Zsh's `lg` alias
-          enableZshIntegration = false;
           settings = {
             git.diffRenderers = [
               { command = "delta --{{colorScheme}} --paging=never"; }

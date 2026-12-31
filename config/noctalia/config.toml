@@ -10,10 +10,6 @@ readline_shortcuts = true
 [shell.greeter_sync]
 auto_sync = true
 
-[shell.window_switcher]
-style = "carousel"
-mru = true
-
 [shell.screenshot]
 save_to_file = false
 copy_to_clipboard = true
@@ -91,7 +87,6 @@ type = "power_profile"
 
 [location]
 auto_locate = false
-address = ""
 latitude = 25.0
 longitude = 121.5
 custom_schedule = true
@@ -209,6 +204,7 @@ show_glyph = false
 
 [widget.cpu_temp.actions]
 left = "exec wezterm start --always-new-process --class dev.elio.sysmon -- btop"
+
 [widget.ram]
 type = "sysmon"
 stat = "ram_pct"

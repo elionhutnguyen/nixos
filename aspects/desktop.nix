@@ -173,7 +173,6 @@
             name = "MoreWaita";
             package = pkgs.morewaita-icon-theme;
           };
-          gtk4.theme = null;
         };
 
         qt = {

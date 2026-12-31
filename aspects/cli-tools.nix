@@ -1,5 +1,5 @@
 # aspects/cli-tools.nix
-# Aspect: Core CLI search, Yazi, Python/uv/SQL/VisiData, system monitor, Nix linters & hardware diagnostics
+# Aspect: Core CLI search, Yazi, uv/SQL/VisiData, system monitor, Nix linters & hardware diagnostics
 _: {
   den.aspects.cli-tools.homeManager =
     {
@@ -35,42 +35,6 @@ _: {
       };
     in
     {
-      xdg.configFile = {
-        "repomix/repomix.config.json".text = builtins.toJSON {
-          output = {
-            style = "markdown";
-            parsableStyle = true;
-            fileSummary = false;
-            truncateBase64 = true;
-            git.sortByChanges = true;
-          };
-          ignore = {
-            useGitignore = true;
-            useDotIgnore = true;
-            useDefaultPatterns = true;
-            customPatterns = [
-              "**/.git/**"
-              "**/.Trash-*/**"
-              "**/.venv/**"
-              "**/__pycache__/**"
-              "**/*.pyc"
-              "**/flake.lock"
-              "**/uv.lock"
-              "**/package-lock.json"
-              "**/.env"
-              "**/.env.*"
-              "**/*.key"
-              "**/*.pem"
-              "**/result"
-              "**/result-*"
-              "**/GEMINI.md"
-            ];
-          };
-          security = {
-            enableSecurityCheck = true;
-          };
-        };
-      };
       programs = {
         ripgrep.enable = true;
         fd.enable = true;
@@ -116,11 +80,24 @@ _: {
         };
         yazi = {
           enable = true;
-          shellWrapperName = "y";
           package = pkgs.yazi.override {
             _7zz = pkgs._7zz-rar;
           };
+          initLua = ''
+            function Linemode:size_and_mtime()
+              local size = self:size()
+              local time = self:mtime()
+              if time == "" then
+                return size
+              end
+              return string.format("%s %s", size ~= "" and size or "-", time)
+            end
+          '';
           settings = {
+            mgr = {
+              show_hidden = true;
+              linemode = "size_and_mtime";
+            };
             opener = {
               edit = [
                 {
@@ -354,7 +331,7 @@ _: {
             {
               on = [
                 "g"
-                "g"
+                "G"
               ];
               run = "cd ~/games";
               desc = "Go to ~/games";
@@ -385,7 +362,6 @@ _: {
           glow
           ripdrag
           rsync
-          repomix
           xh
           tokei
           age
@@ -405,8 +381,7 @@ _: {
           shfmt
           nix-search-tv
 
-          # Python, static analysis & SQL/data CLI tools
-          python3
+          # uv, static analysis & SQL/data CLI tools
           basedpyright
           ruff
           uv

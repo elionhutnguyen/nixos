@@ -11,6 +11,7 @@ _: {
     let
       home = config.home.homeDirectory;
       globalGemini = "${home}/workspace/nixos/config/gemini/GEMINI.md";
+      localWorkerRule = "${home}/workspace/nixos/config/gemini/rules/local-worker.md";
 
       sensitiveDirs = map (rel: "${home}/${rel}") [
         ".ssh"
@@ -115,6 +116,41 @@ _: {
       };
     in
     {
+      xdg.configFile."repomix/repomix.config.json".text = builtins.toJSON {
+        output = {
+          style = "markdown";
+          parsableStyle = true;
+          fileSummary = false;
+          truncateBase64 = true;
+          git.sortByChanges = true;
+        };
+        ignore = {
+          useGitignore = true;
+          useDotIgnore = true;
+          useDefaultPatterns = true;
+          customPatterns = [
+            "**/.git/**"
+            "**/.Trash-*/**"
+            "**/.venv/**"
+            "**/__pycache__/**"
+            "**/*.pyc"
+            "**/flake.lock"
+            "**/uv.lock"
+            "**/package-lock.json"
+            "**/.env"
+            "**/.env.*"
+            "**/*.key"
+            "**/*.pem"
+            "**/result"
+            "**/result-*"
+            "**/GEMINI.md"
+          ];
+        };
+        security = {
+          enableSecurityCheck = true;
+        };
+      };
+
       home = {
         packages = [
           ai
@@ -123,6 +159,7 @@ _: {
         sessionVariables.OLLAMA_MODELS = "${config.xdg.dataHome}/ollama/models";
         file = {
           ".gemini/GEMINI.md".source = config.lib.file.mkOutOfStoreSymlink globalGemini;
+          ".gemini/config/rules/local-worker.md".source = config.lib.file.mkOutOfStoreSymlink localWorkerRule;
           ".gemini/config/hooks.json".text = builtins.toJSON {
             elio-guardrails = {
               PostToolUse = [
